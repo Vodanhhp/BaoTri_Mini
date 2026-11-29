@@ -363,8 +363,8 @@ export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supaba
   },[organizationId,supabaseClient])
   const name=(assetId:string,targetLabel?:string,targetLocation?:string)=>{const asset=assets.find(item=>item.id===assetId);return asset?asset.code+' · '+asset.name:[targetLabel||'Đối tượng chưa xác định',targetLocation].filter(Boolean).join(' · ')}
   const totalOpen=pendingRequests.length+openTasks.length
-  return <section className="overview-section maintenance-dashboard-section">
-    <div className="overview-section-head"><div><h2>Bảo dưỡng – Sửa chữa</h2><p>{pendingRequests.length} Phiếu yêu cầu chưa hoàn thành · {openTasks.length} lịch bảo dưỡng chưa hoàn thành</p></div><button type="button" className="text-btn" onClick={onOpen}>Mở phân hệ →</button></div>
+  return <section className="overview-section maintenance-dashboard-section dashboard-clickable" role="button" tabIndex={0} aria-label="Mở Bảo dưỡng – Sửa chữa" onClick={onOpen} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onOpen()}}}>
+    <div className="overview-section-head"><div><h2>Bảo dưỡng – Sửa chữa</h2><p>{pendingRequests.length} Phiếu yêu cầu chưa hoàn thành · {openTasks.length} lịch bảo dưỡng chưa hoàn thành</p></div></div>
     <div className="stat-grid maintenance-dashboard-stats">
       <div className="stat-card"><div><small>Việc đang chờ</small><strong>{totalOpen}</strong><span>Phiếu yêu cầu và lịch bảo dưỡng</span></div></div>
       <div className="stat-card"><div><small>Lịch bảo dưỡng quá hạn</small><strong>{openTasks.filter(row=>row.status==='Quá hạn'||row.dueDate<today()).length}</strong><span>Cần ưu tiên xử lý</span></div></div>
