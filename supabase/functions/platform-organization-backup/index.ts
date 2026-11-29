@@ -23,10 +23,13 @@ async function ensureBucket(admin:ReturnType<typeof createClient>){
 }
 
 async function record(admin:any,organizationId:string,actorId:string,action:string,status:string,extra:Record<string,unknown>={}){
- const {error}=await admin.from('platform_organization_backup_events').insert({
-  organization_id:organizationId,actor_user_id:actorId,action,status,...extra
+ const {data,error}=await admin.rpc('platform_record_organization_backup_event',{
+  p_organization_id:organizationId,p_actor_user_id:actorId,p_action:action,p_status:status,
+  p_object_path:extra.object_path??null,p_byte_size:extra.byte_size??null,
+  p_sha256:extra.sha256??null,p_details:extra.details??{}
  })
  if(error)throw error
+ return data as string
 }
 
 async function readOwner(admin:any,token:string){
@@ -93,7 +96,7 @@ Deno.serve(async(req)=>{
   const backupId=crypto.randomUUID()
   const generatedAt=new Date().toISOString()
   const path=organizationId+'/'+generatedAt.replace(/[:.]/g,'-')+'_'+backupId+'.json.gz'
-  await record(admin,organizationId,actor.id,'create','started',{object_path:path})
+  const auditEventId=await record(admin,organizationId,actor.id,'create','started',{object_path:path})
   try{
    const {data:payload,error:exportError}=await admin.rpc('platform_export_organization_backup',{
     p_organization_id:organizationId,p_actor_user_id:actor.id
@@ -112,14 +115,15 @@ Deno.serve(async(req)=>{
     contentType:'application/gzip',cacheControl:'0',upsert:false
    })
    if(uploadError)throw uploadError
-   const {error:auditError}=await admin.from('platform_organization_backup_events').update({
-    status:'success',byte_size:compressed.byteLength,sha256,details:{
+   const {error:auditError}=await admin.rpc('platform_update_organization_backup_event',{
+    p_event_id:auditEventId,p_organization_id:organizationId,p_actor_user_id:actor.id,
+    p_status:'success',p_byte_size:compressed.byteLength,p_sha256:sha256,p_details:{
      formatVersion:payload.formatVersion,
      tableCount:Array.isArray(payload.manifest)?payload.manifest.length:0,
      totalRows:Array.isArray(payload.manifest)?payload.manifest.reduce((sum:any,item:any)=>sum+Number(item.rowCount??0),0):0,
      uncompressedBytes:raw.byteLength
     }
-   }).eq('organization_id',organizationId).eq('actor_user_id',actor.id).eq('object_path',path).eq('action','create').eq('status','started')
+   })
    if(auditError)throw auditError
    return response({ok:true,backup:{path:uploaded.path,name:path.split('/').pop(),createdAt:generatedAt,size:compressed.byteLength,sha256,totalRows:payload.manifest.reduce((sum:number,item:any)=>sum+Number(item.rowCount??0),0),tableCount:payload.manifest.length},message:'Đã tạo bản backup riêng cho doanh nghiệp trên Supabase Storage private.'},200,origin)
   }catch(error){
