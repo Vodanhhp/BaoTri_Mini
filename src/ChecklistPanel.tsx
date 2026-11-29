@@ -417,7 +417,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const allPeriodTasks=tasks.filter(item=>item.frequency===selectedFrequency&&(item.status==='Chờ thực hiện'||item.status==='Đang thực hiện')&&item.dueDate>=periodRange.start&&item.dueDate<periodRange.end&&currentMs-new Date(item.dueAt).getTime()<CHECKLIST_GRACE_PERIOD_MS).sort((a,b)=>a.dueAt.localeCompare(b.dueAt))
   const periodTasks=allPeriodTasks.filter(task=>canShowChecklistTaskForAsset(task,scannedAssetId))
   const lockedEquipmentTaskCount=allPeriodTasks.filter(checklistTaskRequiresQr).length-periodTasks.filter(checklistTaskRequiresQr).length
-  const missedTasks=tasks.filter(item=>item.frequency===selectedFrequency&&item.status==='Không Checklist'&&item.dueDate>=periodRange.start&&item.dueDate<periodRange.end).sort((a,b)=>b.dueAt.localeCompare(a.dueAt))
+  const missedTasks=tasks.filter(item=>canShowChecklistTaskForAsset(item,scannedAssetId)&&item.frequency===selectedFrequency&&item.status==='Không Checklist'&&item.dueDate>=periodRange.start&&item.dueDate<periodRange.end).sort((a,b)=>b.dueAt.localeCompare(a.dueAt))
   const suggestions=useMemo(()=>{
     const active=assets.filter(asset=>!asset.archivedAt&&!asset.deletedAt&&asset.status!=='Thanh lý')
     const rules=[
