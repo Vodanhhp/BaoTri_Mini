@@ -2547,3 +2547,45 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Restore được định hướng là **khôi phục chọn lọc theo nhóm dữ liệu**, có kiểm tra quan hệ/phụ thuộc, xem trước tác động, backup trạng thái hiện tại trước khi khôi phục và audit log. Chi tiết cách xử lý bản ghi xung đột (bổ sung bản ghi thiếu hay thay thế dữ liệu hiện tại) vẫn cần thiết kế và xác nhận riêng.
 - Trong tương lai, sẽ có một đợt riêng để rà soát và chỉnh sửa mục Backup/Restore ở trang doanh nghiệp. Khi đó cần tái sử dụng cơ chế backup/restore dùng chung, nhưng không tự ý mở rộng phạm vi giao diện hiện tại.
 - Các quyết định trên chỉ ghi nhận phạm vi và lộ trình; **chưa tạo bucket, chưa cấu hình Storage, chưa sửa schema/migration/Edge Function, chưa triển khai code và chưa thao tác dữ liệu Supabase Production**. Mọi thay đổi hạ tầng/dữ liệu cần thiết kế và phê duyệt riêng.
+
+
+## Super Admin — khắc phục truy cập và xác nhận Tổng quan — 30/11/2026
+
+### Phạm vi và môi trường
+- Công việc tiếp tục trên repo `Vodanhhp/BaoTri_Mini`, Supabase project **BAOTRI Mini New** (`dskeaiyvldiwlsfqkboq`). Không dùng project Supabase cũ `BAOTRI-Mini-Test` cho các thao tác của phiên này.
+- Môi trường kiểm thử là Preview của nhánh `feature/superadmin-new-project`; URL Preview đã dùng để xác minh: `https://baotri-mini-l3mtxc3vo-tuanluongpham-8256.vercel.app`.
+- Production `https://baotri.vieclamhp247.com` không được thay đổi trong phiên này. Không merge PR, không chạy migration, không thay đổi dữ liệu tenant và không thực hiện thao tác Production ngoài phạm vi đã được phê duyệt.
+
+### Sửa lỗi quyền truy cập Super Admin
+- Tài khoản chủ nền tảng dự kiến: `tuanluongpham1980@gmail.com`; tài khoản này là platform owner, không cần và không được tự thêm vào membership của doanh nghiệp chỉ để mở trang Super Admin.
+- Tài khoản `tuanluongpham@gmail.com` là tài khoản quản trị tenant ở các tổ chức; không nhầm hai tài khoản/loại quyền này.
+- Nguyên nhân đã xác định ở luồng trước: CORS của Edge Function `platform-check-access` chưa chấp nhận Preview origin nên việc xác minh platform owner thất bại và ứng dụng có thể rơi xuống luồng tenant, gây thông báo chưa được cấp tổ chức.
+- Edge Function `platform-check-access` đã được người dùng cho phép deploy riêng lên **BAOTRI Mini New**; trạng thái đã xác minh: **ACTIVE, version 3, verify_jwt=true**. CORS giữ production và localhost, đồng thời chấp nhận Preview origin dạng `https://baotri-mini-*.vercel.app`. Không đọc/hiển thị secret; chưa xác minh được giá trị/presence của `PLATFORM_OWNER_EMAIL` vì công cụ không cho đọc secret.
+- PR #98 (`feature/superadmin-new-project` → `main`) vẫn **OPEN / DRAFT**, chưa merge. PR có xử lý lỗi ở App để không âm thầm biến lỗi xác minh platform access thành thông báo không có membership. CI/build đã xanh ở các run được ghi nhận trước đó; không xem việc này là phê duyệt merge.
+- Link PR: https://github.com/Vodanhhp/BaoTri_Mini/pull/98
+
+### Tổng quan Super Admin đã hiển thị dữ liệu thành công
+- Người dùng đăng nhập bằng tài khoản Super Admin trên Preview và xác nhận trang Quản trị nền tảng đã tải được dữ liệu Tổng quan.
+- Số liệu nhìn thấy trên giao diện tại thời điểm kiểm tra:
+  - Tổ chức: **2** (đang hoạt động **2**, tạm ngưng **0**).
+  - Tài khoản Auth duy nhất: **4** (đã xác nhận **4**, chưa xác nhận **0**).
+  - Tổng membership: **3**.
+  - Membership đang hoạt động: **3** (được mời/chờ xác nhận **0**, tạm ngưng **0**).
+- Đây là bằng chứng luồng truy cập và tải dữ liệu của trang **Tổng quan** hoạt động trên Preview. Chưa được hiểu là các module Quản lý tổ chức, Duyệt yêu cầu, Cấp dịch vụ hoặc Công cụ dữ liệu đã được kiểm thử/nghiệm thu.
+
+### Edge Function platform-get-overview
+- Trên project **BAOTRI Mini New** (`dskeaiyvldiwlsfqkboq`), source được đọc xác nhận đang ở **version 7, ACTIVE, verify_jwt=true**.
+- Version 7 đã có CORS regex chấp nhận Preview URL dạng `https://baotri-mini-[a-z0-9-]+.vercel.app`; source cũng giữ origin Production. Preview URL đã nêu ở trên phù hợp mẫu này.
+- Lưu ý chính xác: trong lượt kiểm tra gần nhất, version 7 đã có thay đổi CORS nên **không thực hiện deploy mới** cho `platform-get-overview` ở lượt đó. Không ghi nhận nhầm là vừa deploy version mới.
+- Function xác thực JWT qua Auth Admin API, kiểm tra email đã xác thực với `PLATFORM_OWNER_EMAIL`, sau đó tổng hợp organizations, memberships, catalog và số lượng Auth users. Không đưa service-role key hoặc secret ra frontend/Git.
+
+### Việc tiếp theo khi mở lại dự án
+1. Tiếp tục kiểm thử **chỉ trên Preview/Test**, bắt đầu từ các mục trong Super Admin: Quản lý tổ chức, Duyệt yêu cầu và Cấp dịch vụ; kiểm tra cả thao tác đọc, trạng thái rỗng, lỗi quyền và phản hồi khi backend lỗi.
+2. Riêng mục **Công cụ dữ liệu** phải giữ đúng giới hạn Super Admin; kiểm tra nội dung và quyền truy cập trước khi thao tác. Không thực hiện backup/restore thật hoặc thay đổi dữ liệu nếu chưa có bước xác nhận/phê duyệt cụ thể.
+3. Kiểm tra lại tài khoản owner và routing/guard trong Preview nếu xuất hiện sai lệch; không tự thêm owner vào tenant membership để né lỗi.
+4. Giữ PR #98 ở trạng thái Draft/Open cho đến khi các phần liên quan được kiểm thử và người dùng cho phép merge.
+5. Không thay đổi giao diện/nghiệp vụ tenant trong phạm vi công việc Super Admin hiện tại; không tác động Production, DNS, hosting hoặc cấu hình triển khai khi chưa được phê duyệt riêng.
+
+### Trạng thái kết thúc phiên 30/11/2026
+- Người dùng đã xác nhận màn hình Tổng quan hiển thị số liệu nêu trên và đồng ý kết quả kiểm tra bước này.
+- Có thể tiếp tục từ mục **kiểm thử các chức năng còn lại của Super Admin trên Preview**. Không cần làm lại phần Tổng quan trừ khi phát sinh lỗi.
