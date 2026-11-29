@@ -1275,3 +1275,15 @@ Project `oyzhxgzltpdebpymuicb` có tổng cộng 20 migration Checklist (11 migr
 - CI Build and test và GitHub Pages Deploy trên HEAD trước đợt đồng bộ đều SUCCESS; cần kiểm tra lại workflow sau commit đồng bộ source.
 - Các việc chưa nghiệm thu bằng E2E: PC/mobile, camera QR trên điện thoại thật, xung đột/offline nhiều thiết bị và Reset đa thiết bị. Không tạo dữ liệu giả hoặc chạy Reset Production để thử.
 - Phần ảnh (ảnh thiết bị Local, chuyển ảnh lên Cloud, ảnh bằng chứng Checklist/Phiếu yêu cầu) để buổi tiếp theo; chưa triển khai trong checkpoint này.
+
+
+## Audit checkpoint Production và repository — 29/11/2026
+
+- Rà soát chỉ đọc trên Supabase Production `dskeaiyvldiwlsfqkboq`: **92 migration đã ghi nhận**; 99 file SQL trong repo, trong đó 92 file khớp theo tên migration, 7 file chưa có tên tương ứng trong lịch sử Production.
+- Có **0 file migration** mang prefix version khác version Production do Production và Test đã ghi nhận cùng migration ở các thời điểm khác nhau. Giữ nguyên tên file hiện tại để tránh làm các version đang khớp Supabase Test bị coi là migration mới khi chạy CLI; test inventory đối chiếu Production theo tên migration thay vì ép đổi prefix.
+- Bảy file chưa có trong lịch sử Production: `maintenance_schedule_cloud_rpcs`, `maintenance_cloud_fk_indexes`, `fix_maintenance_task_generated_id`, `maintenance_legacy_local_import`, `preserve_legacy_maintenance_timestamps`, `maintenance_tasks_write_only_via_rpc`, `checklist_maintenance_fk_covering_indexes`, `checklist_non_equipment_maintenance_requests`, `fix_reset_checklist_cloud_dependencies`, `reset_maintenance_requests_scope`, `maintenance_request_reset_generation`, `maintenance_history_reset_generation`. Không tự động apply; một số thay đổi đã được thay thế/đưa vào migration khác. Riêng quyền bảng `maintenance_tasks` đã xác minh read-only: authenticated có SELECT nhưng không có INSERT/UPDATE/DELETE.
+- Production có các migration Reset Phiếu yêu cầu và hai migration generation; Edge Function `organization-asset-reset-requests` và `platform-manage-asset-reset-requests` đang ACTIVE, JWT verification bật. Không chạy Reset, không xóa dữ liệu.
+- Các hạng mục UI/logic đã có trong main gồm Smart Equipment ID, quản lý tài khoản, Plan/Catalog dùng chung, Dashboard, Checklist Admin/KTV, Reset generation và cảnh báo kết nối Internet. PR cũ đã được đóng khi xác nhận nội dung đã có hoặc được thay thế.
+- Không sửa schema, dữ liệu, quyền, Edge Functions hay cấu hình Supabase trong đợt audit này.
+- Chưa nghiệm thu E2E đầy đủ trên trình duyệt PC/điện thoại thật; cần kiểm tra QR camera trên điện thoại, phân quyền Viewer, đồng bộ offline/nhiều thiết bị và Reset đa thiết bị trong phiên kiểm thử có kiểm soát.
+- Phần ảnh để buổi tiếp theo: thiết kế kho ảnh Cloud và chuyển ảnh Local an toàn; không thay đổi dữ liệu ảnh hiện có.
