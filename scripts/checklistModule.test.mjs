@@ -83,8 +83,10 @@ test('recurring Checklist occurrences are stored independently and preserve each
 
 test('Dashboard shows period-based Checklist counts and does not treat flexible tasks as overdue', () => {
   assert.match(app, /<ChecklistDashboardSummary/)
-  assert.match(panel, /Đến hạn cần làm/)
-  assert.match(panel, /Không Checklist/)
+  assert.match(panel, /Việc cần làm/)
+  assert.match(panel, /Việc sắp đến hạn/)
+  assert.match(panel, /CHECKLIST_GRACE_PERIOD_MS/)
+  assert.match(panel, /checklist-dashboard-card/)
   assert.match(panel, /Công việc \{selectedFrequency\.toLocaleLowerCase\('vi'\)\} đang hiển thị/)
   assert.match(panel, /setWorkPeriod\('day'\)/)
   assert.match(panel, /setWorkPeriod\('week'\)/)
