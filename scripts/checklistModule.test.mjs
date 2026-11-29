@@ -500,7 +500,7 @@ test('QR equipment lookup stays separate from the shared manual task execution f
 
 test('Admin and KTV can manage and execute Checklist while Viewer remains read-only',async()=>{
   const cloud=await readFile(new URL('../src/lib/checklistCloud.ts',import.meta.url),'utf8')
-  const migration=await readFile(new URL('../supabase/migrations/20261129165000_checklist_admin_technician_access.sql',import.meta.url),'utf8')
+  const migration=await readFile(new URL('../supabase/migrations/20261129151527_checklist_admin_technician_access.sql',import.meta.url),'utf8')
   assert.match(panel,/value="Admin, KTV" readOnly/)
   assert.match(panel,/assignee:organizationId==='local-preview'\\?assignee:'Admin, KTV'/)
   assert.match(app,/canManageChecklist=Boolean\\(currentOrganization\\?\\.permissions\\.includes\\('checklist\\.template\\.manage'\\)\\)/)
