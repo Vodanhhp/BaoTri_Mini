@@ -1288,3 +1288,12 @@ Project `oyzhxgzltpdebpymuicb` có tổng cộng 20 migration Checklist (11 migr
 - Không sửa schema, dữ liệu, quyền, Edge Functions hay cấu hình Supabase trong đợt audit này.
 - Chưa nghiệm thu E2E đầy đủ trên trình duyệt PC/điện thoại thật; cần kiểm tra QR camera trên điện thoại, phân quyền Viewer, đồng bộ offline/nhiều thiết bị và Reset đa thiết bị trong phiên kiểm thử có kiểm soát.
 - Phần ảnh để buổi tiếp theo: thiết kế kho ảnh Cloud và chuyển ảnh Local an toàn; không thay đổi dữ liệu ảnh hiện có.
+
+
+## Khắc phục cảnh báo npm audit — 29/11/2026
+
+- CI phát hiện 2 lỗ hổng Moderate theo chuỗi phụ thuộc `exceljs@4.4.0 → uuid@8.3.2` (GHSA-w5hq-g745-h8pq).
+- Đã thêm npm override `uuid: ^11.1.1`, cập nhật `package-lock.json`, giữ nguyên `exceljs@4.4.0`; không dùng `npm audit fix --force` và không hạ major ExcelJS.
+- Thêm test round-trip: tạo workbook, ghi buffer, đọc lại và kiểm tra dữ liệu tiếng Việt.
+- PR #96 đã merge vào `main` tại `57ce91610cea31cfcf9cccff9346e837b5f3e9de`.
+- Kết quả xác minh trên nhánh trước khi merge: `npm audit` 0 vulnerabilities; test và build pass. Sau merge, CI main **320/320 tests PASS**, Build PASS, GitHub Pages Deploy PASS.
