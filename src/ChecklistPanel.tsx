@@ -278,6 +278,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const [showQrScanner,setShowQrScanner]=useState(false)
   const [scannerError,setScannerError]=useState('')
   const [scannedAssetId,setScannedAssetId]=useState<string|null>(null)
+  const [scannedAssetCode,setScannedAssetCode]=useState<string|null>(null)
   const [pendingQrTask,setPendingQrTask]=useState<{task:ChecklistTask;item:ChecklistDefinition}|null>(null)
   const canExecuteHere=canExecute&&canManage&&isOnline
   useEffect(()=>{
@@ -544,14 +545,15 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     const pending=pendingQrTask
     setScannerError('')
     setScannedAssetId(asset.id)
+    setScannedAssetCode(asset.code||null)
     setShowQrScanner(false)
     setPendingQrTask(null)
     setTab('overview')
     setNotice('Đã xác nhận đúng thiết bị '+(asset.code||asset.name)+'. Đang mở Checklist cần thực hiện.')
     void beginTask(pending.task,pending.item,asset.id,asset.code)
   }
-  useEffect(()=>{setScannedAssetId(null);setPendingQrTask(null)},[organizationId])
-  useEffect(()=>{if(scannedAssetId&&!assets.some(asset=>asset.id===scannedAssetId&&!asset.archivedAt&&!asset.deletedAt&&asset.status!=='Thanh lý'))setScannedAssetId(null)},[assets,scannedAssetId])
+  useEffect(()=>{setScannedAssetId(null);setScannedAssetCode(null);setPendingQrTask(null)},[organizationId])
+  useEffect(()=>{if(scannedAssetId&&!assets.some(asset=>asset.id===scannedAssetId&&!asset.archivedAt&&!asset.deletedAt&&asset.status!=='Thanh lý')){setScannedAssetId(null);setScannedAssetCode(null)}},[assets,scannedAssetId])
   const assetTargetLabel=(asset:Asset)=>[asset.name,asset.code?`(${asset.code})`: '',asset.location?`– ${asset.location}`:''].filter(Boolean).join(' ')
   const openNew=(asset?:Asset)=>{setEditing(null);setSelectedSuggestionLabels([]);setTargetKind('equipment');setTargetAssetId(asset?.id||'');setTitle(asset?`Kiểm tra ${asset.name}`:'');setTarget(asset?assetTargetLabel(asset):'');setCategory('equipment');setFrequency('Hàng tháng');setExecutionTime('09:00');setAssignee('Admin');setQuestionText('');setShowBuilderForm(true);setTab('builder')}
   const openEdit=(item:ChecklistDefinition)=>{
@@ -705,14 +707,15 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const completeRun=async(event:FormEvent)=>{
     event.preventDefault()
     if(!running||!canExecuteHere)return
-    if(running.targetAssetId&&running.targetAssetId!==scannedAssetId){setError('Checklist thiết bị chỉ được thực hiện sau khi quét QR hoặc nhập đúng mã thiết bị.');return}
+    const normalizeAssetId=(value?:string|null)=>String(value||'').trim().toLocaleLowerCase('vi')
+    if(running.targetAssetId&&normalizeAssetId(running.targetAssetId)!==normalizeAssetId(scannedAssetId)&&(!running.targetAssetCode||normalizeAssetId(running.targetAssetCode)!==normalizeAssetId(scannedAssetCode))){setError('Checklist thiết bị chỉ được thực hiện sau khi quét QR hoặc nhập đúng mã thiết bị.');return}
     const missing=running.questions.filter(q=>q.required&&!answers[q.id]?.result)
     if(missing.length){setError('Còn '+missing.length+' nội dung chưa có kết quả.');return}
     const failed=running.questions.some(q=>answers[q.id]?.result==='Không đạt');const passed=running.questions.some(q=>answers[q.id]?.result==='Đạt')
     if(failed&&(!repairCreated||!canCreateMaintenance)&&!noRepairReason.trim()){setError('Checklist có mục Không đạt. Hãy ghi lý do chưa tạo Phiếu yêu cầu sửa chữa.');return}
     if(runningTaskId&&organizationId==='local-preview')await ensureChecklistOccurrences(organizationId)
     const taskSnapshot=runningTaskId?(organizationId==='local-preview'?await db.checklistTasks.get(runningTaskId):tasks.find(task=>task.id===runningTaskId)):undefined
-    if(runningTaskId&&taskSnapshot&&!canShowChecklistTaskForAsset(taskSnapshot,scannedAssetId)){setError('Checklist thiết bị cần quét QR hoặc nhập đúng mã thiết bị trước khi lưu kết quả.');return}
+    if(runningTaskId&&taskSnapshot&&!canShowChecklistTaskForAsset(taskSnapshot,scannedAssetId,scannedAssetCode)){setError('Checklist thiết bị cần quét QR hoặc nhập đúng mã thiết bị trước khi lưu kết quả.');return}
     if(runningTaskId&&taskSnapshot&&checklistTaskExecutionState(taskSnapshot.dueAt)!=='available'){setError(checklistTaskExecutionState(taskSnapshot.dueAt)==='upcoming'?'Chưa đến giờ thực hiện Checklist. Không thể lưu kết quả trước giờ đến hạn.':'Đã quá thời gian cho phép. Lượt này được ghi nhận là Không Checklist, không thể lưu kết quả kiểm tra muộn.');await refresh();return}
     if(runningTaskId&&(!taskSnapshot||taskSnapshot.organizationId!==organizationId||taskSnapshot.status!=='Đang thực hiện'||taskSnapshot.claimedByUserId!==userId)){setError('Bạn không còn là người nhận công việc này. Hãy tải lại danh sách trước khi lưu.');return}
     const record:ChecklistRun={
@@ -786,7 +789,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   return <div className="checklist-workspace">
     <section className="welcome checklist-welcome"><div><div className="eyebrow">BAOTRI MINI · KIỂM TRA ĐỊNH KỲ</div><h2>Checklist</h2><p>Thiết lập nội dung kiểm tra và lưu kết quả độc lập với lịch sử thiết bị.</p><small>{organizationName}</small></div><div className="welcome-icon"><ClipboardCheck size={40}/></div></section>
     <div className="checklist-connectivity-notice" data-online-guard={!isOnline?"offline":isPcPlatform()?"desktop":"online"}>{!isOnline?"Mất kết nối Internet. Các thao tác thực hiện Checklist đã bị khóa.":"Danh sách công việc luôn hiển thị trước. Chọn công việc rồi nhấn Thực hiện; chỉ công việc gắn thiết bị mới yêu cầu quét QR hoặc nhập mã. Checklist hạ tầng vào trực tiếp."}</div>
-    {scannedAssetId&&assets.find(asset=>asset.id===scannedAssetId)&&<div className="checklist-connectivity-notice"><b>Đã xác nhận thiết bị:</b> {assetTargetLabel(assets.find(asset=>asset.id===scannedAssetId)!)} <button type="button" className="soft-btn" onClick={()=>setScannedAssetId(null)}>Đóng thiết bị</button></div>}
+    {scannedAssetId&&assets.find(asset=>asset.id===scannedAssetId)&&<div className="checklist-connectivity-notice"><b>Đã xác nhận thiết bị:</b> {assetTargetLabel(assets.find(asset=>asset.id===scannedAssetId)!)} <button type="button" className="soft-btn" onClick={()=>{setScannedAssetId(null);setScannedAssetCode(null)}}>Đóng thiết bị</button></div>}
     {canManage&&legacyLocalCounts&&(legacyLocalCounts.settings+legacyLocalCounts.definitions+legacyLocalCounts.runs+legacyLocalCounts.tasks)>0&&<div className="checklist-connectivity-notice">Phát hiện dữ liệu Checklist cũ chỉ lưu trên trình duyệt này: {legacyLocalCounts.definitions} mẫu, {legacyLocalCounts.runs} kết quả, {legacyLocalCounts.tasks} lượt lịch và {legacyLocalCounts.settings} cấu hình. Dữ liệu này chưa được chuyển lên Cloud. Không xóa dữ liệu trình duyệt hoặc đổi thiết bị trước khi có phương án chuyển đổi.</div>}
     {canManage&&legacyLocalScopes.some(scope=>scope.organizationId!==organizationId&&(scope.settings+scope.definitions+scope.runs+scope.tasks)>0)&&<div className="checklist-connectivity-notice"><b>Các nguồn Checklist Local khác trên trình duyệt này:</b>{legacyLocalScopes.filter(scope=>scope.organizationId!==organizationId&&(scope.settings+scope.definitions+scope.runs+scope.tasks)>0).map(scope=><div key={scope.organizationId}>{scope.organizationId==='local-preview'?'Local Preview':`Scope tổ chức ${scope.organizationId.slice(0,8)}…`} — {scope.definitions} mẫu, {scope.runs} kết quả, {scope.tasks} lượt lịch, {scope.settings} cấu hình</div>)}<small>Đây chỉ là thống kê đọc dữ liệu Local; chưa có dữ liệu nào được nhập, sửa hoặc xóa.</small></div>}
     <div className="checklist-tabs">
