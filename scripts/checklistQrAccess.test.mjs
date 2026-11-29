@@ -25,6 +25,8 @@ test('equipment tasks are hidden from overview and dashboard until their exact a
   assert.match(panel, /const actionable=tasks\.filter\(item=>canShowChecklistTaskForAsset\(item,null\)/)
   assert.match(panel, /const missed=tasks\.filter\(item=>canShowChecklistTaskForAsset\(item,null\)/)
   assert.match(panel, /const missedTasks=tasks\.filter\(item=>canShowChecklistTaskForAsset\(item,scannedAssetId\)/)
+  assert.match(panel, /const scannedSuggestions=suggestions\.filter\(item=>item\.targetAssetId===scannedAssetId\)/)
+  assert.match(panel, /running\.targetAssetId&&running\.targetAssetId!==scannedAssetId/)
 })
 
 test('PC and mobile scanner retains camera scanning and manual code entry', () => {
