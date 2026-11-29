@@ -335,23 +335,44 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
 
 
 export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supabaseClient}:{organizationId:string;assets:Asset[];onOpen:()=>void;supabaseClient?:SupabaseClient|null}) {
-  const [pending,setPending]=useState<MaintenanceRequest[]>([])
+  const [pendingRequests,setPendingRequests]=useState<MaintenanceRequest[]>([])
+  const [openTasks,setOpenTasks]=useState<MaintenanceTask[]>([])
   useEffect(()=>{
     let active=true
-    const load=()=> (supabaseClient&&organizationId!=='local-preview'
-      ? loadMaintenanceRequests(supabaseClient,organizationId).then(bundle=>bundle.requests)
-      : db.maintenanceRequests.where('organizationId').equals(organizationId).toArray())
-      .then(rows=>{if(active)setPending(rows.filter(row=>row.status!=='Hoàn thành').sort((a,b)=>(a.dueDate||'9999-12-31').localeCompare(b.dueDate||'9999-12-31')||a.requestDate.localeCompare(b.requestDate)))})
+    const load=async()=>{
+      try{
+        let requests:MaintenanceRequest[],tasks:MaintenanceTask[]
+        if(supabaseClient&&organizationId!=='local-preview'){
+          const bundle=await loadMaintenanceRequests(supabaseClient,organizationId)
+          requests=bundle.requests;tasks=bundle.tasks
+        }else{
+          [requests,tasks]=await Promise.all([
+            db.maintenanceRequests.where('organizationId').equals(organizationId).toArray(),
+            db.maintenanceTasks.where('organizationId').equals(organizationId).toArray()
+          ])
+        }
+        if(!active)return
+        setPendingRequests(requests.filter(row=>row.status!=='Hoàn thành').sort((a,b)=>(a.dueDate||a.requestDate).localeCompare(b.dueDate||b.requestDate)))
+        setOpenTasks(tasks.filter(row=>row.status!=='Hoàn thành').sort((a,b)=>a.dueDate.localeCompare(b.dueDate)))
+      }catch{if(active){setPendingRequests([]);setOpenTasks([])}}
+    }
     void load()
     const refresh=()=>{void load()}
     window.addEventListener('baotri:maintenance-updated',refresh)
     return()=>{active=false;window.removeEventListener('baotri:maintenance-updated',refresh)}
   },[organizationId,supabaseClient])
-  const name=(row:MaintenanceRequest)=>{const asset=assets.find(item=>item.id===row.assetId);return asset?asset.code+' · '+asset.name:[row.targetLabel||'Đối tượng chưa xác định',row.targetLocation].filter(Boolean).join(' · ')}
+  const name=(assetId:string,targetLabel?:string,targetLocation?:string)=>{const asset=assets.find(item=>item.id===assetId);return asset?asset.code+' · '+asset.name:[targetLabel||'Đối tượng chưa xác định',targetLocation].filter(Boolean).join(' · ')}
+  const overdueTasks=openTasks.filter(row=>row.dueDate<today()&&row.status!=='Quá hạn')
+  const totalOpen=pendingRequests.length+openTasks.length
   return <section className="overview-section maintenance-dashboard-section">
-    <div className="overview-section-head"><div><h2>Công việc hôm nay</h2><p>Phiếu Bảo dưỡng – Sửa chữa chưa xác nhận hoàn thành</p></div><button type="button" className="text-btn" onClick={onOpen}>Mở phân hệ →</button></div>
-    {pending.length===0?<div className="maintenance-dashboard-empty">Không có Phiếu YC đang chờ xử lý.</div>:<div className="maintenance-dashboard-list">
-      {pending.map(row=><button type="button" key={row.id} onClick={onOpen}><span className="maintenance-dashboard-dot"/><span className="maintenance-dashboard-copy"><b>{name(row)}</b><small>{row.kind} · {row.description}</small></span><span className="status red">{row.dueDate&&row.dueDate<today()?'Quá hạn':'Chưa hoàn thành'}</span></button>)}
+    <div className="overview-section-head"><div><h2>Bảo dưỡng – Sửa chữa</h2><p>{pendingRequests.length} Phiếu yêu cầu chưa hoàn thành · {openTasks.length} lịch bảo dưỡng chưa hoàn thành</p></div><button type="button" className="text-btn" onClick={onOpen}>Mở phân hệ →</button></div>
+    <div className="stat-grid maintenance-dashboard-stats">
+      <div className="stat-card"><div><small>Việc đang chờ</small><strong>{totalOpen}</strong><span>Phiếu yêu cầu và lịch bảo dưỡng</span></div></div>
+      <div className="stat-card"><div><small>Lịch bảo dưỡng quá hạn</small><strong>{openTasks.filter(row=>row.status==='Quá hạn'||row.dueDate<today()).length}</strong><span>Cần ưu tiên xử lý</span></div></div>
+    </div>
+    {totalOpen===0?<div className="maintenance-dashboard-empty">Không có Phiếu yêu cầu hoặc lịch bảo dưỡng đang chờ.</div>:<div className="maintenance-dashboard-list">
+      {pendingRequests.map(row=><button type="button" key={'request-'+row.id} onClick={onOpen}><span className="maintenance-dashboard-dot"/><span className="maintenance-dashboard-copy"><b>{name(row.assetId,row.targetLabel,row.targetLocation)}</b><small>{row.kind} · {row.description} · Hạn: {row.dueDate?dateLabel(row.dueDate):dateLabel(row.requestDate)}</small></span><span className="status red">{row.dueDate&&row.dueDate<today()?'Quá hạn':'Chưa hoàn thành'}</span></button>)}
+      {openTasks.map(row=><button type="button" key={'task-'+row.id} onClick={onOpen}><span className="maintenance-dashboard-dot"/><span className="maintenance-dashboard-copy"><b>{name(row.assetId)}</b><small>Lịch bảo dưỡng: {row.title} · Hạn: {dateLabel(row.dueDate)}</small></span><span className={'status '+(row.status==='Quá hạn'||row.dueDate<today()?'red':'')}>{row.status==='Quá hạn'||row.dueDate<today()?'Quá hạn':row.status}</span></button>)}
     </div>}
   </section>
 }
