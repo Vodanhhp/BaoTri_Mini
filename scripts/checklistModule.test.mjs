@@ -578,7 +578,9 @@ test('Legacy Checklist discovery inventories every Local organization scope, inc
 })
 
 test('Checklist release action requires the same execution permission and online guard in UI and handler',()=>{
-  assert.match(panel,/const releaseTask=async\(taskId:string\)=>\{\s*if\(!canExecuteHere\)return/)
+  assert.match(panel,/const releaseTask=async\(taskId:string,quietIfAlreadyReleased=false\)=>\{\s*if\(!canExecuteHere\)return/)
+  assert.match(panel,/quietIfAlreadyReleased&&message\.includes\('Bạn không còn là người nhận công việc này\.'\)/)
+  assert.match(panel,/if\(runningTaskId\)await releaseTask\(runningTaskId,true\)/)
   assert.match(panel,/disabled=\{!canExecuteHere\} onClick=\{\(\)=>void releaseTask\(task\.id\)/)
 })
 
