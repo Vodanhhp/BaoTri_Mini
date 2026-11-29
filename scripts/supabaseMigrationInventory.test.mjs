@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 
+// Read-only snapshot of BAOTRI Mini Production migration history on 2026-11-29.
+// The seven un-applied files are not automatically safe to apply: later migrations
+// may already provide equivalent functions/permissions. Review each before rollout.
 const appliedMigrationFiles = [
   "20261121022414_001_identity_and_organizations.sql",
   "20261121022440_005_roles_and_permissions.sql",
@@ -54,11 +57,6 @@ const appliedMigrationFiles = [
   "20261124153541_organization_name_change_requests.sql",
   "20261125115908_platform_superadmin_data_tools.sql",
   "20261126141059_selective_reset_scope_optional_checklist.sql",
-  "20261126160654_fix_platform_delete_catalog_history_dependencies.sql",
-  "20261129151527_checklist_admin_technician_access.sql"
-]
-
-const pendingMigrationFiles = [
   "20261126144630_checklist_cloud_online_foundation.sql",
   "20261126145323_checklist_phase1_admin_only.sql",
   "20261126150046_checklist_cloud_management_and_schedule_rpcs.sql",
@@ -81,20 +79,14 @@ const pendingMigrationFiles = [
   "20261126154410_checklist_equipment_target_must_be_active.sql",
   "20261126155414_checklist_template_soft_archive.sql",
   "20261126155613_checklist_block_editing_archived_templates.sql",
+  "20261126160654_fix_platform_delete_catalog_history_dependencies.sql",
   "20261126162954_checklist_to_cloud_maintenance_requests.sql",
   "20261126163024_maintenance_request_cloud_rpcs.sql",
-  "20261126163513_maintenance_schedule_cloud_rpcs.sql",
-  "20261126163940_maintenance_cloud_fk_indexes.sql",
-  "20261126164052_fix_maintenance_task_generated_id.sql",
   "20261126164407_platform_delete_maintenance_checklist_dependencies.sql",
   "20261126164557_guard_optional_tenant_cleanup_tables.sql",
   "20261126164618_fix_optional_cleanup_table_validation.sql",
   "20261126164704_expand_tenant_dependency_cleanup.sql",
   "20261126170029_harden_checklist_maintenance_request_creation.sql",
-  "20261126170750_maintenance_legacy_local_import.sql",
-  "20261126170844_preserve_legacy_maintenance_timestamps.sql",
-  "20261127025051_maintenance_tasks_write_only_via_rpc.sql",
-  "20261127025535_checklist_maintenance_fk_covering_indexes.sql",
   "20261127032548_checklist_preserve_archived_task_history.sql",
   "20261127032700_checklist_task_run_idempotency.sql",
   "20261127043000_grant_assets_select_to_authenticated.sql",
@@ -104,14 +96,24 @@ const pendingMigrationFiles = [
   "20261127140000_fix_reset_checklist_cloud_dependencies.sql",
   "20261128120000_reset_maintenance_requests_scope.sql",
   "20261128163856_maintenance_request_reset_generation.sql",
-  "20261128164529_maintenance_history_reset_generation.sql"
+  "20261128164529_maintenance_history_reset_generation.sql",
+  "20261129151527_checklist_admin_technician_access.sql",
 ]
 
-test('source migration inventory includes Production-applied history plus explicitly pending PR migrations', async () => {
+const notAppliedToProductionMigrationFiles = [
+  "20261126163513_maintenance_schedule_cloud_rpcs.sql",
+  "20261126163940_maintenance_cloud_fk_indexes.sql",
+  "20261126164052_fix_maintenance_task_generated_id.sql",
+  "20261126170750_maintenance_legacy_local_import.sql",
+  "20261126170844_preserve_legacy_maintenance_timestamps.sql",
+  "20261127025051_maintenance_tasks_write_only_via_rpc.sql",
+  "20261127025535_checklist_maintenance_fk_covering_indexes.sql",
+]
+test('source migration inventory matches Production-applied history plus explicitly un-applied source files', async () => {
   const files = (await readdir(new URL('../supabase/migrations/', import.meta.url)))
     .filter(file => file.endsWith('.sql'))
     .sort()
-  const expected = [...appliedMigrationFiles,...pendingMigrationFiles].sort()
+  const expected = [...appliedMigrationFiles,...notAppliedToProductionMigrationFiles].sort()
   const versionPrefixes = files.map(file => file.slice(0,14))
 
   assert.equal(new Set(versionPrefixes).size, versionPrefixes.length, 'migration version prefixes must be unique')
