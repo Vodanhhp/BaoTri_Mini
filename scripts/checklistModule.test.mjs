@@ -126,7 +126,7 @@ test('group-assigned Checklist tasks can be claimed, worked, and returned with a
   assert.match(panel, /Nhận việc/)
   assert.match(panel, /Trả lại nhóm/)
   assert.match(panel, /Đang xử lý bởi/)
-  assert.match(panel, /Chỉ người được giao hoặc Admin thực hiện/)
+  assert.match(panel, /Chỉ người được giao, Admin hoặc KTV thực hiện/)
   assert.match(schedule, /task.status!=='Đang thực hiện'/)
 })
 
