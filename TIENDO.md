@@ -2562,7 +2562,7 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
   - File theo đường dẫn <organization_id>/<timestamp>_<backup_id>.json.gz; chỉ cho phép tải file nằm trong prefix của doanh nghiệp đang chọn.
   - Nén gzip; SHA-256 tính trên JSON chưa nén; lưu audit event và số bản ghi/bảng/dung lượng.
   - Không ghi service-role key ra frontend/log.
-- Đã thêm migration 20261129164000_platform_organization_backup_export.sql:
+- Đã thêm migration 20261129164309_platform_organization_backup_export.sql:
   - Tạo bảng public.platform_organization_backup_events, bật RLS và chỉ cấp quyền cho service_role; không đặt FK tới organization để tránh ảnh hưởng luồng xóa doanh nghiệp hiện có và giữ audit.
   - RPC public.platform_export_organization_backup(uuid,uuid) dùng danh sách allowlist cố định 38 bảng có organization_id trên Production, cộng bản ghi organizations của đúng tenant.
   - RPC bị revoke khỏi PUBLIC, anon, authenticated, chỉ grant service_role.
@@ -2583,7 +2583,7 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 ### Bổ sung hardening audit và kiểm tra Test — 29/11/2026
 
 - Phát hiện bảng audit public không nên được Edge Function truy cập trực tiếp qua PostgREST vì cấu hình Data API exposure có thể khác nhau giữa project. Đã chuyển thao tác audit sang hai RPC service_role-only: platform_record_organization_backup_event và platform_update_organization_backup_event.
-- Migration bổ sung: 20261129170000_platform_backup_audit_rpcs.sql; đã apply riêng trên Supabase Test. Hai RPC bị revoke khỏi PUBLIC/anon/authenticated và chỉ grant service_role.
+- Migration bổ sung: 20261129164529_platform_backup_audit_rpcs.sql; đã apply riêng trên Supabase Test. Hai RPC bị revoke khỏi PUBLIC/anon/authenticated và chỉ grant service_role.
 - Edge Function platform-organization-backup đã deploy lại lên Supabase Test, version 2, ACTIVE, verify_jwt=true.
 - Smoke test SQL trên Test xác nhận RPC ghi audit event và cập nhật trạng thái started → success, có byte_size, SHA-256 và details. Đây là test RPC, chưa phải test upload file Storage.
 - Workflow trên commit 5193e505868b6ef6a668a0c3a5a56308dfa5a010: Validate SUCCESS và Build/Test SUCCESS. Commit tiếp theo sửa regex của test audit privilege; cần chờ workflow mới nhất xác nhận lại.
