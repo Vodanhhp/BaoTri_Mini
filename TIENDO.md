@@ -2578,3 +2578,13 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Chưa tạo bucket trên Test (bucket chỉ được Edge Function ensure khi action list/create/download chạy). Chưa có dữ liệu backup thật.
 - Không thay đổi Supabase Production: chưa apply migration, chưa deploy Edge Function, chưa tạo bucket, chưa xuất dữ liệu khách hàng. Không merge PR #97.
 - Việc tiếp theo: review code/PR #97, kiểm thử Edge Function end-to-end trên Test bằng tài khoản Super Admin; sửa lỗi nếu có; sau khi người dùng duyệt mới quyết định merge và triển khai Production. Không tự động merge hoặc triển khai Production.
+
+
+### Bổ sung hardening audit và kiểm tra Test — 29/11/2026
+
+- Phát hiện bảng audit public không nên được Edge Function truy cập trực tiếp qua PostgREST vì cấu hình Data API exposure có thể khác nhau giữa project. Đã chuyển thao tác audit sang hai RPC service_role-only: platform_record_organization_backup_event và platform_update_organization_backup_event.
+- Migration bổ sung: 20261129170000_platform_backup_audit_rpcs.sql; đã apply riêng trên Supabase Test. Hai RPC bị revoke khỏi PUBLIC/anon/authenticated và chỉ grant service_role.
+- Edge Function platform-organization-backup đã deploy lại lên Supabase Test, version 2, ACTIVE, verify_jwt=true.
+- Smoke test SQL trên Test xác nhận RPC ghi audit event và cập nhật trạng thái started → success, có byte_size, SHA-256 và details. Đây là test RPC, chưa phải test upload file Storage.
+- Workflow trên commit 5193e505868b6ef6a668a0c3a5a56308dfa5a010: Validate SUCCESS và Build/Test SUCCESS. Commit tiếp theo sửa regex của test audit privilege; cần chờ workflow mới nhất xác nhận lại.
+- Bucket private chưa được tạo vì Edge Function chưa được gọi qua phiên Super Admin. Chưa tạo file backup thật; cần E2E trên Test.
