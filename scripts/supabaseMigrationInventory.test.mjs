@@ -110,6 +110,7 @@ const notAppliedToProductionMigrationFiles = [
   "20261127025535_checklist_maintenance_fk_covering_indexes.sql",
   "20261129164309_platform_organization_backup_export.sql",
   "20261129164529_platform_backup_audit_rpcs.sql",
+  "20261129164847_platform_backup_schema_version.sql",
 ]
 test('source migration inventory matches Production-applied history plus explicitly un-applied source files', async () => {
   const files = (await readdir(new URL('../supabase/migrations/', import.meta.url)))
