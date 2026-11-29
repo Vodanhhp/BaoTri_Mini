@@ -3464,3 +3464,12 @@ html,body,#root,.app-shell{
  #root .app-shell .checklist-qr-camera-actions .primary-btn,#root .app-shell .checklist-qr-camera-actions .soft-btn{flex:1;min-height:40px}
 }
 html[data-theme='dark'] #root .app-shell .checklist-open-scanner{background:var(--panel);color:var(--primary-strong);border-color:var(--border)}
+
+/* Compact title row for the Checklist QR scanner */
+#root .app-shell .checklist-qr-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0}
+#root .app-shell .checklist-qr-titlebar h2{margin:0;font-size:16px;line-height:1.35;font-weight:700;color:var(--text)}
+#root .app-shell .checklist-qr-titlebar .soft-btn{flex:0 0 auto;min-height:34px;padding:7px 11px}
+@media(max-width:600px){
+ #root .app-shell .checklist-qr-titlebar{margin-bottom:9px}
+ #root .app-shell .checklist-qr-titlebar h2{font-size:15px}
+}
