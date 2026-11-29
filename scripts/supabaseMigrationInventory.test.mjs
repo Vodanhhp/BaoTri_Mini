@@ -117,7 +117,7 @@ test('source migration inventory matches Production-applied history plus explici
   const versionPrefixes = files.map(file => file.slice(0,14))
 
   assert.equal(new Set(versionPrefixes).size, versionPrefixes.length, 'migration version prefixes must be unique')
-  assert.deepEqual(files, expected, 'source migration files must equal applied history plus explicitly pending PR migrations')
+  assert.deepEqual(files, expected, 'source migration files must equal Production-applied history plus files not applied to Production')
 })
 
 
