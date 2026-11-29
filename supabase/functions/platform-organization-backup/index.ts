@@ -4,7 +4,8 @@ const OWNER=()=>Deno.env.get('PLATFORM_OWNER_EMAIL')?.trim().toLowerCase()??''
 const BUCKET='baotri-organization-backups'
 const MAX_BACKUP_BYTES=50*1024*1024
 const ORIGIN='https://baotri.vieclamhp247.com'
-const cors=(origin:string|null)=>({'Access-Control-Allow-Origin':origin===ORIGIN||origin==='http://localhost:5173'||origin==='http://127.0.0.1:5173'?origin:ORIGIN,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'})
+const PREVIEW_ORIGIN=/^https:\/\/baotri-mini-new-preview-[a-z0-9-]+-tuanluongpham-8256\.vercel\.app$/
+const cors=(origin:string|null)=>({'Access-Control-Allow-Origin':origin===ORIGIN||origin==='https://baotri-mini-new-preview-l8hhedfwf-tuanluongpham-8256.vercel.app'||Boolean(origin&&PREVIEW_ORIGIN.test(origin))||origin==='http://localhost:5173'||origin==='http://127.0.0.1:5173'?origin:ORIGIN,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'})
 const response=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:{...cors(origin),'Content-Type':'application/json'}})
 const uuid=(value:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 const errorText=(error:unknown)=>error instanceof Error?error.message:String(error)
