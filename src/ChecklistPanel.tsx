@@ -790,7 +790,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
       setNotice('')
       setExportingReport(true)
       const {downloadExcelReport}=await import('./lib/excelExport')
-      await downloadExcelReport(rows,'bao-cao-checklist.xlsx','BÁO CÁO CHECKLIST THEO '+reportPeriodLabel[reportPeriod].toLocaleUpperCase('vi')+' · '+formatReportDate(reportRange.start)+' – '+formatReportDate(reportEndDate),'Báo cáo Checklist',headers,'landscape',organizationName)
+      await downloadExcelReport(rows,'bao-cao-checklist-'+reportPeriod+'.xlsx','BÁO CÁO CHECKLIST THEO '+reportPeriodLabel[reportPeriod].toLocaleUpperCase('vi')+' · '+formatReportDate(reportRange.start)+' – '+formatReportDate(reportEndDate),'Báo cáo Checklist',headers,'landscape',organizationName)
       setNotice('Đã xuất '+rows.length+' dòng báo cáo Checklist ra Excel.')
     }catch(cause){
       setError('Xuất Excel Checklist thất bại: '+(cause instanceof Error?cause.message:String(cause)))
