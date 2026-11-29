@@ -2408,3 +2408,11 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Mục **Giới thiệu / Liên hệ** đã được triển khai trực tiếp trên `main` tại commit `c0bcb20f539067006a87b67d15bc479d987dc7f8`, dùng component `src/AboutContactPanel.tsx` và menu **Cài đặt → Giới thiệu / Liên hệ**. Thông tin hiển thị: `0912 500 396`, `tuanluongpham@gmail.com`.
 - Các sửa lỗi Reset generation và bảo toàn lịch sử bảo dưỡng đang được chuyển tiếp từ PR #88 sang nhánh release dựa trên HEAD `main` mới nhất; cần CI và review trước khi merge.
 - Production Supabase chưa được cập nhật. Không đưa frontend gọi RPC mới lên production trước khi các migration phụ thuộc được áp dụng đúng thứ tự và Edge Function được triển khai sau phê duyệt riêng.
+
+
+## Bổ sung tài liệu chuẩn giao diện Thiết bị và Kho vật tư — 29/11/2026
+
+- Đã đưa hai tài liệu chuẩn giao diện vào `main`: `THIETBI.md` và `VATTU.md`.
+- Đây là tài liệu tham chiếu cho cấu trúc banner, Plan/Catalog Snapshot, màu sắc, bảng, responsive desktop/tablet/mobile, ảnh và tem QR hiện hành.
+- Các tài liệu không thay đổi code nghiệp vụ, giới hạn ảnh, dữ liệu, Supabase hay Cloud Sync.
+- Component `src/OrganizationPlanSummary.tsx` hiện đã được dùng chung trên Dashboard, Thiết bị và Kho vật tư; thông tin Plan lấy từ Catalog Snapshot thực tế.
