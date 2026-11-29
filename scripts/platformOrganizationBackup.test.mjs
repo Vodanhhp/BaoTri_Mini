@@ -33,7 +33,7 @@ test('backup endpoint validates platform owner and constrains all paths to selec
 })
 
 test('backup export RPC is service-role-only and has an explicit tenant table allowlist', async () => {
-  const migration = await read('../supabase/migrations/20261129164000_platform_organization_backup_export.sql')
+  const migration = await read('../supabase/migrations/20261129164309_platform_organization_backup_export.sql')
   assert.match(migration, /alter table public\.platform_organization_backup_events enable row level security/)
   assert.match(migration, /revoke all on function public\.platform_export_organization_backup/)
   assert.match(migration, /grant execute on function public\.platform_export_organization_backup\(uuid,uuid\)\s+to service_role/)
@@ -41,7 +41,7 @@ test('backup export RPC is service-role-only and has an explicit tenant table al
   assert.match(migration, /where t\.organization_id = \$1/)
   assert.match(migration, /baotri-organization-backup/)
   assert.match(migration, /Object-storage files and images are not included/)
-  const auditMigration = await read('../supabase/migrations/20261129170000_platform_backup_audit_rpcs.sql')
+  const auditMigration = await read('../supabase/migrations/20261129164529_platform_backup_audit_rpcs.sql')
   assert.match(auditMigration, /platform_record_organization_backup_event/)
   assert.match(auditMigration, /platform_update_organization_backup_event/)
   assert.match(auditMigration, /grant execute on function public\.platform_record_organization_backup_event[\s\S]*to service_role/)
