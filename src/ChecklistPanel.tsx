@@ -827,7 +827,8 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
           <div className="stat-card"><div><small>Nhóm khởi tạo đã bật</small><strong>{enabledCount}/4</strong><span>Admin tự chọn phạm vi</span></div></div>
           <div className="stat-card"><div><small>Checklist đang hoạt động</small><strong>{definitions.filter(item=>item.enabled).length}</strong><span>Có thể thực hiện</span></div></div>
           <div className="stat-card"><div><small>Đã kiểm tra hôm nay</small><strong>{todayRuns.length}</strong><span>Kết quả đã lưu</span></div></div>
-          <div className="stat-card"><div><small>Không đạt</small><strong>{runs.filter(item=>item.outcome==='Không đạt').length}</strong><span>Không tự chuyển thành đạt</span></div><div><small>Bỏ qua</small><strong>{runs.filter(item=>item.outcome==='Bỏ qua').length}</strong><span>Không tính là Đạt</span></div></div>
+          <div className="stat-card"><div><small>Không đạt</small><strong>{runs.filter(item=>item.outcome==='Không đạt').length}</strong><span>Không tự chuyển thành đạt</span></div></div>
+          <div className="stat-card"><div><small>Bỏ qua</small><strong>{runs.filter(item=>item.outcome==='Bỏ qua').length}</strong><span>Không tính là Đạt</span></div></div>
         </div>
         <section className="panel checklist-section">
           <div className="panel-head"><div><h2>Công việc cần thực hiện</h2><p>Chỉ hiển thị Checklist có chu kỳ tương ứng với kỳ đã chọn (Ngày: Hàng ngày, Tuần: Hàng tuần, Tháng: Hàng tháng, Quý: Hàng quý, Năm: Hàng năm). Công việc hoàn thành sẽ ẩn khỏi danh sách; quá 24 giờ sau giờ đến hạn sẽ chuyển thành Không Checklist.</p></div></div>
