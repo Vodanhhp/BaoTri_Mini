@@ -96,8 +96,7 @@ begin
  insert into public.checklist_task_events(organization_id,task_id,event_type,actor_user_id,actor_label) values(p_organization_id,p_task_id,'Nhận việc',v_user,coalesce((select display_name from public.profiles where id=v_user),'Admin'));
  return to_jsonb(v_task);
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.complete_checklist_task(p_organization_id uuid, p_task_id uuid, p_payload jsonb)
  RETURNS jsonb
@@ -220,8 +219,7 @@ begin
 
   return jsonb_build_object('run_id',v_run_id,'outcome',v_outcome,'completed_at',clock_timestamp());
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.release_checklist_task(p_organization_id uuid, p_task_id uuid)
  RETURNS jsonb
@@ -252,8 +250,7 @@ begin
     jsonb_build_object('resulting_status',v_status));
   return to_jsonb(v_task);
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.complete_checklist_manual_run(p_organization_id uuid, p_definition_id uuid, p_payload jsonb)
  RETURNS jsonb
@@ -322,8 +319,7 @@ begin
    where organization_id=p_organization_id and id=v_definition.id;
   return jsonb_build_object('run_id',v_run_id,'outcome',v_outcome,'completed_at',clock_timestamp());
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION private.save_checklist_definition(p_organization_id uuid, p_definition_id uuid, p_payload jsonb)
  RETURNS jsonb
