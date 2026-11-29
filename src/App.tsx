@@ -107,6 +107,7 @@ export default function App() {
   const [sessionReady, setSessionReady] = useState(!supabase)
   const [platformAccess,setPlatformAccess]=useState(false)
   const [platformAccessReady,setPlatformAccessReady]=useState(false)
+  const [platformAccessError,setPlatformAccessError]=useState('')
   const [localPreview, setLocalPreview] = useState(false)
   const [assets, setAssets] = useState<Asset[]>([])
   const [dashboardInventoryItems, setDashboardInventoryItems] = useState<InventoryItem[]>([])
@@ -238,11 +239,17 @@ export default function App() {
 
   useEffect(()=>{
     let active=true
-    if(!session?.user.id||!supabase){setPlatformAccess(false);setPlatformAccessReady(true);return()=>{active=false}}
-    setPlatformAccess(false);setPlatformAccessReady(false)
+    if(!session?.user.id||!supabase){setPlatformAccess(false);setPlatformAccessError('');setPlatformAccessReady(true);return()=>{active=false}}
+    setPlatformAccess(false);setPlatformAccessError('');setPlatformAccessReady(false)
     supabase.functions.invoke('platform-check-access',{body:{}})
-      .then(({data,error})=>{if(active)setPlatformAccess(!error&&data?.allowed===true)})
-      .catch(()=>{if(active)setPlatformAccess(false)})
+      .then(({data,error})=>{
+        if(!active)return
+        if(error){setPlatformAccessError(error.message||'Không gọi được dịch vụ xác minh quyền quản trị.');return}
+        if(data?.allowed===true){setPlatformAccess(true);return}
+        if(data?.allowed===false){setPlatformAccess(false);return}
+        setPlatformAccessError('Dịch vụ xác minh quyền trả về dữ liệu không hợp lệ.')
+      })
+      .catch(cause=>{if(active)setPlatformAccessError(cause instanceof Error?cause.message:'Không kết nối được dịch vụ xác minh quyền quản trị.')})
       .finally(()=>{if(active)setPlatformAccessReady(true)})
     return()=>{active=false}
   },[session?.user.id,session?.user.email,session?.user.email_confirmed_at])
@@ -1314,6 +1321,7 @@ export default function App() {
   if (!sessionReady) return <div className="loading-screen">Đang kiểm tra phiên đăng nhập…</div>
   if(session&&supabase&&(passwordRecovery||session.user.user_metadata?.must_set_password===true))return <PasswordRecoveryScreen client={supabase} onDone={()=>{setPasswordRecovery(false);setSession(null)}}/>
   if(session&&supabase&&!platformAccessReady)return <div className="loading-screen">Đang xác minh quyền quản trị nền tảng…</div>
+  if(session&&supabase&&platformAccessError)return <main className="auth-page"><section className="auth-card"><h1>Không thể xác minh quyền quản trị</h1><p className="auth-intro">Hệ thống chưa xác minh được quyền Super Admin. Vì lý do an toàn, ứng dụng tạm dừng đăng nhập thay vì chuyển tài khoản sang giao diện doanh nghiệp.</p><div className="auth-error">{platformAccessError}</div><button className="auth-submit" onClick={()=>{setPlatformAccessError('');setPlatformAccess(false);setPlatformAccessReady(false);void supabase.functions.invoke('platform-check-access',{body:{}}).then(({data,error})=>{if(error){setPlatformAccessError(error.message||'Không gọi được dịch vụ xác minh quyền quản trị.');return}if(data?.allowed===true){setPlatformAccess(true);return}if(data?.allowed===false){setPlatformAccess(false);return}setPlatformAccessError('Dịch vụ xác minh quyền trả về dữ liệu không hợp lệ.')}).catch(cause=>setPlatformAccessError(cause instanceof Error?cause.message:'Không kết nối được dịch vụ xác minh quyền quản trị.')).finally(()=>setPlatformAccessReady(true))}}>Thử xác minh lại</button><button className="auth-link" type="button" onClick={()=>void signOut()}>Đăng xuất</button></section></main>
   if(session&&supabase&&platformAccess)return <PlatformAdminPanel client={supabase} onClose={()=>{}} fullPage/>
   if (!session && !localPreview) return <AuthScreen client={supabase} errorMessage={error} onLocalPreview={() => setLocalPreview(true)}/>
   if(session&&!organizationReady)return <div className="loading-screen">Đang tải tổ chức và quyền tài khoản…</div>
