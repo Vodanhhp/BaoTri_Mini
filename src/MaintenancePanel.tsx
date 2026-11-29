@@ -117,8 +117,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       const cloudRequestIds=new Set(cloud.requests.map(row=>row.id)),cloudTaskIds=new Set(cloud.tasks.map(row=>row.id)),cloudHistoryIds=new Set(cloud.history.map(row=>row.id))
       const requestsToImport=localRequests.filter(row=>!cloudRequestIds.has(row.id))
       const tasksToImport=localTasks.filter(row=>!cloudTaskIds.has(row.id))
-      const historyToImport=localHistory.filter(row=>!cloudHistoryIds.has(row.id))
-      const result=await importLegacyMaintenanceData(supabaseClient,organizationId,requestsToImport,tasksToImport,historyToImport,[...cloudRequestIds],[...cloudTaskIds])
+      const historyToImport=localHistory.filter(row=>!cloudHistoryIds.has(row.id))      const result=await importLegacyMaintenanceData(supabaseClient,organizationId,requestsToImport,tasksToImport,historyToImport,[...cloudRequestIds],[...cloudTaskIds])
       setNotice('Đã chuyển lên Cloud: '+result.requestsImported+' Phiếu yêu cầu, '+result.tasksImported+' lịch bảo dưỡng và '+result.historyImported+' sự kiện lịch sử.')
       if(result.errors.length)setError(result.errors.slice(0,4).join(' · ')+(result.errors.length>4?' · …':''))
       await reload()
@@ -126,6 +125,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
     finally{setImportingLegacy(false)}
   }
 
+  const selectableAssets = assets.filter(asset => !asset.deletedAt && !asset.archivedAt)
   const assetName = (id:string) => { const asset=assets.find(item=>item.id===id); return asset ? asset.code+' · '+asset.name : 'Thiết bị không còn trong danh sách' }
   const requestTargetName = (row:MaintenanceRequest) => row.assetId ? assetName(row.assetId) : [row.targetLabel||'Đối tượng chưa xác định',row.targetLocation].filter(Boolean).join(' · ')
   const visibleRequests = useMemo(()=>requests.filter(row=>filter==='all'||(filter==='open'?row.status!=='Hoàn thành':row.status==='Hoàn thành')),[requests,filter])
@@ -147,6 +147,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
     const existingRequest=requests.some(row=>row.id===requestEditor.id)
     if(existingRequest?!canUpdate:!canCreate)return
     if(((requestEditor.targetKind||'equipment')==='equipment'&&!requestEditor.assetId)||((requestEditor.targetKind||'equipment')!=='equipment'&&!requestEditor.targetLabel?.trim())||!requestEditor.description.trim()||!requestEditor.requestedBy.trim()){setError('Chọn thiết bị hoặc nhập đối tượng kiểm tra, nội dung và người yêu cầu.');return}
+    if((requestEditor.targetKind||'equipment')==='equipment'&&!selectableAssets.some(asset=>asset.id===requestEditor.assetId)){setError('Thiết bị đã lưu trữ hoặc đã xóa khỏi danh sách quản lý. Hãy chọn thiết bị đang được quản lý.');return}
     setBusy(true);setError('')
     try{
       const value:MaintenanceRequest={...requestEditor,organizationId,description:requestEditor.description.trim(),requestedBy:requestEditor.requestedBy.trim(),performedBy:requestEditor.performedBy.trim(),dueDate:requestEditor.dueDate||undefined,updatedAt:now()}
@@ -168,6 +169,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
     const existingTask=tasks.some(row=>row.id===taskEditor.id)
     if(existingTask?!canUpdate:!canCreate)return
     if(!taskEditor.assetId||!taskEditor.title.trim()){setError('Chọn thiết bị và nhập nội dung công việc.');return}
+    if(!selectableAssets.some(asset=>asset.id===taskEditor.assetId)){setError('Thiết bị đã lưu trữ hoặc đã xóa khỏi danh sách quản lý. Hãy chọn thiết bị đang được quản lý.');return}
     setBusy(true);setError('')
     try{
       const previous=tasks.find(row=>row.id===taskEditor.id)||await db.maintenanceTasks.get(taskEditor.id)
@@ -237,8 +239,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       const headers=['Ngày đến hạn','Mã thiết bị','Tên thiết bị','Công việc','Chu kỳ','Trạng thái','Các bước','Thông số','Ghi chú']
       const rows=tasks.map(row=>{const asset=assets.find(item=>item.id===row.assetId);return {'Ngày đến hạn':dateLabel(row.dueDate),'Mã thiết bị':asset?.code||'','Tên thiết bị':asset?.name||'','Công việc':row.title,'Chu kỳ':row.frequency,'Trạng thái':row.status,'Các bước':row.checklist||'','Thông số':row.readings||'','Ghi chú':row.notes||''}})
       await downloadExcelReport(rows,'lich-bao-duong-dinh-ky.xlsx','LỊCH BẢO DƯỠNG ĐỊNH KỲ','Lịch bảo dưỡng',headers,'landscape',organizationName)
-    }catch(cause){setError('Xuất Excel lịch bảo dưỡng thất bại: '+(cause instanceof Error?cause.message:String(cause)))}
-  }
+    }catch(cause){setError('Xuất Excel lịch bảo dưỡng thất bại: '+(cause instanceof Error?cause.message:String(cause)))}  }
   const exportRequests = async () => {
     if(!visibleRequests.length){setError('Không có Phiếu YC trong danh sách hiện tại để xuất Excel.');return}
     try{
@@ -308,7 +309,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       <div className="modal-actions"><button type="button" className="soft-btn" disabled={busy} onClick={()=>setCompletionEditor(null)}>Hủy</button><button className="primary-btn" disabled={busy}><Check size={15}/> Lưu kết quả và hoàn thành phiếu</button></div>
     </form></section></div>}
     {requestEditor&&<div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setRequestEditor(null)}}><section className="modal maintenance-modal"><div className="modal-head"><div><h2>{requests.some(row=>row.id===requestEditor.id)?'Cập nhật Phiếu YC':'Tạo Phiếu YC Bảo dưỡng – Sửa chữa'}</h2><p>Phiếu có thể gắn với thiết bị hoặc một hệ thống / khu vực.</p></div><button className="icon-btn" onClick={()=>setRequestEditor(null)}><X size={17}/></button></div><form className="form-grid" onSubmit={saveRequest}>
-      <label className="field">Loại đối tượng *<select value={requestEditor.targetKind||"equipment"} onChange={event=>setRequestEditor({...requestEditor,targetKind:event.target.value as "equipment"|"system",assetId:event.target.value==="equipment"?requestEditor.assetId:""})}><option value="equipment">Thiết bị</option><option value="system">Hệ thống / hạ tầng / khu vực</option></select></label>{(requestEditor.targetKind||"equipment")==="equipment"?<label className="field full-field">Thiết bị *<select required value={requestEditor.assetId} onChange={event=>setRequestEditor({...requestEditor,assetId:event.target.value})}><option value="">-- Chọn thiết bị --</option>{assets.filter(asset=>!asset.deletedAt).map(asset=><option key={asset.id} value={asset.id}>{asset.code} · {asset.name}</option>)}</select></label>:<><label className="field full-field">Tên hệ thống / hạng mục *</label><input className="field-input" required value={requestEditor.targetLabel||""} onChange={event=>setRequestEditor({...requestEditor,targetLabel:event.target.value})} placeholder="Ví dụ: Hệ thống điện tầng 2"/><label className="field full-field">Vị trí<input value={requestEditor.targetLocation||""} onChange={event=>setRequestEditor({...requestEditor,targetLocation:event.target.value})} placeholder="Ví dụ: Tầng 2, khu văn phòng"/></label></>}
+      <label className="field">Loại đối tượng *<select value={requestEditor.targetKind||"equipment"} onChange={event=>setRequestEditor({...requestEditor,targetKind:event.target.value as "equipment"|"system",assetId:event.target.value==="equipment"?requestEditor.assetId:""})}><option value="equipment">Thiết bị</option><option value="system">Hệ thống / hạ tầng / khu vực</option></select></label>{(requestEditor.targetKind||"equipment")==="equipment"?<label className="field full-field">Thiết bị *<select required value={requestEditor.assetId} onChange={event=>setRequestEditor({...requestEditor,assetId:event.target.value})}><option value="">-- Chọn thiết bị --</option>{selectableAssets.map(asset=><option key={asset.id} value={asset.id}>{asset.code} · {asset.name}</option>)}</select></label>:<><label className="field full-field">Tên hệ thống / hạng mục *</label><input className="field-input" required value={requestEditor.targetLabel||""} onChange={event=>setRequestEditor({...requestEditor,targetLabel:event.target.value})} placeholder="Ví dụ: Hệ thống điện tầng 2"/><label className="field full-field">Vị trí<input value={requestEditor.targetLocation||""} onChange={event=>setRequestEditor({...requestEditor,targetLocation:event.target.value})} placeholder="Ví dụ: Tầng 2, khu văn phòng"/></label></>}
       <label className="field">Ngày yêu cầu *<input required type="date" value={requestEditor.requestDate} onChange={event=>setRequestEditor({...requestEditor,requestDate:event.target.value})}/></label>
       <label className="field">Hạn hoàn thành<input type="date" value={requestEditor.dueDate||''} onChange={event=>setRequestEditor({...requestEditor,dueDate:event.target.value})}/></label>
       <label className="field">Loại yêu cầu<select value={requestEditor.kind} onChange={event=>setRequestEditor({...requestEditor,kind:event.target.value as MaintenanceRequest['kind']})}><option>Sửa chữa</option><option>Bảo dưỡng</option></select></label>
@@ -320,7 +321,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       <div className="modal-actions"><button type="button" className="soft-btn" onClick={()=>setRequestEditor(null)}>Hủy</button><button className="primary-btn" disabled={busy}><Check size={15}/> Lưu Phiếu YC</button></div>
     </form></section></div>}
     {taskEditor&&<div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setTaskEditor(null)}}><section className="modal maintenance-modal"><div className="modal-head"><div><h2>{tasks.some(row=>row.id===taskEditor.id)?'Cập nhật lịch bảo dưỡng':'Thêm lịch bảo dưỡng định kỳ'}</h2><p>Gắn lịch với thiết bị cụ thể.</p></div><button className="icon-btn" onClick={()=>setTaskEditor(null)}><X size={17}/></button></div><form className="form-grid" onSubmit={saveTask}>
-      <label className="field full-field">Thiết bị *<select required value={taskEditor.assetId} onChange={event=>setTaskEditor({...taskEditor,assetId:event.target.value})}><option value="">-- Chọn thiết bị --</option>{assets.filter(asset=>!asset.deletedAt).map(asset=><option key={asset.id} value={asset.id}>{asset.code} · {asset.name}</option>)}</select></label>
+      <label className="field full-field">Thiết bị *<select required value={taskEditor.assetId} onChange={event=>setTaskEditor({...taskEditor,assetId:event.target.value})}><option value="">-- Chọn thiết bị --</option>{selectableAssets.map(asset=><option key={asset.id} value={asset.id}>{asset.code} · {asset.name}</option>)}</select></label>
       <label className="field full-field">Nội dung công việc *<input required value={taskEditor.title} onChange={event=>setTaskEditor({...taskEditor,title:event.target.value})}/></label>
       <label className="field">Ngày đến hạn *<input required type="date" value={taskEditor.dueDate} onChange={event=>setTaskEditor({...taskEditor,dueDate:event.target.value})}/></label>
       <label className="field">Chu kỳ<select value={taskEditor.frequency} onChange={event=>setTaskEditor({...taskEditor,frequency:event.target.value})}>{['Một lần','Hàng ngày','Hàng tuần','Hàng tháng','Hàng quý','6 tháng','Hàng năm'].map(value=><option key={value}>{value}</option>)}</select></label>
@@ -357,8 +358,7 @@ export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supaba
 }
 
 
-export function MaintenanceAssetHistory({organizationId,assetId,supabaseClient}:{organizationId:string;assetId:string;supabaseClient?:SupabaseClient|null}) {
-  const [rows,setRows]=useState<MaintenanceRequest[]>([])
+export function MaintenanceAssetHistory({organizationId,assetId,supabaseClient}:{organizationId:string;assetId:string;supabaseClient?:SupabaseClient|null}) {  const [rows,setRows]=useState<MaintenanceRequest[]>([])
   useEffect(()=>{
     let active=true;
     (supabaseClient&&organizationId!=='local-preview'
