@@ -20,6 +20,8 @@ test('SuperAdmin navigation contains platform management sections only', () => {
   assert.match(panel, /Quản lý tổ chức/)
   assert.match(panel, /Duyệt yêu cầu/)
   assert.match(panel, /Cấp dịch vụ/)
+  assert.match(panel, /Sao lưu dữ liệu/)
+  assert.match(panel, /PlatformBackupPanel/)
   assert.doesNotMatch(panel, /Tải Cloud → Local/)
 })
 
