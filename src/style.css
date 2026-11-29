@@ -3310,6 +3310,7 @@ html,body,#root,.app-shell{
 .checklist-missed-report{margin-top:18px}
 .checklist-missed-report h3{font-size:12px;margin:0 0 10px}
 .checklist-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.checklist-dashboard-card{width:100%;min-width:0;text-align:left;font:inherit;color:var(--text);cursor:pointer;transition:border-color .15s,box-shadow .15s}.checklist-dashboard-card:hover{border-color:var(--accent);box-shadow:0 3px 12px rgba(15,23,42,.08)}.checklist-dashboard-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.checklist-dashboard-card strong{font-size:27px}
 @media(max-width:680px){.checklist-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.checklist-upcoming-panel{padding:10px}.checklist-upcoming-filters .soft-btn{flex:1;min-width:0}}
 
 /* Checklist: quản lý mẫu và chỉnh sửa từng nội dung rõ ràng */
