@@ -112,8 +112,10 @@ begin
         and c.table_name = v_name
         and c.column_name = 'organization_id'
     ) then
-      raise exception 'Backup table is missing organization_id: %', v_table
-        using errcode='55000';
+      v_manifest := v_manifest || jsonb_build_array(
+        jsonb_build_object('table', v_table, 'rowCount', 0, 'status', 'not_available_in_schema')
+      );
+      continue;
     end if;
 
     execute pg_catalog.format(
@@ -124,7 +126,7 @@ begin
     v_count := jsonb_array_length(coalesce(v_rows, '[]'::jsonb));
     v_tables := v_tables || jsonb_build_object(v_table, coalesce(v_rows, '[]'::jsonb));
     v_manifest := v_manifest || jsonb_build_array(
-      jsonb_build_object('table', v_table, 'rowCount', v_count)
+      jsonb_build_object('table', v_table, 'rowCount', v_count, 'status', 'included')
     );
   end loop;
 
