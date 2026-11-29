@@ -2605,3 +2605,15 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Đã bổ sung trường schemaVersion lấy từ supabase_migrations.schema_migrations vào payload backup, để giai đoạn Restore sau này có thể kiểm tra tính tương thích schema trước khi xử lý dữ liệu.
 - Migration 20261129164847_platform_backup_schema_version.sql đã apply trên Supabase Test; version ghi nhận trong Test là 20261129164847. Production schema version tại thời điểm khảo sát là 20261129151527.
 - Backup hiện có formatVersion, schemaVersion, organizationId, organization snapshot, manifest rowCount/status và dữ liệu theo allowlist. Đây là logical export v1; chưa bao gồm file/ảnh và chưa có Restore.
+
+
+### Kết quả kiểm tra cuối — cập nhật 29/11/2026
+
+- Edge Function trên Supabase Test đã được deploy phiên bản 3, ACTIVE, verify_jwt=true; CORS khớp origin chính của BAOTRI, localhost và allowlist preview đang dùng ở các endpoint Super Admin hiện tại.
+- Tab tải file được mở đồng bộ từ thao tác click và tách opener để tránh trang tải file tác động ngược cửa sổ quản trị.
+- Build and test run 46286263699 tại commit 7777f2764358fb8988465cf834f5f1b96519add6: SUCCESS; Unit Tests và Build SUCCESS.
+- Validate BAOTRI Mini run 46286263658 tại cùng commit: SUCCESS.
+- RPC export Test trả format baotri-organization-backup v1, schemaVersion 20261129164847, 39 manifest entries, 74 rows cho tổ chức Test; các bảng vắng trong schema Test được đánh dấu riêng.
+- Test migration versions hiện khớp tên file nguồn: 20261129164309, 20261129164529, 20261129164847.
+- Không tạo bucket hay backup file trong Test; chưa kiểm tra upload/list/signed-download end-to-end qua phiên đăng nhập Super Admin. Production vẫn chưa có migration, Edge Function hoặc bucket backup.
+- PR #97 vẫn Draft/Open, không merge. Không deploy hoặc thay đổi Production khi chưa có phê duyệt.
