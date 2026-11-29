@@ -44,6 +44,8 @@ const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map(item=>[item.key,item.la
 const blankSetting = (organizationId:string,key:ChecklistCategoryKey):ChecklistCategorySetting => ({id:organizationId+':'+key,organizationId,categoryKey:key,enabled:false,frequency:key==='infrastructure'?'Hàng tuần':'Hàng ngày',assignee:'Admin',executionTime:'09:00',updatedAt:now()})
 const dueText = (frequency:ChecklistFrequency) => frequency==='Linh hoạt'?'Không có lịch cố định':frequency
 const dateTime = (value:string) => new Date(value).toLocaleString('vi-VN')
+const formatReportDate=(value:string)=>{const [year,month,day]=value.slice(0,10).split('-');return day&&month&&year?`${day}-${month}-${year}`:value}
+const formatReportDateTime=(value:string)=>{const date=new Date(value);const pad=(part:number)=>String(part).padStart(2,'0');return `${pad(date.getDate())}-${pad(date.getMonth()+1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`}
 const dateOnly = () => new Date().toLocaleDateString('en-CA')
 const checklistPeriodRange = (period:'day'|'week'|'month'|'quarter'|'year',reference=new Date()) => {
  const start=new Date(reference);start.setHours(0,0,0,0)
@@ -380,7 +382,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const enabledCount=settings.filter(item=>item.enabled).length
   const visibleDefinitions=definitions.filter(item=>Boolean(item.archivedAt)===showArchivedDefinitions&&(!search.trim()||[item.title,item.targetLabel,item.categoryKey].join(' ').toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi'))))
   const todayRuns=runs.filter(item=>checklistLocalDateKey(new Date(item.completedAt))===dateOnly())
-  const reportPeriodLabel:Record<typeof reportPeriod,string>={day:'Ngày',week:'Tuần',month:'Tháng',quarter:'Quý',year:'Năm'}
+  const reportPeriodLabel:Record<typeof reportPeriod,string>={day:'ngày',week:'tuần',month:'tháng',quarter:'quý',year:'năm'}
   const reportRange=useMemo(()=>checklistPeriodRange(reportPeriod,new Date(reportAnchorDate+'T00:00:00')),[reportPeriod,reportAnchorDate])
   const reportEndDate=useMemo(()=>{const end=new Date(reportRange.end+'T00:00:00');end.setDate(end.getDate()-1);return checklistLocalDateKey(end)},[reportRange.end])
   useEffect(()=>{
@@ -764,7 +766,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     const headers=['Ngày giờ','Tên Checklist','Đối tượng kiểm tra','Kết quả','Người kiểm tra','Phiếu yêu cầu sửa chữa','Lý do chưa tạo phiếu']
     const rows=[
       ...reportRuns.map(row=>({
-        'Ngày giờ':dateTime(row.completedAt),
+        'Ngày giờ':formatReportDateTime(row.completedAt),
         'Tên Checklist':row.checklistTitle,
         'Đối tượng kiểm tra':row.targetLabel,
         'Kết quả':row.outcome,
@@ -773,7 +775,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
         'Lý do chưa tạo phiếu':row.noRepairReason||''
       })),
       ...reportMissedTasks.map(row=>({
-        'Ngày giờ':dateTime(row.dueAt),
+        'Ngày giờ':formatReportDateTime(row.dueAt),
         'Tên Checklist':row.title,
         'Đối tượng kiểm tra':row.targetLabel,
         'Kết quả':'Không Checklist',
@@ -788,7 +790,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
       setNotice('')
       setExportingReport(true)
       const {downloadExcelReport}=await import('./lib/excelExport')
-      await downloadExcelReport(rows,'bao-cao-checklist.xlsx','BÁO CÁO CHECKLIST · '+reportPeriodLabel[reportPeriod].toLocaleUpperCase('vi')+' · '+reportRange.start+' – '+reportEndDate,'Báo cáo Checklist',headers,'landscape',organizationName)
+      await downloadExcelReport(rows,'bao-cao-checklist.xlsx','BÁO CÁO CHECKLIST THEO '+reportPeriodLabel[reportPeriod].toLocaleUpperCase('vi')+' · '+formatReportDate(reportRange.start)+' – '+formatReportDate(reportEndDate),'Báo cáo Checklist',headers,'landscape',organizationName)
       setNotice('Đã xuất '+rows.length+' dòng báo cáo Checklist ra Excel.')
     }catch(cause){
       setError('Xuất Excel Checklist thất bại: '+(cause instanceof Error?cause.message:String(cause)))
@@ -909,16 +911,16 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
         <h3 className="checklist-history-subtitle">Kết quả đã kiểm tra ({runs.length})</h3>
         <div className="checklist-history-list">{runs.map(row=><article className="checklist-history-row" key={row.id}><div><b>{row.checklistTitle}</b><small>{row.targetLabel} · {dateTime(row.completedAt)} · {row.inspector}</small><span className={row.outcome==='Không đạt'?'checklist-outcome fail':'checklist-outcome pass'}>{row.outcome}</span></div><details><summary>Xem nội dung</summary><ul>{row.answers.map(answer=><li key={answer.questionId}><b>{answer.result}</b> · {answer.question}{answer.note?' — '+answer.note:''}</li>)}</ul>{row.assignmentHistory&&row.assignmentHistory.length>0&&<><b>Lịch sử phân công</b><ul>{row.assignmentHistory.map((event,index)=><li key={index}>{event.action} · {event.actor} · {dateTime(event.at)}</li>)}</ul></>}{row.outcome==='Không đạt'&&<><p>{row.maintenanceRequestId?'Đã liên kết Phiếu yêu cầu: '+row.maintenanceRequestId:row.repairRequestCreated?'Đã yêu cầu tạo Phiếu nhưng chưa có liên kết Cloud.':'Chưa tạo Phiếu yêu cầu: '+row.noRepairReason}</p>{canCreateMaintenance&&!row.maintenanceRequestId&&<button type="button" className="soft-btn" onClick={()=>void createRequestFromSavedRun(row)}>Tạo Phiếu yêu cầu từ Checklist này</button>}</>}</details></article>)}{runs.length===0&&<div className="table-empty-state">Chưa có kết quả kiểm tra.</div>}</div>
       </section>}
-      {tab==='reports'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>Báo cáo Checklist</h2><p>Tổng hợp kết quả, người kiểm tra và Phiếu yêu cầu theo ngày, tuần, tháng, quý hoặc năm.</p></div><button type="button" className="primary-btn" onClick={()=>void exportExcel()} disabled={reportTasksLoading||exportingReport}><Download size={15}/> {exportingReport?'Đang xuất...':'Xuất Excel'}</button></div>
+      {tab==='reports'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>{'Báo cáo Checklist theo '+reportPeriodLabel[reportPeriod]}</h2><p>Tổng hợp kết quả, người kiểm tra và Phiếu yêu cầu theo ngày, tuần, tháng, quý hoặc năm.</p></div><button type="button" className="primary-btn" onClick={()=>void exportExcel()} disabled={reportTasksLoading||exportingReport}><Download size={15}/> {exportingReport?'Đang xuất...':'Xuất Excel'}</button></div>
         <div className="checklist-report-filters checklist-report-period-filters">
-          <div className="checklist-period-tabs">{([{value:'day',label:'Ngày'},{value:'week',label:'Tuần'},{value:'month',label:'Tháng'},{value:'quarter',label:'Quý'},{value:'year',label:'Năm'}] as const).map(item=><button key={item.value} type="button" className={reportPeriod===item.value?'soft-btn active':'soft-btn'} onClick={()=>setReportPeriod(item.value)}>{item.label}</button>)}</div>
+          <div className="checklist-period-tabs">{([{value:'day',label:'Báo cáo ngày'},{value:'week',label:'Báo cáo tuần'},{value:'month',label:'Báo cáo tháng'},{value:'quarter',label:'Báo cáo quý'},{value:'year',label:'Báo cáo năm'}] as const).map(item=><button key={item.value} type="button" className={reportPeriod===item.value?'soft-btn active':'soft-btn'} onClick={()=>setReportPeriod(item.value)}>{item.label}</button>)}</div>
           <label>Chọn ngày trong kỳ<input type="date" value={reportAnchorDate} onChange={event=>setReportAnchorDate(event.target.value||dateOnly())}/></label>
-          <b>{reportRange.start} – {reportEndDate}</b>
+          <b>{formatReportDate(reportRange.start)} – {formatReportDate(reportEndDate)}</b>
           <button type="button" className="soft-btn" onClick={()=>setReportAnchorDate(dateOnly())}>Kỳ hiện tại</button>
         </div>
         <div className="checklist-report-summary"><div><small>Tổng lượt kiểm tra</small><b>{reportRuns.length}</b></div><div><small>Đạt</small><b>{reportRuns.filter(row=>row.outcome==='Đạt').length}</b></div><div><small>Không đạt</small><b>{reportRuns.filter(row=>row.outcome==='Không đạt').length}</b></div><div><small>Bỏ qua</small><b>{reportRuns.filter(row=>row.outcome==='Bỏ qua').length}</b></div><div><small>Không Checklist</small><b>{reportMissedTasks.length}</b></div><div><small>Đã liên kết Phiếu YC</small><b>{reportRuns.filter(row=>Boolean(row.maintenanceRequestId)).length}</b></div><div><small>Chưa liên kết Phiếu YC</small><b>{reportRuns.filter(row=>row.outcome==='Không đạt'&&!row.maintenanceRequestId).length}</b></div></div>
-        <div className="checklist-report-table-wrap"><table className="table-standard"><thead><tr><th>Thời gian</th><th>Checklist</th><th>Đối tượng</th><th>Kết quả</th><th>Người kiểm tra</th><th>Phiếu yêu cầu</th><th>Phiếu Checklist</th></tr></thead><tbody>{reportRuns.map(row=><tr key={row.id}><td>{dateTime(row.completedAt)}</td><td>{row.checklistTitle}</td><td>{row.targetLabel}</td><td>{row.outcome}</td><td>{row.inspector}</td><td>{row.maintenanceRequestId?'Đã liên kết':row.outcome==='Không đạt'&&canCreateMaintenance?<button type="button" className="soft-btn" onClick={()=>void createRequestFromSavedRun(row)}>Tạo Phiếu YC</button>:row.outcome==='Không đạt'?'Chưa tạo Phiếu yêu cầu':'Không phát sinh'}</td><td><button type="button" className="soft-btn checklist-print-action" onClick={()=>setPrintingRun(row)}>In phiếu A4</button></td></tr>)}</tbody></table>{reportRuns.length===0&&<div className="table-empty-state">Không có kết quả kiểm tra trong khoảng thời gian đã chọn.</div>}</div>
-        {reportMissedTasks.length>0&&<div className="checklist-report-table-wrap checklist-missed-report"><h3>Danh sách Không Checklist</h3><table className="table-standard"><thead><tr><th>Hạn thực hiện</th><th>Checklist</th><th>Đối tượng</th><th>Trạng thái</th><th>Phụ trách</th></tr></thead><tbody>{reportMissedTasks.map(row=><tr key={row.id}><td>{dateTime(row.dueAt)}</td><td>{row.title}</td><td>{row.targetLabel}</td><td className="danger">Không Checklist</td><td>{row.assignee}</td></tr>)}</tbody></table></div>}
+        <div className="checklist-report-table-wrap"><table className="table-standard"><thead><tr><th>Thời gian</th><th>Checklist</th><th>Đối tượng</th><th>Kết quả</th><th>Người kiểm tra</th><th>Phiếu yêu cầu</th><th>Phiếu Checklist</th></tr></thead><tbody>{reportRuns.map(row=><tr key={row.id}><td>{formatReportDateTime(row.completedAt)}</td><td>{row.checklistTitle}</td><td>{row.targetLabel}</td><td>{row.outcome}</td><td>{row.inspector}</td><td>{row.maintenanceRequestId?'Đã liên kết':row.outcome==='Không đạt'&&canCreateMaintenance?<button type="button" className="soft-btn" onClick={()=>void createRequestFromSavedRun(row)}>Tạo Phiếu YC</button>:row.outcome==='Không đạt'?'Chưa tạo Phiếu yêu cầu':'Không phát sinh'}</td><td><button type="button" className="soft-btn checklist-print-action" onClick={()=>setPrintingRun(row)}>In phiếu A4</button></td></tr>)}</tbody></table>{reportRuns.length===0&&<div className="table-empty-state">Không có kết quả kiểm tra trong khoảng thời gian đã chọn.</div>}</div>
+        {reportMissedTasks.length>0&&<div className="checklist-report-table-wrap checklist-missed-report"><h3>Danh sách Không Checklist</h3><table className="table-standard"><thead><tr><th>Hạn thực hiện</th><th>Checklist</th><th>Đối tượng</th><th>Trạng thái</th><th>Phụ trách</th></tr></thead><tbody>{reportMissedTasks.map(row=><tr key={row.id}><td>{formatReportDateTime(row.dueAt)}</td><td>{row.title}</td><td>{row.targetLabel}</td><td className="danger">Không Checklist</td><td>{row.assignee}</td></tr>)}</tbody></table></div>}
       </section>}
     </>}
     {showQrScanner&&<ChecklistQrScanner onDetected={handleQrDetected} onClose={()=>{setShowQrScanner(false);setScannerError('')}} errorMessage={scannerError}/>}
