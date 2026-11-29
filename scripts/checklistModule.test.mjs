@@ -466,7 +466,7 @@ test('Cloud template RPC rejects malformed or duplicate Checklist question ident
 })
 
 test('Equipment Checklist manual RPC is enabled while completed task history uses the immutable task snapshot',async()=>{
-  const migration=await readFile(new URL('../supabase/migrations/20261127050000_checklist_allow_manual_equipment_execution.sql',import.meta.url),'utf8')
+  const migration=await readFile(new URL('../supabase/migrations/20261127050259_checklist_allow_manual_equipment_execution.sql',import.meta.url),'utf8')
   assert.doesNotMatch(migration,/v_definition\.target_kind='equipment'/)
   assert.doesNotMatch(migration,/phải được mở từ lượt công việc sau khi quét QR/)
   assert.match(migration,/v_definition\.questions/)
@@ -518,7 +518,7 @@ test('Admin and KTV can manage and execute Checklist while Viewer remains read-o
 test('Checklist Không đạt creates a real linked Cloud maintenance request idempotently',async()=>{
   const panel=await readFile(new URL('../src/ChecklistPanel.tsx',import.meta.url),'utf8')
   const cloud=await readFile(new URL('../src/lib/maintenanceCloud.ts',import.meta.url),'utf8')
-  const migration=await readFile(new URL('../supabase/migrations/20261126162954_checklist_to_cloud_maintenance_requests.sql',import.meta.url),'utf8')
+  const migration=await readFile(new URL('../supabase/migrations/20261127040555_checklist_to_cloud_maintenance_requests.sql',import.meta.url),'utf8')
   assert.match(panel,/createMaintenanceRequestFromChecklist\(supabase,organizationId,savedCloudRunId\)/)
   assert.match(panel,/Tạo Phiếu yêu cầu từ Checklist này/)
   assert.match(cloud,/maintenance_create_request_from_checklist/)
@@ -531,8 +531,8 @@ test('Cloud maintenance requests and scheduled tasks are tenant-scoped, audited 
   const panel=await readFile(new URL('../src/MaintenancePanel.tsx',import.meta.url),'utf8')
   const cloud=await readFile(new URL('../src/lib/maintenanceCloud.ts',import.meta.url),'utf8')
   const report=await readFile(new URL('../src/ReportsPanel.tsx',import.meta.url),'utf8')
-  const tableMigration=await readFile(new URL('../supabase/migrations/20261126162954_checklist_to_cloud_maintenance_requests.sql',import.meta.url),'utf8')
-  const requestMigration=await readFile(new URL('../supabase/migrations/20261126163024_maintenance_request_cloud_rpcs.sql',import.meta.url),'utf8')
+  const tableMigration=await readFile(new URL('../supabase/migrations/20261127040555_checklist_to_cloud_maintenance_requests.sql',import.meta.url),'utf8')
+  const requestMigration=await readFile(new URL('../supabase/migrations/20261127040602_maintenance_request_cloud_rpcs.sql',import.meta.url),'utf8')
   const scheduleMigration=await readFile(new URL('../supabase/migrations/20261126163513_maintenance_schedule_cloud_rpcs.sql',import.meta.url),'utf8')
   assert.match(panel,/loadMaintenanceRequests\(supabaseClient,organizationId\)/)
   assert.match(panel,/saveMaintenanceRequest\(supabaseClient,organizationId,value/)
@@ -549,7 +549,7 @@ test('Cloud maintenance requests and scheduled tasks are tenant-scoped, audited 
 })
 
 test('Checklist execution remains permission-gated in the UI and Admin-guarded by server RPCs on every platform',async()=>{
-  const migration=await readFile(new URL('../supabase/migrations/20261126150817_checklist_phase_one_admin_only_guards.sql',import.meta.url),'utf8')
+  const migration=await readFile(new URL('../supabase/migrations/20261127040506_checklist_phase_one_admin_only_guards.sql',import.meta.url),'utf8')
   assert.match(panel,/const canExecuteHere=canExecute&&canManage&&isOnline/)
   assert.doesNotMatch(panel,/const canExecuteHere=[^\\n]*isPcPlatform/)
   assert.match(app,/canManageChecklist=Boolean\(currentOrganization\?\.permissions\.includes\('checklist\.template\.manage'\)\)/)
@@ -613,7 +613,7 @@ test('Cloud recurrence uses the configured execution time instead of silently fa
 })
 
 test('Archived Checklist task rows survive schedule refresh and template edits while new active occurrences can reuse the same due date',async()=>{
-  const migration=await readFile(new URL('../supabase/migrations/20261127032548_checklist_preserve_archived_task_history.sql',import.meta.url),'utf8')
+  const migration=await readFile(new URL('../supabase/migrations/20261127040607_checklist_preserve_archived_task_history.sql',import.meta.url),'utf8')
   assert.match(migration,/create unique index if not exists checklist_tasks_active_definition_due_date_uidx[\s\S]*?where cancelled_at is null/i)
   assert.match(migration,/on conflict\(organization_id,definition_id,due_date\) where cancelled_at is null do nothing/i)
   assert.match(migration,/and t\.cancelled_at is null/)
@@ -624,7 +624,7 @@ test('Archived Checklist task rows survive schedule refresh and template edits w
 test('Scheduled Checklist completion reuses one stable run ID so a timed-out Cloud response can be retried safely',()=>{
   assert.match(panel,/setRunningRunId\(uid\(\)\)/)
   assert.match(panel,/run_id:runningRunId/)
-  const migration=readFile(new URL('../supabase/migrations/20261127032700_checklist_task_run_idempotency.sql',import.meta.url),'utf8')
+  const migration=readFile(new URL('../supabase/migrations/20261127040609_checklist_task_run_idempotency.sql',import.meta.url),'utf8')
   return migration.then(sql=>{
     assert.match(sql,/v_run_id uuid:=coalesce\(nullif\(p_payload->>'run_id',''\)::uuid,gen_random_uuid\(\)\)/)
     assert.match(sql,/v_task\.run_id is distinct from v_run_id/)

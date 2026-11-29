@@ -2416,3 +2416,14 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Đây là tài liệu tham chiếu cho cấu trúc banner, Plan/Catalog Snapshot, màu sắc, bảng, responsive desktop/tablet/mobile, ảnh và tem QR hiện hành.
 - Các tài liệu không thay đổi code nghiệp vụ, giới hạn ảnh, dữ liệu, Supabase hay Cloud Sync.
 - Component `src/OrganizationPlanSummary.tsx` hiện đã được dùng chung trên Dashboard, Thiết bị và Kho vật tư; thông tin Plan lấy từ Catalog Snapshot thực tế.
+
+
+## Rà soát tổng thể và đồng bộ migration Production — 29/11/2026
+
+- Supabase Production `BAOTRI Mini New` (`dskeaiyvldiwlsfqkboq`) đang ACTIVE_HEALTHY, có **92 migration đã ghi nhận**. Đối chiếu 99 file SQL trong repo cho thấy 92 file tương ứng Production; **39 file có prefix khác version thực tế** do lịch sử apply qua MCP. Đã đổi tên nguồn theo version Production, giữ nguyên nội dung SQL; cập nhật các đường dẫn trong test và inventory. Đây chỉ là sửa source/history mapping, không chạy SQL, không sửa schema hay dữ liệu.
+- Còn **7 migration chưa áp dụng Production**: `maintenance_schedule_cloud_rpcs`, `maintenance_cloud_fk_indexes`, `fix_maintenance_task_generated_id`, `maintenance_legacy_local_import`, `preserve_legacy_maintenance_timestamps`, `maintenance_tasks_write_only_via_rpc`, `checklist_maintenance_fk_covering_indexes`. Một số đã được thay thế bởi migration Production khác; không tự đẩy bất kỳ migration nào trong số này.
+- Reset Phiếu yêu cầu: PR #87 và #90 đã MERGED; migration scope Reset và hai migration generation đã được ghi nhận trên Production; Edge Functions liên quan đang ACTIVE. Không chạy Reset và không xóa dữ liệu.
+- PR #88 là nhánh cũ chứa phần đã được đưa qua PR #90; PR #14 (quản lý tài khoản), #13 (Smart Equipment ID), #27/#28/#29/#19 (migration/Cloud asset source) là các nhánh cũ hoặc nội dung đã có trên main/Production; không cần merge lại. PR #15 còn Draft, nhưng main đã có chuẩn bảng dùng chung; không merge nhánh cũ bị phân kỳ. PR #49 chủ yếu là tài liệu cũ.
+- Các cảnh báo Supabase Advisors là mục rà soát bảo mật/hiệu năng riêng; không tự ý thay policy, SECURITY DEFINER, index hoặc quyền Production trong đợt này.
+- Kiểm thử E2E PC/mobile, camera QR trên điện thoại thật và kiểm thử Reset đa thiết bị vẫn chưa được xác nhận bằng thao tác thực tế. Không chạy Reset thật để kiểm thử.
+- Phần ảnh được để dành cho buổi làm việc tiếp theo; không thay đổi kho ảnh hay dữ liệu ảnh trong đợt này.
