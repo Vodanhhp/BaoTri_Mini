@@ -809,7 +809,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
       <button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}><BarChart3 size={15}/> Báo cáo</button>
       <button className={tab==='notifications'?'active':''} onClick={()=>setTab('notifications')}><ShieldCheck size={15}/> Thông báo</button>
     </div>
-    {loading?<div className="panel">Đang tải dữ liệu Checklist…</div>:loadFailed?<div className="checklist-load-placeholder">Chưa thể hiển thị dữ liệu Checklist vì máy chủ chưa tải dữ liệu thành công. Thông báo lỗi và hướng xử lý nằm phía trên trang.</div>:<>
+    {loading&&tab!=='notifications'?<div className="panel">Đang tải dữ liệu Checklist…</div>:<>
       {tab==='notifications'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>Thông báo Checklist</h2><p>Tập trung các thông báo lỗi, trạng thái và thông tin của Checklist. Nội dung chỉ hiển thị, không tự thay đổi dữ liệu.</p></div></div>
         {error&&<div className="checklist-alert error">{error}</div>}
         {notice&&<div className="checklist-alert success">{notice}</div>}
