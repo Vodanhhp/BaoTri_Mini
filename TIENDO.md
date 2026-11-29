@@ -2598,3 +2598,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Commit code/test trước cập nhật tài liệu: 2decfe872816871ab6499ffde99508032271d5fe.
 - Validate BAOTRI Mini run 46285924709: SUCCESS. Build and test run 46285924506: Unit Tests PASS và Build PASS; đang hoàn tất cleanup của workflow tại thời điểm cập nhật.
 - E2E upload/list/signed-download vẫn chưa thực hiện vì chưa có thao tác đăng nhập Super Admin qua trình duyệt trong phiên này. Không được xem đây là nghiệm thu đầy đủ.
+
+
+### Schema version trong backup — 29/11/2026
+
+- Đã bổ sung trường schemaVersion lấy từ supabase_migrations.schema_migrations vào payload backup, để giai đoạn Restore sau này có thể kiểm tra tính tương thích schema trước khi xử lý dữ liệu.
+- Migration 20261129164847_platform_backup_schema_version.sql đã apply trên Supabase Test; version ghi nhận trong Test là 20261129164847. Production schema version tại thời điểm khảo sát là 20261129151527.
+- Backup hiện có formatVersion, schemaVersion, organizationId, organization snapshot, manifest rowCount/status và dữ liệu theo allowlist. Đây là logical export v1; chưa bao gồm file/ảnh và chưa có Restore.
