@@ -277,6 +277,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const [showQrScanner,setShowQrScanner]=useState(false)
   const [scannerError,setScannerError]=useState('')
   const [scannedAssetId,setScannedAssetId]=useState<string|null>(null)
+  const [pendingQrTask,setPendingQrTask]=useState<{task:ChecklistTask;item:ChecklistDefinition}|null>(null)
   const canExecuteHere=canExecute&&canManage&&isOnline
   useEffect(()=>{
     const updateOnline=()=>setIsOnline(navigator.onLine)
@@ -415,8 +416,8 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const periodFrequency:Record<typeof workPeriod,ChecklistFrequency>={day:'Hàng ngày',week:'Hàng tuần',month:'Hàng tháng',quarter:'Hàng quý',year:'Hàng năm'}
   const selectedFrequency=periodFrequency[workPeriod]
   const allPeriodTasks=tasks.filter(item=>item.frequency===selectedFrequency&&(item.status==='Chờ thực hiện'||item.status==='Đang thực hiện')&&item.dueDate>=periodRange.start&&item.dueDate<periodRange.end&&currentMs-new Date(item.dueAt).getTime()<CHECKLIST_GRACE_PERIOD_MS).sort((a,b)=>a.dueAt.localeCompare(b.dueAt))
-  const periodTasks=allPeriodTasks.filter(task=>canShowChecklistTaskForAsset(task,scannedAssetId))
-  const lockedEquipmentTaskCount=allPeriodTasks.filter(checklistTaskRequiresQr).length-periodTasks.filter(checklistTaskRequiresQr).length
+  const periodTasks=allPeriodTasks
+  const lockedEquipmentTaskCount=allPeriodTasks.filter(checklistTaskRequiresQr).length
   const missedTasks=tasks.filter(item=>canShowChecklistTaskForAsset(item,scannedAssetId)&&item.frequency===selectedFrequency&&item.status==='Không Checklist'&&item.dueDate>=periodRange.start&&item.dueDate<periodRange.end).sort((a,b)=>b.dueAt.localeCompare(a.dueAt))
   const suggestions=useMemo(()=>{
     const active=assets.filter(asset=>!asset.archivedAt&&!asset.deletedAt&&asset.status!=='Thanh lý')
@@ -536,13 +537,19 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
       return
     }
     const asset=matches[0]
+    if(!pendingQrTask){setScannerError('Hãy mở quét mã từ nút Thực hiện của một công việc Checklist.');return}
+    const expectedAssetId=pendingQrTask.task.definitionSnapshot.targetAssetId
+    if(!expectedAssetId||expectedAssetId!==asset.id){setScannerError('Mã vừa quét không đúng thiết bị của công việc này. Hãy quét đúng tem QR hoặc nhập đúng mã thiết bị được yêu cầu.');return}
+    const pending=pendingQrTask
     setScannerError('')
     setScannedAssetId(asset.id)
     setShowQrScanner(false)
+    setPendingQrTask(null)
     setTab('overview')
-    setNotice('Đã nhận diện đúng thiết bị '+(asset.code||asset.name)+'. Danh sách hiện chỉ hiển thị Checklist của thiết bị này.')
+    setNotice('Đã xác nhận đúng thiết bị '+(asset.code||asset.name)+'. Đang mở Checklist cần thực hiện.')
+    void beginTask(pending.task,pending.item,asset.id)
   }
-  useEffect(()=>{setScannedAssetId(null)},[organizationId])
+  useEffect(()=>{setScannedAssetId(null);setPendingQrTask(null)},[organizationId])
   useEffect(()=>{if(scannedAssetId&&!assets.some(asset=>asset.id===scannedAssetId&&!asset.archivedAt&&!asset.deletedAt&&asset.status!=='Thanh lý'))setScannedAssetId(null)},[assets,scannedAssetId])
   const assetTargetLabel=(asset:Asset)=>[asset.name,asset.code?`(${asset.code})`: '',asset.location?`– ${asset.location}`:''].filter(Boolean).join(' ')
   const openNew=(asset?:Asset)=>{setEditing(null);setSelectedSuggestionLabels([]);setTargetKind('equipment');setTargetAssetId(asset?.id||'');setTitle(asset?`Kiểm tra ${asset.name}`:'');setTarget(asset?assetTargetLabel(asset):'');setCategory('equipment');setFrequency('Hàng tháng');setExecutionTime('09:00');setAssignee('Admin');setQuestionText('');setShowBuilderForm(true);setTab('builder')}
@@ -623,10 +630,10 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
       await db.checklistTasks.update(taskId,{status:missed?'Không Checklist':'Chờ thực hiện',claimedBy:undefined,claimedByUserId:undefined,claimedAt:undefined,assignmentEvents:[...(latest.assignmentEvents||[]),{action:returnedToGroup?'Trả lại nhóm':'Hủy thực hiện',actor:userLabel,actorUserId:userId,at}],updatedAt:at})
     })
   }
-  const beginTask=async(task:ChecklistTask,item:ChecklistDefinition)=>{
+  const beginTask=async(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string|null=null)=>{
     if(!canExecuteHere)return
-    if(!canShowChecklistTaskForAsset(task,scannedAssetId)){
-      setNotice('Checklist thiết bị chỉ mở sau khi quét QR hoặc nhập đúng mã thiết bị.')
+    if(!canShowChecklistTaskForAsset(task,verifiedAssetId)){
+      setNotice('Checklist thiết bị chỉ mở sau khi quét QR hoặc nhập đúng mã thiết bị từ nút Thực hiện của công việc.')
       return
     }
     const executionState=checklistTaskExecutionState(task.dueAt)
@@ -665,6 +672,16 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
       await refresh()
     }
     startRun(item,task.id)
+  }
+  const requestTaskExecution=(task:ChecklistTask,item:ChecklistDefinition)=>{
+    if(!canExecuteHere)return
+    if(checklistTaskRequiresQr(task)){
+      setPendingQrTask({task,item})
+      setScannerError('')
+      setShowQrScanner(true)
+      return
+    }
+    void beginTask(task,item,null)
   }
   const cancelRun=async()=>{
     if(savingRun)return
@@ -762,7 +779,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
 
   if(!canView)return <div className="panel"><p>Tài khoản chưa được cấp quyền xem Checklist.</p></div>
   return <div className="checklist-workspace">
-    <section className="welcome checklist-welcome"><div><div className="eyebrow">BAOTRI MINI · KIỂM TRA ĐỊNH KỲ</div><h2>Checklist</h2><p>Thiết lập nội dung kiểm tra và lưu kết quả độc lập với lịch sử thiết bị.</p><small>{organizationName}</small><button type="button" className="primary-btn checklist-open-scanner" onClick={()=>{setScannerError('');setShowQrScanner(true)}}><ClipboardCheck size={15}/> Quét QR / nhập mã thiết bị</button></div><div className="welcome-icon"><ClipboardCheck size={40}/></div></section>
+    <section className="welcome checklist-welcome"><div><div className="eyebrow">BAOTRI MINI · KIỂM TRA ĐỊNH KỲ</div><h2>Checklist</h2><p>Thiết lập nội dung kiểm tra và lưu kết quả độc lập với lịch sử thiết bị.</p><small>{organizationName}</small></div><div className="welcome-icon"><ClipboardCheck size={40}/></div></section>
     <div className="checklist-connectivity-notice" data-online-guard={!isOnline?"offline":isPcPlatform()?"desktop":"online"}>{!isOnline?"Mất kết nối Internet. Các thao tác thực hiện Checklist đã bị khóa.":"Đang trực tuyến · Checklist thiết bị chỉ hiện sau khi quét QR hoặc nhập mã; nhóm hạ tầng bắt buộc không gắn thiết bị vẫn hiện trực tiếp."}</div>
     {scannedAssetId&&assets.find(asset=>asset.id===scannedAssetId)&&<div className="checklist-connectivity-notice"><b>Đã xác nhận thiết bị:</b> {assetTargetLabel(assets.find(asset=>asset.id===scannedAssetId)!)} <button type="button" className="soft-btn" onClick={()=>setScannedAssetId(null)}>Đóng thiết bị</button></div>}
     {canManage&&legacyLocalCounts&&(legacyLocalCounts.settings+legacyLocalCounts.definitions+legacyLocalCounts.runs+legacyLocalCounts.tasks)>0&&<div className="checklist-connectivity-notice">Phát hiện dữ liệu Checklist cũ chỉ lưu trên trình duyệt này: {legacyLocalCounts.definitions} mẫu, {legacyLocalCounts.runs} kết quả, {legacyLocalCounts.tasks} lượt lịch và {legacyLocalCounts.settings} cấu hình. Dữ liệu này chưa được chuyển lên Cloud. Không xóa dữ liệu trình duyệt hoặc đổi thiết bị trước khi có phương án chuyển đổi.</div>}
@@ -788,7 +805,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
           <div className="checklist-upcoming-filters checklist-period-tabs"><button type="button" className={workPeriod==='day'?'soft-btn active':'soft-btn'} onClick={()=>setWorkPeriod('day')}>Ngày</button><button type="button" className={workPeriod==='week'?'soft-btn active':'soft-btn'} onClick={()=>setWorkPeriod('week')}>Tuần</button><button type="button" className={workPeriod==='month'?'soft-btn active':'soft-btn'} onClick={()=>setWorkPeriod('month')}>Tháng</button><button type="button" className={workPeriod==='quarter'?'soft-btn active':'soft-btn'} onClick={()=>setWorkPeriod('quarter')}>Quý</button><button type="button" className={workPeriod==='year'?'soft-btn active':'soft-btn'} onClick={()=>setWorkPeriod('year')}>Năm</button></div>
           {reportTasksLoading&&<div className="checklist-connectivity-notice">Đang tải lịch sử công việc trong kỳ báo cáo…</div>}
          <div className="checklist-report-summary"><div><small>Công việc {selectedFrequency.toLocaleLowerCase('vi')} đang hiển thị</small><b>{periodTasks.length}</b></div><div><small>Thiết bị cần quét QR / nhập mã</small><b>{lockedEquipmentTaskCount}</b></div><div><small>Không Checklist trong kỳ</small><b>{missedTasks.length}</b></div></div>
-          {lockedEquipmentTaskCount>0&&!scannedAssetId&&<div className="checklist-connectivity-notice"><span>Có {lockedEquipmentTaskCount} lượt Checklist thiết bị đang được khóa. Quét QR hoặc nhập mã để mở đúng công việc của thiết bị.</span> <button type="button" className="primary-btn checklist-open-scanner" onClick={()=>{setScannerError("");setShowQrScanner(true)}}><ClipboardCheck size={15}/> Quét QR / nhập mã để thực hiện</button></div>}
+          {lockedEquipmentTaskCount>0&&<div className="checklist-connectivity-notice">Có {lockedEquipmentTaskCount} lượt Checklist gắn với thiết bị. Chọn đúng công việc rồi nhấn <b>Thực hiện</b>; hệ thống sẽ yêu cầu quét QR hoặc nhập mã của chính thiết bị đó.</div>}
           <div className="checklist-definition-list">
             {periodTasks.map(task=>{
               const definition=definitions.find(item=>item.id===task.checklistId)
@@ -802,9 +819,9 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
                 <div className="top-actions">
                   {task.assignmentEvents&&task.assignmentEvents.length>0&&<details><summary>Lịch sử phân công ({task.assignmentEvents.length})</summary><ul>{task.assignmentEvents.map((event,index)=><li key={index}>{event.action} · {event.actor} · {dateTime(event.at)}</li>)}</ul></details>}
                   {groupTask&&task.status==='Chờ thực hiện'&&<button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'} onClick={()=>void claimTask(task)}>Nhận việc</button>}
-                  {groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId===userId&&<><button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'} onClick={()=>void beginTask(task,runnable)}>Thực hiện</button><button className="soft-btn" disabled={!canExecuteHere} onClick={()=>void releaseTask(task.id).then(()=>refresh())}>Trả lại nhóm</button></>}
+                  {groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId===userId&&<><button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'} onClick={()=>requestTaskExecution(task,runnable)}>Thực hiện</button><button className="soft-btn" disabled={!canExecuteHere} onClick={()=>void releaseTask(task.id).then(()=>refresh())}>Trả lại nhóm</button></>}
                   {groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId!==userId&&<small>Đang xử lý bởi {task.claimedBy||'thành viên khác'}</small>}
-                  {!groupTask&&directAllowed&&<button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'||(task.status==='Đang thực hiện'&&task.claimedByUserId!==userId)} onClick={()=>void beginTask(task,runnable)}>Thực hiện thủ công</button>}
+                  {!groupTask&&directAllowed&&<button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'||(task.status==='Đang thực hiện'&&task.claimedByUserId!==userId)} onClick={()=>requestTaskExecution(task,runnable)}>Thực hiện</button>}
                   {!groupTask&&!directAllowed&&<small>Chỉ người được giao hoặc Admin thực hiện</small>}
                   {!groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId!==userId&&<small>Đang xử lý bởi {task.claimedBy}</small>}
                 </div>
