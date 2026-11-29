@@ -2521,3 +2521,18 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Không được hiểu rằng merge `main` tự động đồng nghĩa với việc đã kiểm thử đủ; cần có điều kiện bảo vệ nhánh và quy trình release rõ ràng.
 - Trước khi có khách hàng, vẫn có thể tiếp tục sửa trực tiếp `main` theo cách hiện tại nếu phạm vi nhỏ và an toàn; nhưng cần kiểm tra CI và trạng thái triển khai. Khi bắt đầu onboarding khách hàng thật, phải chuyển quy trình trước khi đưa dữ liệu/vận hành thật vào Production.
 - Đây là quyết định định hướng quy trình; **chưa thay đổi branch protection, workflow, hosting, domain, Supabase project hoặc cấu hình triển khai**. Việc thiết lập pipeline Test/Production sẽ được lên kế hoạch riêng và chỉ thực hiện sau khi rà soát toàn bộ cấu hình hiện tại, không tự ý chuyển hosting.
+
+## Yêu cầu thiết kế sao lưu/khôi phục riêng từng doanh nghiệp — 29/11/2026
+
+- Người dùng yêu cầu có chức năng **sao lưu và khôi phục riêng cho từng doanh nghiệp** trong trang Quản trị nền tảng của Super Admin.
+- Hai chức năng này phải độc lập với các mục Reset dữ liệu khách hàng hiện có. Reset là nghiệp vụ xóa theo phạm vi; Backup/Restore là nghiệp vụ bảo vệ và phục hồi dữ liệu, tuyệt đối không dùng chung luồng xóa/reset để thực hiện restore.
+- Phạm vi mong muốn:
+  - Từ hồ sơ từng doanh nghiệp, Super Admin có thể tạo backup thủ công, xem danh sách các bản backup, thời điểm/trạng thái/dung lượng, tải bản backup và chọn bản để khôi phục.
+  - Có thể thiết kế bổ sung backup định kỳ tự động, chính sách lưu giữ nhiều phiên bản và cảnh báo khi backup thất bại.
+  - Restore phải giới hạn đúng organization/tenant được chọn; không làm ảnh hưởng dữ liệu doanh nghiệp khác.
+  - Trước khi restore phải kiểm tra tính toàn vẹn, phiên bản schema/format, organization identity và quan hệ dữ liệu; yêu cầu xác nhận rõ ràng, ghi audit log đầy đủ. Có phương án backup trạng thái hiện tại trước khi ghi đè/khôi phục.
+  - Cần quyết định rõ restore theo kiểu thay thế toàn bộ dữ liệu tenant hay phục hồi chọn lọc; không mặc định ghi đè khi chưa chốt nghiệp vụ.
+- Các vùng dữ liệu phải khảo sát để đưa vào backup: dữ liệu nghiệp vụ trong database theo organization (thiết bị, lịch sử, vật tư, Checklist, phiếu yêu cầu, lịch bảo trì, thành viên/phân quyền và cấu hình tenant phù hợp); file/ảnh/object storage phải có manifest và cơ chế backup riêng, không giả định ảnh trong database.
+- Nơi lưu trữ đang được cân nhắc: host riêng, Supabase Storage hoặc GitHub. Định hướng tư vấn ban đầu: GitHub chỉ nên lưu mã nguồn/tài liệu, không dùng làm kho backup dữ liệu khách hàng; Supabase Storage private hoặc object storage/host riêng có kiểm soát truy cập là các lựa chọn cần đánh giá. Nên có ít nhất một bản sao độc lập với Supabase Production để giảm rủi ro mất cả dữ liệu lẫn backup khi sự cố cấp project/provider.
+- Yêu cầu an toàn: backup mã hóa khi lưu/truyền, quyền truy cập tối thiểu (backend/service role, không public), checksum/manifest, retention policy, audit log, chống tạo/xóa nhầm và kiểm thử restore định kỳ trên môi trường cách ly.
+- Đây hiện là yêu cầu/định hướng thiết kế, **chưa triển khai code, chưa tạo bucket, chưa cấu hình host/storage, chưa xuất hoặc di chuyển dữ liệu Production**. Cần thiết kế chi tiết và phê duyệt riêng trước khi thực hiện.
