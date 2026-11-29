@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { formatDateVN, formatDateTimeVN } from './lib/dateTime'
 import type { Session } from '@supabase/supabase-js'
-import { Activity, Download, Archive, BarChart3, Building2, Check, Hash, Info, LayoutDashboard, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Settings, UserRound, Wrench, X, RotateCcw, ImagePlus, Menu, Trash2, Package, ClipboardCheck } from 'lucide-react'
+import { Activity, Download, Archive, BarChart3, Building2, Check, Hash, Info, LayoutDashboard, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Settings, UserRound, Wrench, X, RotateCcw, ImagePlus, Menu, Trash2, Package, ClipboardCheck, Wifi, WifiOff } from 'lucide-react'
 import AuthScreen from './AuthScreen'
 import CloudAssetsPanel from './CloudAssetsPanel'
 import InventoryPanel from './InventoryPanel'
@@ -132,6 +132,28 @@ export default function App() {
   const [statusPickerOpen, setStatusPickerOpen] = useState(false)
   const [selectedAssetStatus, setSelectedAssetStatus] = useState<AssetStatus>('Đang hoạt động')
   const [toast, setToast] = useState('')
+  const [networkStatus,setNetworkStatus]=useState<'online'|'offline'|'restored'>(navigator.onLine?'online':'offline')
+
+  useEffect(()=>{
+    let restoreTimer:number|undefined
+    const handleOffline=()=>{
+      if(restoreTimer!==undefined)window.clearTimeout(restoreTimer)
+      setNetworkStatus('offline')
+    }
+    const handleOnline=()=>{
+      setNetworkStatus('restored')
+      if(restoreTimer!==undefined)window.clearTimeout(restoreTimer)
+      restoreTimer=window.setTimeout(()=>setNetworkStatus('online'),4000)
+    }
+    window.addEventListener('offline',handleOffline)
+    window.addEventListener('online',handleOnline)
+    if(!navigator.onLine)setNetworkStatus('offline')
+    return()=>{
+      window.removeEventListener('offline',handleOffline)
+      window.removeEventListener('online',handleOnline)
+      if(restoreTimer!==undefined)window.clearTimeout(restoreTimer)
+    }
+  },[])
   const [systemNotification,setSystemNotification]=useState<{title:string;message:string;detail?:string;onRetry?:()=>Promise<void>}|null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -1314,6 +1336,8 @@ export default function App() {
         <div className="top-actions">{activeModule==='assets'&&session&&organizationId&&(canView||canImport||canUpdate)&&<button className="soft-btn" onClick={()=>setCloudPanel(true)}>Local ↔ Cloud</button>}<span className="sync-status"><i/>Đang lưu Local</span><button type="button" className="profile-chip profile-chip-button" onClick={()=>setProfilePanel(true)} disabled={!canMutate} title="Chỉnh sửa hồ sơ cá nhân"><span className="avatar"><UserRound size={17}/></span><span className="profile-text"><b>{profileDisplayName || session?.user.email || 'Chế độ thử nghiệm Local'}</b><small>{localPreview ? 'Không kết nối Cloud' : (currentOrganization?.roleCodes.join(', ')||'Đã đăng nhập')}</small></span></button><button className="icon-btn" title="Đăng xuất" onClick={signOut}><LogOut size={17}/></button></div>
       </header>
       <div className="content">
+        {networkStatus==='offline'&&<div className="network-status-banner offline" role="alert"><WifiOff size={18}/><div><strong>Không có kết nối Internet</strong><span>Trình duyệt đang báo mất kết nối mạng. Một số chức năng trực tuyến có thể không hoạt động.</span></div></div>}
+        {networkStatus==='restored'&&<div className="network-status-banner restored" role="status"><Wifi size={18}/><div><strong>Đã khôi phục kết nối Internet</strong><span>Bạn có thể tiếp tục sử dụng các chức năng trực tuyến.</span></div></div>}
         {systemNotification&&<SystemNotification title={systemNotification.title} message={systemNotification.message} detail={systemNotification.detail} onRetry={systemNotification.onRetry} onDismiss={()=>setSystemNotification(null)}/>}
         {activeModule==='checklist'
           ? <ChecklistPanel onDataError={(message,detail,retry)=>setSystemNotification({title:"Không thể tải dữ liệu Checklist",message,detail,onRetry:retry})} onDataLoaded={()=>setSystemNotification(null)} organizationId={localPreview?'local-preview':organizationId} organizationName={currentOrganization?.name||'Đơn vị sử dụng'} userLabel={profileDisplayName||session?.user.email||'Chế độ thử nghiệm Local'} userId={session?.user.id||'local-preview-user'} canView={localPreview||canViewChecklist} canManage={localPreview||canManageChecklist} canExecute={localPreview||canExecuteChecklist} canCreateMaintenance={localPreview||canCreateMaintenance} assets={assets} initialAssetId={checklistInitialAssetId} onInitialAssetHandled={()=>setChecklistInitialAssetId(null)}/>
