@@ -548,7 +548,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     setPendingQrTask(null)
     setTab('overview')
     setNotice('Đã xác nhận đúng thiết bị '+(asset.code||asset.name)+'. Đang mở Checklist cần thực hiện.')
-    void beginTask(pending.task,pending.item,asset.id)
+    void beginTask(pending.task,pending.item,expectedAssetId)
   }
   useEffect(()=>{setScannedAssetId(null);setPendingQrTask(null)},[organizationId])
   useEffect(()=>{if(scannedAssetId&&!assets.some(asset=>asset.id===scannedAssetId&&!asset.archivedAt&&!asset.deletedAt&&asset.status!=='Thanh lý'))setScannedAssetId(null)},[assets,scannedAssetId])
