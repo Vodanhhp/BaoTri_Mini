@@ -362,7 +362,6 @@ export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supaba
     return()=>{active=false;window.removeEventListener('baotri:maintenance-updated',refresh)}
   },[organizationId,supabaseClient])
   const name=(assetId:string,targetLabel?:string,targetLocation?:string)=>{const asset=assets.find(item=>item.id===assetId);return asset?asset.code+' · '+asset.name:[targetLabel||'Đối tượng chưa xác định',targetLocation].filter(Boolean).join(' · ')}
-  const overdueTasks=openTasks.filter(row=>row.dueDate<today()&&row.status!=='Quá hạn')
   const totalOpen=pendingRequests.length+openTasks.length
   return <section className="overview-section maintenance-dashboard-section">
     <div className="overview-section-head"><div><h2>Bảo dưỡng – Sửa chữa</h2><p>{pendingRequests.length} Phiếu yêu cầu chưa hoàn thành · {openTasks.length} lịch bảo dưỡng chưa hoàn thành</p></div><button type="button" className="text-btn" onClick={onOpen}>Mở phân hệ →</button></div>
