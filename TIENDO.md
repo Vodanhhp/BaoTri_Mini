@@ -2449,3 +2449,57 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Thêm test round-trip: tạo workbook, ghi buffer, đọc lại và kiểm tra dữ liệu tiếng Việt.
 - PR #96 đã merge vào `main` tại `57ce91610cea31cfcf9cccff9346e837b5f3e9de`.
 - Kết quả xác minh trên nhánh trước khi merge: `npm audit` 0 vulnerabilities; test và build pass. Sau merge, CI main **320/320 tests PASS**, Build PASS, GitHub Pages Deploy PASS.
+
+## Cập nhật tiến độ phiên làm việc — 29/11/2026 (Checklist, Dashboard và trạng thái đồng bộ)
+
+### Checklist: quyền Admin/KTV trên Production
+- Người dùng đã xác nhận cho phép cập nhật phân quyền Checklist trên Supabase Production `dskeaiyvldiwlsfqkboq`.
+- Đã áp dụng migration `20261129151527_checklist_admin_technician_access.sql` (version Production `20261129151527`).
+- Cấp `checklist.template.manage` cho các role KTV hệ thống ở tất cả tổ chức hiện có; cập nhật hàm seed role để tổ chức mới cũng có quyền này.
+- Các backend RPC `claim_checklist_task`, `complete_checklist_task`, `release_checklist_task`, `complete_checklist_manual_run` cho phép Admin hoặc KTV thực hiện; `save_checklist_definition` bỏ giới hạn Admin-only và mặc định người phụ trách `Admin, KTV`.
+- Viewer vẫn chỉ xem: không có `checklist.template.manage` hoặc `checklist.result.create`. Đã kiểm tra permission matrix trên các tổ chức hiện có.
+- Không cập nhật dữ liệu Checklist đang có, không đổi trạng thái vận hành và không xóa dữ liệu.
+- Repo đã cập nhật migration và test tương ứng: `src/ChecklistPanel.tsx`, `scripts/checklistModule.test.mjs`, `scripts/supabaseMigrationInventory.test.mjs`. Migration được đánh dấu đã áp dụng Production.
+- Build run `46277618888` và Deploy run `46277618880` đã SUCCESS tại commit `86079458`.
+
+### Dashboard và lịch sử Checklist
+- Tab Checklist: bổ sung nút **In phiếu A4** cho từng bản ghi lịch sử; định dạng ngày giờ `DD-MM-YYYY HH:mm`.
+- Chuyển thông báo Checklist vào tab **Thông báo** cạnh Báo cáo; giữ dữ liệu Local hiện có, không thay đổi QR hoặc quyền.
+- Tách 5 chỉ số Dashboard Checklist thành 5 ô riêng, không gộp Không đạt và Bỏ qua.
+- Dashboard Tổng quan: từng khoang Thiết bị, Kho vật tư, Bảo dưỡng – Sửa chữa và Checklist có thể bấm trực tiếp; bỏ nút “Mở …”.
+- Icon của các module đặt trong từng ô thống kê tương ứng. Người dùng đã xác nhận vị trí icon Checklist đúng ý.
+
+### Cảnh báo mất kết nối Internet
+- Đã triển khai thông báo trạng thái kết nối: mất kết nối hiển thị màu đỏ; kết nối lại hiển thị màu xanh và tự ẩn sau khoảng 4 giây; có cleanup event listeners/timer.
+- Cần phân biệt trạng thái trình duyệt báo offline với trường hợp Internet còn nhưng Supabase/backend không truy cập được; không được báo lưu thành công khi backend chưa xác nhận.
+- Commit được ghi nhận trong lịch sử trao đổi: `a849d6a`. Khi audit tiếp cần kiểm tra lại code và workflow thực tế, không mặc định `navigator.onLine` chứng minh backend đang hoạt động.
+
+### Trạng thái dữ liệu thiết bị trên menu Trang chủ
+- Thay nhãn tĩnh “Dữ liệu thiết bị Local” bằng trạng thái động theo đồng bộ:
+  - Mất kết nối · Chưa thể đồng bộ
+  - Đang đồng bộ dữ liệu…
+  - Có dữ liệu chờ đồng bộ
+  - Dữ liệu thiết bị · Đồng bộ đám mây
+  - Dữ liệu thử nghiệm Local
+  - Không xác nhận được trạng thái đồng bộ
+- Đọc hàng đợi IndexedDB theo organization, gồm asset mutations/import queue/history/group changes và inventory mutations; trạng thái hiển thị được cập nhật khi có sự kiện online/offline, yêu cầu sync và khi luồng sync chạy.
+- Hai commit đã ghi nhận trên `main`:
+  - `1969d5f882e6a692ff5dfb5fe64f8ea45426c6e9` — cập nhật `src/App.tsx`.
+  - `b42223a187509afe9a784be8f49e61ae37766b56` — cập nhật `src/style.css`.
+- Tại thời điểm ghi mục này, Build/Test run `46283549441` đã ở trạng thái `in_progress`; Deploy run `46283573275` ở trạng thái `pending/queued`. Chưa xác nhận Build/Deploy hoàn tất. Run Deploy cũ `46283549428` bị cancelled sau commit tiếp theo.
+- Các điểm cần kiểm tra trước khi kết luận hoàn tất:
+  1. Kiểm tra import icon `WifiOff`/`Wifi` trong `src/App.tsx` và kết quả TypeScript build.
+  2. Xác minh state “đã đồng bộ” chỉ hiển thị khi có bằng chứng sync Cloud thành công; không suy ra chỉ từ việc hàng đợi rỗng.
+  3. Kiểm tra quyền Cloud, Local Preview, đổi organization/tài khoản và trường hợp không có quyền sync.
+  4. Kiểm tra listener `baotri:sync-request`, cập nhật trạng thái pending và cleanup effect/dependency.
+  5. Poll Build/Test và Deploy run mới nhất; chỉ ghi SUCCESS khi workflow đã completed với conclusion success.
+
+### Việc còn tiếp tục
+- Yêu cầu rà soát tổng thể lỗi và triển khai các sửa lỗi còn thiếu lên `main` vẫn chưa được hoàn tất trong phiên này; tiếp tục sau khi xác minh hai commit trạng thái đồng bộ ở trên.
+- Buổi làm việc tiếp theo dự kiến tập trung thiết kế và triển khai phần hình ảnh. Định hướng đã thống nhất trước đó: đánh giá kho ảnh Cloud (tạm chọn Cloudflare R2), metadata và object key tách theo tổ chức/đối tượng; upload/xóa qua backend xác thực; ảnh Local hiện có phải được giữ nguyên và chuyển Cloud có kiểm tra/retry idempotent. Chưa tạo bucket, chưa cấu hình R2 và không tự ý thay đổi dữ liệu ảnh.
+- Người dùng yêu cầu lưu lịch sử và quyết định quan trọng vào `TIENDO.md` để phiên sau tiếp tục đúng trạng thái.
+
+### Ràng buộc không thay đổi
+- Không chuyển hosting sang Cloudflare Pages; giữ nguyên hosting/domain/DNS hiện tại.
+- Không tự ý thay đổi Supabase Production ngoài các thao tác đã được người dùng phê duyệt rõ ràng.
+- Không merge PR, chạy Reset hoặc xóa dữ liệu nếu chưa có phê duyệt riêng.
