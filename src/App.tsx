@@ -112,6 +112,46 @@ export default function App() {
   const [dashboardInventoryItems, setDashboardInventoryItems] = useState<InventoryItem[]>([])
   const [localPreviewAssets, setLocalPreviewAssets] = useState<Asset[]>([])
   const [cloudSyncMessage,setCloudSyncMessage] = useState('')
+  const [deviceDataStatus,setDeviceDataStatus]=useState<'local'|'offline'|'syncing'|'pending'|'synced'|'error'>('local')
+  const refreshDeviceDataStatus=async()=>{
+    if(localPreview){setDeviceDataStatus('local');return}
+    if(!session?.user.id||!organizationId){setDeviceDataStatus('local');return}
+    if(!navigator.onLine){setDeviceDataStatus('offline');return}
+    try{
+      const [mutations,imports,history,groupChanges,inventoryMutations]=await Promise.all([
+        db.assetMutations.where('organizationId').equals(organizationId).toArray(),
+        db.assetImportQueue.where('organizationId').equals(organizationId).toArray(),
+        db.assetHistory.where('organizationId').equals(organizationId).toArray(),
+        db.assetGroupChanges.where('organizationId').equals(organizationId).toArray(),
+        db.inventoryMutations.where('organizationId').equals(organizationId).toArray()
+      ])
+      const hasPending=
+        mutations.some(item=>item.status==='pending'||item.status==='processing'||item.status==='conflict')||
+        imports.some(item=>item.status==='pending'||item.status==='processing'||item.status==='conflict')||
+        history.some(item=>item.syncStatus==='pending')||
+        groupChanges.some(item=>item.syncStatus==='pending')||
+        inventoryMutations.some(item=>item.status==='pending'||item.status==='processing'||item.status==='conflict')
+      setDeviceDataStatus(hasPending?'pending':'synced')
+    }catch{
+      setDeviceDataStatus('error')
+    }
+  }
+
+  useEffect(()=>{
+    void refreshDeviceDataStatus()
+    const handlePending=()=>{if(navigator.onLine)setDeviceDataStatus('pending');else setDeviceDataStatus('offline')}
+    const handleOffline=()=>setDeviceDataStatus('offline')
+    const handleOnline=()=>{void refreshDeviceDataStatus()}
+    window.addEventListener('baotri:sync-request',handlePending)
+    window.addEventListener('offline',handleOffline)
+    window.addEventListener('online',handleOnline)
+    return()=>{
+      window.removeEventListener('baotri:sync-request',handlePending)
+      window.removeEventListener('offline',handleOffline)
+      window.removeEventListener('online',handleOnline)
+    }
+  },[session?.user.id,organizationId,localPreview])
+
   const [recoverableDrafts, setRecoverableDrafts] = useState<AssetDraft[]>([])
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('Tất cả nhóm')
@@ -379,6 +419,7 @@ export default function App() {
     const runSync=async()=>{
       if(!active||running||!navigator.onLine)return
       running=true
+      setDeviceDataStatus('syncing')
       setCloudSyncMessage('Đang tự động đồng bộ thiết bị và kho vật tư từ Cloud…')
       try{
         // Apply the organization reset barrier before either equipment or inventory sync.
@@ -457,9 +498,9 @@ export default function App() {
         }else if(canViewInventory){
           inventoryMessage='Kho vật tư hiện chỉ lưu tại Local; đồng bộ Cloud chưa bật.'
         }
-        if(active)setCloudSyncMessage([assetMessage,inventoryMessage].filter(Boolean).join(' | '))
+        if(active){setCloudSyncMessage([assetMessage,inventoryMessage].filter(Boolean).join(' | '));await refreshDeviceDataStatus()}
       }catch(cause){
-        if(active)setCloudSyncMessage('Đồng bộ Cloud chưa hoàn tất: '+(cause instanceof Error?cause.message:String(cause)))
+        if(active){setDeviceDataStatus('error');setCloudSyncMessage('Đồng bộ Cloud chưa hoàn tất: '+(cause instanceof Error?cause.message:String(cause)))}
       }finally{
         running=false
       }
@@ -1327,7 +1368,10 @@ export default function App() {
           {platformAccess&&<button className="nav-subitem" onClick={()=>{setPlatformPanel(true);setSettingsOpen(false);setMobileMenuOpen(false)}}><ShieldCheck size={15}/><span>Quản trị nền tảng</span></button>}
         </div>}
       </div>}
-      <div className="sidebar-bottom"><ShieldCheck size={15}/> Dữ liệu thiết bị Local</div>
+      <div className={`sidebar-bottom data-sync-status data-sync-${deviceDataStatus}`} title={deviceDataStatus==='synced'?'Dữ liệu thiết bị đã được đồng bộ với Cloud':deviceDataStatus==='pending'?'Có dữ liệu đang chờ đồng bộ':deviceDataStatus==='offline'?'Mất kết nối Internet, chưa thể đồng bộ':deviceDataStatus==='syncing'?'Đang đồng bộ dữ liệu với Cloud':deviceDataStatus==='error'?'Không xác nhận được trạng thái đồng bộ':'Chế độ dữ liệu thử nghiệm Local'}>
+        {deviceDataStatus==='offline'||deviceDataStatus==='error'?<WifiOff size={15}/>:deviceDataStatus==='syncing'?<Wifi size={15}/>:<ShieldCheck size={15}/>}
+        {deviceDataStatus==='offline'?'Mất kết nối · Chưa thể đồng bộ':deviceDataStatus==='syncing'?'Đang đồng bộ dữ liệu…':deviceDataStatus==='pending'?'Có dữ liệu chờ đồng bộ':deviceDataStatus==='synced'?'Dữ liệu thiết bị · Đồng bộ đám mây': 'Dữ liệu thử nghiệm Local'}
+      </div>
     </aside>
     <main className="main">
       <header className="topbar">
