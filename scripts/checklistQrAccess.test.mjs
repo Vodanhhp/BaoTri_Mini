@@ -8,6 +8,8 @@ const scanner = await readFile(new URL('../src/ChecklistQrScanner.tsx', import.m
 
 test('equipment Checklist requires the exact scanned or manually entered asset', () => {
   assert.ok(access.includes("targetKind === 'equipment' || Boolean(task.definitionSnapshot.targetAssetId)"))
+  assert.ok(access.includes('expected === normalizeAssetIdentifier(asset.id) || expected === normalizeAssetIdentifier(asset.code)'))
+  assert.ok(access.includes('export function checklistTaskMatchesAsset'))
   assert.ok(access.includes('task.definitionSnapshot.targetAssetId === scannedAssetId'))
   assert.ok(access.includes('if (!checklistTaskRequiresQr(task)) return true'))
 })
@@ -23,8 +25,8 @@ test('the Execute action opens the scanner for equipment and starts infrastructu
   assert.ok(panel.includes('setPendingQrTask({task,item})'))
   assert.ok(panel.includes('setShowQrScanner(true)'))
   assert.ok(panel.includes('void beginTask(task,item,null)'))
-  assert.ok(panel.includes('expectedAssetId!==asset.id'))
-  assert.ok(panel.includes('void beginTask(pending.task,pending.item,asset.id)'))
+  assert.ok(panel.includes('checklistTaskMatchesAsset(pendingQrTask.task,asset)'))
+  assert.ok(panel.includes('void beginTask(pending.task,pending.item,expectedAssetId)'))
 })
 
 test('the overview does not open the scanner globally before a task is selected', () => {
