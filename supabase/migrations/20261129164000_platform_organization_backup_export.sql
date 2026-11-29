@@ -2,8 +2,8 @@
 -- The Edge Function authenticates the platform owner before calling this RPC.
 create table if not exists public.platform_organization_backup_events (
   id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id) on delete restrict,
-  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  organization_id uuid not null,
+  actor_user_id uuid not null,
   action text not null check (action in ('create','download','list')),
   object_path text,
   status text not null check (status in ('started','success','failed')),
