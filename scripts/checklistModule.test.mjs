@@ -345,7 +345,7 @@ test('Checklist manual execution is available on PC when authorized and online, 
   assert.doesNotMatch(panel,/const canExecuteHere=[^\\n]*isPcPlatform/)
   assert.match(panel,/window\.addEventListener\('offline',updateOnline\)/)
   assert.match(panel,/disabled=\{!canExecuteHere\}/)
-  assert.match(panel,/Danh sách công việc luôn hiển thị trước\\. Chọn công việc rồi nhấn Thực hiện/)
+  assert.match(panel,/Danh sách công việc luôn hiển thị trước\. Chọn công việc rồi nhấn Thực hiện/)
   assert.match(panel,/Mất kết nối Internet\. Các thao tác thực hiện Checklist đã bị khóa/)
   assert.match(panel,/const runManagementAction=async/)
   assert.match(panel,/setError\(cause instanceof Error\?cause\.message:String\(cause\)\);setSavingRun\(false\);await refresh\(\);return/)
@@ -480,11 +480,11 @@ test('Equipment Checklist supports QR and exact manual equipment lookup on PC an
 test('QR equipment lookup stays separate from the shared manual task execution flow',async()=>{
   assert.match(panel,/handleQrDetected/)
   assert.match(panel,/const requestTaskExecution=/)
-  assert.match(panel,/setPendingQrTask\\(\\{task,item\\}\\)/)
+  assert.ok(panel.includes('setPendingQrTask({task,item})'))
   assert.match(panel,/ChecklistQrScanner/)
   assert.match(panel,/!groupTask&&directAllowed/)
   assert.match(scanner,/HOẶC NHẬP MÃ THỦ CÔNG/)
-  assert.match(panel,/const beginTask=async\\(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string\\|null=null\\)/)
+  assert.ok(panel.includes('const beginTask=async(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string|null=null)'))
 })
 
 test('phase-one Checklist assignment remains Admin-only in UI and server RPC',async()=>{
