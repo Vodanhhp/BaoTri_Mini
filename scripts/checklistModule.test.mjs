@@ -498,14 +498,18 @@ test('QR equipment lookup stays separate from the shared manual task execution f
   assert.ok(panel.includes('const beginTask=async(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string|null=null,verifiedAssetCode:string|null=null)'))
 })
 
-test('phase-one Checklist assignment remains Admin-only in UI and server RPC',async()=>{
+test('Admin and KTV can manage and execute Checklist while Viewer remains read-only',async()=>{
   const cloud=await readFile(new URL('../src/lib/checklistCloud.ts',import.meta.url),'utf8')
-  const scannerPanel=panel
-  const guards=await readFile(new URL('../docs/drafts/20261126205000_checklist_phase_one_admin_only_guards.sql',import.meta.url),'utf8')
-  assert.match(guards,/not private\.has_org_role\(p_organization_id,'admin'\)/)
-  assert.match(guards,/assignee.*Admin/)
-  assert.match(scannerPanel,/value="Admin" readOnly/)
-  assert.match(scannerPanel,/assignee:organizationId==='local-preview'\?assignee:'Admin'/)
+  const migration=await readFile(new URL('../supabase/migrations/20261129165000_checklist_admin_technician_access.sql',import.meta.url),'utf8')
+  assert.match(panel,/value="Admin, KTV" readOnly/)
+  assert.match(panel,/assignee:organizationId==='local-preview'\\?assignee:'Admin, KTV'/)
+  assert.match(app,/canManageChecklist=Boolean\\(currentOrganization\\?\\.permissions\\.includes\\('checklist\\.template\\.manage'\\)\\)/)
+  assert.match(app,/canExecuteChecklist=Boolean\\(currentOrganization\\?\\.permissions\\.includes\\('checklist\\.result\\.create'\\)\\)/)
+  assert.match(migration,/r.code='technician' and r.is_system=true/)
+  assert.match(migration,/'checklist.view','checklist.result.create','checklist.template.manage'/)
+  assert.match(migration,/private\\.has_org_role\\(p_organization_id,'technician'\\)/)
+  assert.match(migration,/Chỉ Admin hoặc KTV được thực hiện Checklist/)
+  assert.match(migration,/checklist.template.manage/)
   assert.match(cloud,/checklist_save_definition/)
   assert.match(cloud,/checklist_claim_task/)
 })
