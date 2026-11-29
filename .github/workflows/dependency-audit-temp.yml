@@ -1,0 +1,38 @@
+name: Temporary dependency audit
+
+on:
+  push:
+    branches: [audit/npm-dependencies-20261129]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Report dependency vulnerabilities
+        shell: bash
+        run: |
+          npm audit --json > audit.json || true
+          node <<'NODE'
+          const report = require('./audit.json')
+          const vulnerabilities = Object.entries(report.vulnerabilities || {}).map(([name, item]) => ({
+            name,
+            severity: item.severity,
+            range: item.range,
+            fixAvailable: item.fixAvailable,
+            via: (item.via || []).map(v => typeof v === 'string' ? v : ({
+              title: v.title,
+              url: v.url,
+              range: v.range,
+              cvss: v.cvss?.score
+            }))
+          }))
+          console.log(JSON.stringify({ metadata: report.metadata?.vulnerabilities, vulnerabilities }, null, 2))
+          NODE
