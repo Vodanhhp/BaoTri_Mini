@@ -299,6 +299,14 @@ test('Checklist print action is available in both Reports and History',()=>{
   assert.match(panel,/removeEventListener\('afterprint'/)
 })
 
+test('Checklist alerts and local-data notices are grouped in the Notifications tab',()=>{
+  assert.match(panel,/tab==='notifications'/)
+  assert.match(panel,/Thông báo Checklist/)
+  assert.match(panel,/error&&<div className="checklist-alert error">\\{error\\}<\\/div>/)
+  assert.match(panel,/legacyLocalScopes\.filter/)
+  assert.doesNotMatch(panel,/\\{error&&<div className="checklist-alert error">\\{error\\}<button/)
+})
+
 test('Checklist selected-suggestion action uses compact separated styling',()=>{
   assert.match(panel,/className="soft-btn checklist-add-selected-btn"/)
   assert.match(css,/checklist-suggestion-actions/)
