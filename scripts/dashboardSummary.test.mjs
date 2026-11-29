@@ -18,8 +18,8 @@ test('dashboard includes pending maintenance requests and recurring maintenance 
 test('dashboard counts only due Checklist tasks and upcoming tasks separately', async () => {
   const panel = await read('../src/ChecklistPanel.tsx')
   const summary = panel.slice(panel.indexOf('export function ChecklistDashboardSummary'), panel.indexOf('export default function ChecklistPanel'))
-  assert.match(summary, /const openTasks=tasks\.filter\(item=>item\.status==='Chờ thực hiện'\|\|item\.status==='Đang thực hiện'\|\|item\.status==='Quá hạn'\)/)
-  assert.match(summary, /const upcoming= openTasks\.filter/)
+  assert.match(summary, /dueMs<=currentMs&&\(item\.status==='Chờ thực hiện'\|\|item\.status==='Đang thực hiện'\|\|item\.status==='Quá hạn'\)/)
+  assert.match(summary, /const upcoming=tasks\.filter/)
   assert.match(summary, /checklist-dashboard-card/)
   assert.doesNotMatch(summary, /checklist-definition-list/)
   assert.match(summary, /Quét QR chỉ bắt buộc khi nhấn Thực hiện/)
