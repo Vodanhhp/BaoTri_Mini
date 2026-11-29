@@ -641,6 +641,7 @@ test('Checklist report exports through the shared Excel form and reports empty/s
   assert.match(panel, /const exportExcel=async\(\)=>\{/)
   assert.match(panel, /const \{downloadExcelReport\}=await import\('\.\/lib\/excelExport'\)/)
   assert.match(panel, /BÁO CÁO CHECKLIST THEO '\+reportPeriodLabel\[reportPeriod\]/)
+  assert.match(panel, /downloadExcelReport\(rows,'bao-cao-checklist-'\+reportPeriod\+'\.xlsx'/)
   assert.match(panel, /Báo cáo Checklist theo '\+reportPeriodLabel\[reportPeriod\]/)
   for (const label of ['Báo cáo ngày','Báo cáo tuần','Báo cáo tháng','Báo cáo quý','Báo cáo năm']) assert.ok(panel.includes("label:'"+label+"'"))
   assert.match(panel, /const formatReportDate=/)
