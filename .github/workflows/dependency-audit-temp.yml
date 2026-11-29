@@ -5,7 +5,7 @@ on:
     branches: [audit/npm-dependencies-20261129]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   audit:
@@ -15,7 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
+      - name: Regenerate lockfile for the uuid security override
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
       - name: Report dependency vulnerabilities
         shell: bash
         run: |
@@ -36,3 +43,12 @@ jobs:
           }))
           console.log(JSON.stringify({ metadata: report.metadata?.vulnerabilities, vulnerabilities }, null, 2))
           NODE
+      - name: Commit regenerated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update lockfile for uuid security override"
+            git push
+          fi
