@@ -1279,7 +1279,7 @@ export default function App() {
   const canInventoryUpdate=Boolean(currentOrganization?.permissions.includes('inventory.update'))
   const canInventoryAdjust=Boolean(currentOrganization?.permissions.includes('inventory.adjust'))
   const canInventoryDelete=Boolean(currentOrganization?.isAdmin&&currentOrganization?.permissions.includes('inventory.delete'))
-  const activeAssets = assets.filter(item => !item.archivedAt && !item.deletedAt && item.status !== 'Thanh lý')
+  const activeAssets = assets.filter(item => !item.archivedAt && !item.deletedAt && item.status !== 'Thanh lý' && item.status !== 'Lưu kho')
   const stoppedCount = assets.filter(item => item.status === 'Ngừng sử dụng' && !item.archivedAt && !item.deletedAt).length
   const repairingCount = assets.filter(item => item.status === 'Đang sửa chữa' && !item.archivedAt && !item.deletedAt).length
 
@@ -1333,6 +1333,7 @@ export default function App() {
                     <div className="stat-card"><div className="stat-icon orange"><Wrench size={20}/></div><div><small>Đang sửa chữa</small><strong>{repairingCount}</strong><span>Cần theo dõi xử lý</span></div></div>
                     <div className="stat-card"><div className="stat-icon red"><Archive size={20}/></div><div><small>Ngừng sử dụng</small><strong>{stoppedCount}</strong><span>Không tính thiết bị đã lưu kho</span></div></div>
                   </div>
+                  {activeAssets.some(item=>item.status==='Đang sửa chữa'||item.status==='Ngừng sử dụng')&&<div className="maintenance-dashboard-list">{activeAssets.filter(item=>item.status==='Đang sửa chữa'||item.status==='Ngừng sử dụng').slice(0,6).map(item=><button type="button" key={item.id} onClick={()=>setActiveModule('assets')}><span className="maintenance-dashboard-dot"/><span className="maintenance-dashboard-copy"><b>{item.code} · {item.name}</b><small>{item.location||'Chưa khai báo vị trí'}</small></span><span className={'status '+(item.status==='Đang sửa chữa'?'red':'')}>{item.status}</span></button>)}</div>}
                 </section>
                 {(localPreview||canViewMaintenance)&&<MaintenanceDashboardSummary organizationId={localPreview?'local-preview':organizationId} assets={assets} onOpen={()=>setActiveModule('maintenance')} supabaseClient={supabase}/>}
                 {(localPreview||canViewChecklist)&&<ChecklistDashboardSummary organizationId={localPreview?'local-preview':organizationId} onOpen={()=>setActiveModule('checklist')}/>}
@@ -1343,8 +1344,8 @@ export default function App() {
                     <div className="stat-card"><div><small>Tổng số lượng tồn</small><strong>{dashboardInventoryItems.filter(item=>!item.archivedAt).reduce((sum,item)=>sum+item.quantity,0).toLocaleString('vi-VN',{maximumFractionDigits:3})}</strong><span>Cộng theo đơn vị của từng vật tư</span></div></div>
                     <div className="stat-card"><div><small>Giá trị tồn ước tính</small><strong>{dashboardInventoryItems.filter(item=>!item.archivedAt).reduce((sum,item)=>sum+item.quantity*item.unitPrice,0).toLocaleString('vi-VN',{maximumFractionDigits:0})} đ</strong><span>Theo đơn giá đang khai báo</span></div></div>
                   </div>
+                  {dashboardInventoryItems.some(item=>!item.archivedAt&&item.quantity<=item.minQuantity)&&<div className="maintenance-dashboard-list"><div className="eyebrow">VẬT TƯ CẦN BỔ SUNG</div>{dashboardInventoryItems.filter(item=>!item.archivedAt&&item.quantity<=item.minQuantity).sort((a,b)=>(a.quantity-a.minQuantity)-(b.quantity-b.minQuantity)).slice(0,6).map(item=><button type="button" key={item.id} onClick={()=>setActiveModule('inventory')}><span className="maintenance-dashboard-dot"/><span className="maintenance-dashboard-copy"><b>{item.code} · {item.name}</b><small>{item.location||'Chưa khai báo vị trí'} · Tối thiểu {item.minQuantity} {item.unit}</small></span><span className="status red">{item.quantity} {item.unit}</span></button>)}</div>}
                 </section>}
-                <section className="overview-section overview-future"><div><div className="eyebrow">NGHIỆP VỤ BẢO TRÌ</div><h2>Bảo dưỡng – Sửa chữa</h2><p>Quản lý Phiếu YC, lịch bảo dưỡng định kỳ và theo dõi các yêu cầu chưa hoàn thành theo từng thiết bị.</p></div><button type="button" className="text-btn" onClick={()=>setActiveModule('maintenance')}>Mở phân hệ →</button></section>
               </div>
             : <>
         <section className="welcome"><div><div className="eyebrow">BAOTRI MINI · THIẾT BỊ</div><h2>Quản lý thiết bị tập trung</h2><p>Theo dõi hồ sơ, vị trí và tình trạng vận hành thiết bị.</p>{session&&organizationId&&<OrganizationPlanSummary catalog={equipmentCatalog} loading={equipmentCatalogLoading} error={equipmentCatalogError}/>}</div><div className="welcome-icon"><Wrench size={42}/></div></section>
