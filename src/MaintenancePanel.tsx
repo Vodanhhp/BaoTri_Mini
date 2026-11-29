@@ -117,7 +117,8 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       const cloudRequestIds=new Set(cloud.requests.map(row=>row.id)),cloudTaskIds=new Set(cloud.tasks.map(row=>row.id)),cloudHistoryIds=new Set(cloud.history.map(row=>row.id))
       const requestsToImport=localRequests.filter(row=>!cloudRequestIds.has(row.id))
       const tasksToImport=localTasks.filter(row=>!cloudTaskIds.has(row.id))
-      const historyToImport=localHistory.filter(row=>!cloudHistoryIds.has(row.id))      const result=await importLegacyMaintenanceData(supabaseClient,organizationId,requestsToImport,tasksToImport,historyToImport,[...cloudRequestIds],[...cloudTaskIds])
+      const historyToImport=localHistory.filter(row=>!cloudHistoryIds.has(row.id))
+      const result=await importLegacyMaintenanceData(supabaseClient,organizationId,requestsToImport,tasksToImport,historyToImport,[...cloudRequestIds],[...cloudTaskIds])
       setNotice('Đã chuyển lên Cloud: '+result.requestsImported+' Phiếu yêu cầu, '+result.tasksImported+' lịch bảo dưỡng và '+result.historyImported+' sự kiện lịch sử.')
       if(result.errors.length)setError(result.errors.slice(0,4).join(' · ')+(result.errors.length>4?' · …':''))
       await reload()
@@ -239,7 +240,8 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       const headers=['Ngày đến hạn','Mã thiết bị','Tên thiết bị','Công việc','Chu kỳ','Trạng thái','Các bước','Thông số','Ghi chú']
       const rows=tasks.map(row=>{const asset=assets.find(item=>item.id===row.assetId);return {'Ngày đến hạn':dateLabel(row.dueDate),'Mã thiết bị':asset?.code||'','Tên thiết bị':asset?.name||'','Công việc':row.title,'Chu kỳ':row.frequency,'Trạng thái':row.status,'Các bước':row.checklist||'','Thông số':row.readings||'','Ghi chú':row.notes||''}})
       await downloadExcelReport(rows,'lich-bao-duong-dinh-ky.xlsx','LỊCH BẢO DƯỠNG ĐỊNH KỲ','Lịch bảo dưỡng',headers,'landscape',organizationName)
-    }catch(cause){setError('Xuất Excel lịch bảo dưỡng thất bại: '+(cause instanceof Error?cause.message:String(cause)))}  }
+    }catch(cause){setError('Xuất Excel lịch bảo dưỡng thất bại: '+(cause instanceof Error?cause.message:String(cause)))}
+  }
   const exportRequests = async () => {
     if(!visibleRequests.length){setError('Không có Phiếu YC trong danh sách hiện tại để xuất Excel.');return}
     try{
@@ -358,7 +360,8 @@ export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supaba
 }
 
 
-export function MaintenanceAssetHistory({organizationId,assetId,supabaseClient}:{organizationId:string;assetId:string;supabaseClient?:SupabaseClient|null}) {  const [rows,setRows]=useState<MaintenanceRequest[]>([])
+export function MaintenanceAssetHistory({organizationId,assetId,supabaseClient}:{organizationId:string;assetId:string;supabaseClient?:SupabaseClient|null}) {
+  const [rows,setRows]=useState<MaintenanceRequest[]>([])
   useEffect(()=>{
     let active=true;
     (supabaseClient&&organizationId!=='local-preview'
