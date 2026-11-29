@@ -243,7 +243,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const [savingRun,setSavingRun]=useState(false)
   const [legacyLocalCounts,setLegacyLocalCounts]=useState<{settings:number;definitions:number;runs:number;tasks:number}|null>(null)
   const [legacyLocalScopes,setLegacyLocalScopes]=useState<Array<{organizationId:string;settings:number;definitions:number;runs:number;tasks:number}>>([])
-  const [tab,setTab]=useState<'overview'|'builder'|'history'|'reports'>('overview')
+  const [tab,setTab]=useState<'overview'|'builder'|'history'|'reports'|'notifications'>('overview')
   const [workPeriod,setWorkPeriod]=useState<'day'|'week'|'month'|'quarter'|'year'>('day')
   const [showSuggestions,setShowSuggestions]=useState(false)
   const [showStarterGroups,setShowStarterGroups]=useState(false)
@@ -802,19 +802,26 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   if(!canView)return <div className="panel"><p>Tài khoản chưa được cấp quyền xem Checklist.</p></div>
   return <div className="checklist-workspace">
     <section className="welcome checklist-welcome"><div><div className="eyebrow">BAOTRI MINI · KIỂM TRA ĐỊNH KỲ</div><h2>Checklist</h2><p>Thiết lập nội dung kiểm tra và lưu kết quả độc lập với lịch sử thiết bị.</p><small>{organizationName}</small></div><div className="welcome-icon"><ClipboardCheck size={40}/></div></section>
-    <div className="checklist-connectivity-notice" data-online-guard={!isOnline?"offline":isPcPlatform()?"desktop":"online"}>{!isOnline?"Mất kết nối Internet. Các thao tác thực hiện Checklist đã bị khóa.":"Danh sách công việc luôn hiển thị trước. Chọn công việc rồi nhấn Thực hiện; chỉ công việc gắn thiết bị mới yêu cầu quét QR hoặc nhập mã. Checklist hạ tầng vào trực tiếp."}</div>
-    {scannedAssetId&&assets.find(asset=>asset.id===scannedAssetId)&&<div className="checklist-connectivity-notice"><b>Đã xác nhận thiết bị:</b> {assetTargetLabel(assets.find(asset=>asset.id===scannedAssetId)!)} <button type="button" className="soft-btn" onClick={()=>{setScannedAssetId(null);setScannedAssetCode(null)}}>Đóng thiết bị</button></div>}
-    {canManage&&legacyLocalCounts&&(legacyLocalCounts.settings+legacyLocalCounts.definitions+legacyLocalCounts.runs+legacyLocalCounts.tasks)>0&&<div className="checklist-connectivity-notice">Phát hiện dữ liệu Checklist cũ chỉ lưu trên trình duyệt này: {legacyLocalCounts.definitions} mẫu, {legacyLocalCounts.runs} kết quả, {legacyLocalCounts.tasks} lượt lịch và {legacyLocalCounts.settings} cấu hình. Dữ liệu này chưa được chuyển lên Cloud. Không xóa dữ liệu trình duyệt hoặc đổi thiết bị trước khi có phương án chuyển đổi.</div>}
-    {canManage&&legacyLocalScopes.some(scope=>scope.organizationId!==organizationId&&(scope.settings+scope.definitions+scope.runs+scope.tasks)>0)&&<div className="checklist-connectivity-notice"><b>Các nguồn Checklist Local khác trên trình duyệt này:</b>{legacyLocalScopes.filter(scope=>scope.organizationId!==organizationId&&(scope.settings+scope.definitions+scope.runs+scope.tasks)>0).map(scope=><div key={scope.organizationId}>{scope.organizationId==='local-preview'?'Local Preview':`Scope tổ chức ${scope.organizationId.slice(0,8)}…`} — {scope.definitions} mẫu, {scope.runs} kết quả, {scope.tasks} lượt lịch, {scope.settings} cấu hình</div>)}<small>Đây chỉ là thống kê đọc dữ liệu Local; chưa có dữ liệu nào được nhập, sửa hoặc xóa.</small></div>}
     <div className="checklist-tabs">
       <button className={tab==='overview'?'active':''} onClick={()=>setTab('overview')}><ClipboardCheck size={15}/> Tổng quan</button>
       <button className={tab==='builder'?'active':''} onClick={()=>setTab('builder')}><Settings2 size={15}/> Quản lý mẫu</button>
       <button className={tab==='history'?'active':''} onClick={()=>setTab('history')}><History size={15}/> Lịch sử</button>
       <button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}><BarChart3 size={15}/> Báo cáo</button>
+      <button className={tab==='notifications'?'active':''} onClick={()=>setTab('notifications')}><ShieldCheck size={15}/> Thông báo</button>
     </div>
-    {error&&<div className="checklist-alert error">{error}<button onClick={()=>setError('')}><X size={14}/></button></div>}
-    {notice&&<div className="checklist-alert success">{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
     {loading?<div className="panel">Đang tải dữ liệu Checklist…</div>:loadFailed?<div className="checklist-load-placeholder">Chưa thể hiển thị dữ liệu Checklist vì máy chủ chưa tải dữ liệu thành công. Thông báo lỗi và hướng xử lý nằm phía trên trang.</div>:<>
+      {tab==='notifications'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>Thông báo Checklist</h2><p>Tập trung các thông báo lỗi, trạng thái và thông tin của Checklist. Nội dung chỉ hiển thị, không tự thay đổi dữ liệu.</p></div></div>
+        {error&&<div className="checklist-alert error">{error}</div>}
+        {notice&&<div className="checklist-alert success">{notice}</div>}
+        <div className="checklist-connectivity-notice" data-online-guard={!isOnline?"offline":isPcPlatform()?"desktop":"online"}>{!isOnline?"Mất kết nối Internet. Các thao tác thực hiện Checklist đã bị khóa.":"Danh sách công việc luôn hiển thị trước. Chọn công việc rồi nhấn Thực hiện; chỉ công việc gắn thiết bị mới yêu cầu quét QR hoặc nhập mã. Checklist hạ tầng vào trực tiếp."}</div>
+        {scannedAssetId&&assets.find(asset=>asset.id===scannedAssetId)&&<div className="checklist-connectivity-notice"><b>Đã xác nhận thiết bị:</b> {assetTargetLabel(assets.find(asset=>asset.id===scannedAssetId)!)}</div>}
+        {loadFailed&&<div className="checklist-alert error">Chưa thể hiển thị dữ liệu Checklist vì máy chủ chưa tải dữ liệu thành công.</div>}
+        {canManage&&legacyLocalCounts&&(legacyLocalCounts.settings+legacyLocalCounts.definitions+legacyLocalCounts.runs+legacyLocalCounts.tasks)>0&&<div className="checklist-connectivity-notice">Phát hiện dữ liệu Checklist cũ chỉ lưu trên trình duyệt này: {legacyLocalCounts.definitions} mẫu, {legacyLocalCounts.runs} kết quả, {legacyLocalCounts.tasks} lượt lịch và {legacyLocalCounts.settings} cấu hình. Dữ liệu này chưa được chuyển lên Cloud. Không xóa dữ liệu trình duyệt hoặc đổi thiết bị trước khi có phương án chuyển đổi.</div>}
+        {canManage&&legacyLocalScopes.some(scope=>scope.organizationId!==organizationId&&(scope.settings+scope.definitions+scope.runs+scope.tasks)>0)&&<div className="checklist-connectivity-notice"><b>Các nguồn Checklist Local khác trên trình duyệt này:</b>{legacyLocalScopes.filter(scope=>scope.organizationId!==organizationId&&(scope.settings+scope.definitions+scope.runs+scope.tasks)>0).map(scope=><div key={scope.organizationId}>{scope.organizationId==='local-preview'?'Local Preview':`Scope tổ chức ${scope.organizationId.slice(0,8)}…`} — {scope.definitions} mẫu, {scope.runs} kết quả, {scope.tasks} lượt lịch, {scope.settings} cấu hình</div>)}<small>Đây chỉ là thống kê đọc dữ liệu Local; chưa có dữ liệu nào được nhập, sửa hoặc xóa.</small></div>}
+        {reportTasksLoading&&<div className="checklist-connectivity-notice">Đang tải lịch sử công việc trong kỳ báo cáo…</div>}
+        {lockedEquipmentTaskCount>0&&<div className="checklist-connectivity-notice">Có {lockedEquipmentTaskCount} lượt Checklist gắn với thiết bị. Chọn đúng công việc rồi nhấn <b>Thực hiện</b>; hệ thống sẽ yêu cầu quét QR hoặc nhập mã của chính thiết bị đó.</div>}
+        {!error&&!notice&&isOnline&&!(canManage&&legacyLocalCounts&&(legacyLocalCounts.settings+legacyLocalCounts.definitions+legacyLocalCounts.runs+legacyLocalCounts.tasks)>0)&&!(canManage&&legacyLocalScopes.some(scope=>scope.organizationId!==organizationId&&(scope.settings+scope.definitions+scope.runs+scope.tasks)>0))&&!loadFailed&&<div className="table-empty-state">Hiện không có thông báo lỗi hoặc cảnh báo cần lưu ý.</div>}
+      </section>}
       {tab==='overview'&&<>
         <div className="checklist-stat-grid">
           <div className="stat-card"><div><small>Nhóm khởi tạo đã bật</small><strong>{enabledCount}/4</strong><span>Admin tự chọn phạm vi</span></div></div>
