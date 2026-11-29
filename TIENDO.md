@@ -2617,3 +2617,23 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Test migration versions hiện khớp tên file nguồn: 20261129164309, 20261129164529, 20261129164847.
 - Không tạo bucket hay backup file trong Test; chưa kiểm tra upload/list/signed-download end-to-end qua phiên đăng nhập Super Admin. Production vẫn chưa có migration, Edge Function hoặc bucket backup.
 - PR #97 vẫn Draft/Open, không merge. Không deploy hoặc thay đổi Production khi chưa có phê duyệt.
+
+
+### Sửa lỗi nhận diện Super Admin trên Test Preview — 30/11/2026
+
+- Điều tra hiện tượng tài khoản Super Admin đăng nhập nhưng bị đưa vào workspace doanh nghiệp.
+- Xác nhận nguyên nhân trực tiếp: ứng dụng gọi Edge Function `platform-check-access`, nhưng function này chưa được deploy trong Supabase Test. Khi lời gọi thất bại, frontend đặt `platformAccess=false` và tiếp tục luồng tenant thông thường.
+- Phát hiện thêm CORS của `platform-check-access` và `platform-organization-backup` chưa allowlist origin của project Preview mới `baotri-mini-test-preview`.
+- Đã cập nhật CORS allowlist theo hostname của riêng project Test Preview; không mở wildcard cho mọi origin.
+- Commit cập nhật:
+  - `c90dcb1454e650f5d0a0b8b87f82b30121c4c3eb`: cho phép Test Preview gọi `platform-check-access`.
+  - `09e4a3e01678b840cf71fae32017d4b0e48bb3a9`: cho phép Test Preview gọi backup function.
+- Đã deploy riêng lên Supabase Test:
+  - `platform-check-access`: ACTIVE version 1, verify_jwt=true.
+  - `platform-organization-backup`: ACTIVE version 4, verify_jwt=true.
+- GitHub CI:
+  - Validate run 46296001754: SUCCESS.
+  - Build and test run 46296001690: SUCCESS; Unit Tests và Build đều SUCCESS.
+- Vercel Test Preview deployment commit `09e4a3e01678b840cf71fae32017d4b0e48bb3a9`: READY, target Preview, project `baotri-mini-test-preview`.
+- Chưa xác nhận bằng thao tác đăng nhập thực tế của người dùng. Bước tiếp theo: đăng xuất khỏi Preview, mở lại URL Preview, đăng nhập tài khoản Super Admin; xác nhận có vào workspace Super Admin. Nếu vẫn chưa vào được, kiểm tra giá trị cấu hình `PLATFORM_OWNER_EMAIL` trên Test và email xác thực của tài khoản.
+- Chưa tạo backup thật, chưa gọi thao tác Storage; chưa có Restore. Không thay đổi Production, không merge PR #97.
