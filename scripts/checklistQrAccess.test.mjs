@@ -32,6 +32,14 @@ test('the overview does not open the scanner globally before a task is selected'
   assert.ok(panel.includes('Chọn đúng công việc rồi nhấn <b>Thực hiện</b>'))
 })
 
+test('web overview includes equipment Checklist tasks without requiring QR first', () => {
+  const summary = panel.slice(panel.indexOf('export function ChecklistDashboardSummary'), panel.indexOf('export default function ChecklistPanel'))
+  assert.ok(summary.includes("const actionable=tasks.filter(item=>(item.status==='Chờ thực hiện'||item.status==='Đang thực hiện')"))
+  assert.ok(summary.includes("const missed=tasks.filter(item=>item.status==='Không Checklist')"))
+  assert.ok(summary.includes('Quét QR chỉ bắt buộc khi nhấn Thực hiện'))
+  assert.ok(!summary.includes('canShowChecklistTaskForAsset'))
+})
+
 test('PC and mobile scanner retains camera scanning and manual code entry', () => {
   assert.ok(scanner.includes('navigator.mediaDevices.getUserMedia'))
   assert.ok(scanner.includes('HOẶC NHẬP MÃ THỦ CÔNG'))
