@@ -51,6 +51,7 @@ export default function PlatformBackupPanel({client,organizations}:Props){
   if(loading)return
   const tab=window.open('about:blank','_blank')
   if(!tab){setError('Trình duyệt đã chặn cửa sổ tải file. Hãy cho phép mở cửa sổ mới rồi thử lại.');return}
+  tab.opener=null
   setLoading(true);setError('')
   try{const data=await invoke({action:'download',organizationId,path:backup.path});tab.location.href=data.url}
   catch(cause){tab.close();setError(cause instanceof Error?cause.message:String(cause))}
