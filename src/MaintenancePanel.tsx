@@ -252,7 +252,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
 
   if(!canView)return <section className="panel"><h2>Không có quyền xem phân hệ Bảo dưỡng – Sửa chữa</h2></section>
   return <div className="maintenance-workspace">
-    <section className="welcome"><div><div className="eyebrow">BAOTRI MINI · BẢO TRÌ</div><h2 className="overview-heading-with-icon"><span className="stat-icon orange"><ClipboardList size={19}/></span>Bảo dưỡng – Sửa chữa</h2><p>Quản lý yêu cầu sửa chữa cho thiết bị, hệ thống và hạ tầng; theo dõi lịch bảo dưỡng định kỳ.</p><small className="maintenance-local-note">Phiếu yêu cầu và lịch bảo dưỡng định kỳ được lưu trên Cloud, dùng chung trong tổ chức.</small></div><div className="welcome-icon"><Wrench size={40}/></div></section>
+    <section className="welcome"><div><div className="eyebrow">BAOTRI MINI · BẢO TRÌ</div><h2>Bảo dưỡng – Sửa chữa</h2><p>Quản lý yêu cầu sửa chữa cho thiết bị, hệ thống và hạ tầng; theo dõi lịch bảo dưỡng định kỳ.</p><small className="maintenance-local-note">Phiếu yêu cầu và lịch bảo dưỡng định kỳ được lưu trên Cloud, dùng chung trong tổ chức.</small></div><div className="welcome-icon"><Wrench size={40}/></div></section>
     <div className="maintenance-alert-grid">
       <div className="stat-card"><div className="stat-icon red"><ClipboardList size={19}/></div><div><small>Phiếu chưa hoàn thành</small><strong>{openRequests.length}</strong><span>Luôn cần theo dõi đến khi xác nhận</span></div></div>
       <div className="stat-card"><div className="stat-icon orange"><CalendarDays size={19}/></div><div><small>Đến hạn hôm nay</small><strong>{dueToday.length}</strong><span>{dateLabel(today())}</span></div></div>
@@ -366,8 +366,8 @@ export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supaba
   return <section className="overview-section maintenance-dashboard-section dashboard-clickable" role="button" tabIndex={0} aria-label="Mở Bảo dưỡng – Sửa chữa" onClick={onOpen} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onOpen()}}}>
     <div className="overview-section-head"><div><h2>Bảo dưỡng – Sửa chữa</h2><p>{pendingRequests.length} Phiếu yêu cầu chưa hoàn thành · {openTasks.length} lịch bảo dưỡng chưa hoàn thành</p></div></div>
     <div className="stat-grid maintenance-dashboard-stats">
-      <div className="stat-card"><div><small>Việc đang chờ</small><strong>{totalOpen}</strong><span>Phiếu yêu cầu và lịch bảo dưỡng</span></div></div>
-      <div className="stat-card"><div><small>Lịch bảo dưỡng quá hạn</small><strong>{openTasks.filter(row=>row.status==='Quá hạn'||row.dueDate<today()).length}</strong><span>Cần ưu tiên xử lý</span></div></div>
+      <div className="stat-card"><div className="stat-icon red"><ClipboardList size={19}/></div><div><small>Việc đang chờ</small><strong>{totalOpen}</strong><span>Phiếu yêu cầu và lịch bảo dưỡng</span></div></div>
+      <div className="stat-card"><div className="stat-icon orange"><CalendarDays size={19}/></div><div><small>Lịch bảo dưỡng quá hạn</small><strong>{openTasks.filter(row=>row.status==='Quá hạn'||row.dueDate<today()).length}</strong><span>Cần ưu tiên xử lý</span></div></div>
     </div>
     {totalOpen===0?<div className="maintenance-dashboard-empty">Không có Phiếu yêu cầu hoặc lịch bảo dưỡng đang chờ.</div>:<div className="maintenance-dashboard-list">
       {pendingRequests.map(row=><button type="button" key={'request-'+row.id} onClick={onOpen}><span className="maintenance-dashboard-dot"/><span className="maintenance-dashboard-copy"><b>{name(row.assetId,row.targetLabel,row.targetLocation)}</b><small>{row.kind} · {row.description} · Hạn: {row.dueDate?dateLabel(row.dueDate):dateLabel(row.requestDate)}</small></span><span className="status red">{row.dueDate&&row.dueDate<today()?'Quá hạn':'Chưa hoàn thành'}</span></button>)}
