@@ -165,7 +165,7 @@ test('Checklist reports support day, week, month, quarter and year periods and e
   assert.match(panel, /const reportEndDate=useMemo\(/)
   assert.match(panel, /const reportRuns=useMemo\(/)
   assert.match(panel, /checklistLocalDateKey\(new Date\(item\.completedAt\)\)/)
-  assert.match(panel, /\{value:'year',label:'Năm'\}/)
+  for (const label of ['Báo cáo ngày','Báo cáo tuần','Báo cáo tháng','Báo cáo quý','Báo cáo năm']) assert.ok(panel.includes("label:'"+label+"'"))
   assert.match(panel, /\.\.\.reportRuns\.map\(row=>\(/)
   assert.match(panel, /reportRuns\.map\(row=>/)
 })
