@@ -288,7 +288,12 @@ export async function loadChecklistTasksForReport(client:SupabaseClient,organiza
 
 export async function claimChecklistTask(client:SupabaseClient,organizationId:string,taskId:string):Promise<void>{
   assertOnline()
-  await checked(client.rpc('checklist_claim_task',{p_organization_id:organizationId,p_task_id:taskId}),'Nhận công việc Checklist')
+  const {data,error}=await client.rpc('checklist_claim_task',{p_organization_id:organizationId,p_task_id:taskId})
+  if(error){
+    if(error.code==='55000')throw new Error('Checklist chưa đến giờ thực hiện hoặc đã quá thời gian cho phép (24 giờ). Vui lòng tải lại danh sách.')
+    throw new Error('Nhận công việc Checklist: '+error.message)
+  }
+  if(data==null)throw new Error('Nhận công việc Checklist: Cloud không trả dữ liệu.')
 }
 export async function releaseChecklistTask(client:SupabaseClient,organizationId:string,taskId:string):Promise<void>{
   assertOnline()

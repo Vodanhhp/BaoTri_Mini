@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { BarChart3, Check, ClipboardCheck, Download, History, Plus, Settings2, ShieldCheck, X } from 'lucide-react'
 import { downloadExcelReport } from './lib/excelExport'
 import { db, now, uid, type Asset, type ChecklistCategoryKey, type ChecklistCategorySetting, type ChecklistDefinition, type ChecklistFrequency, type ChecklistQuestion, type ChecklistRun, type ChecklistTask } from './db'
-import { ensureChecklistOccurrences, checklistLocalDateKey, CHECKLIST_GRACE_PERIOD_MS } from './lib/checklistSchedule'
+import { ensureChecklistOccurrences, checklistLocalDateKey, CHECKLIST_GRACE_PERIOD_MS, checklistTaskExecutionState } from './lib/checklistSchedule'
 import { supabase } from './lib/supabase'
 import { isPcPlatform } from './lib/platform'
 import { loadChecklistCloud, saveChecklistCategorySetting, saveChecklistDefinition, archiveChecklistDefinition, restoreChecklistDefinition, claimChecklistTask, releaseChecklistTask, completeChecklistTask, completeChecklistManualRun, loadChecklistTasksForReport } from './lib/checklistCloud'
@@ -575,6 +575,12 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const isGroupAssignee=(value:string)=>value.trim().toLocaleLowerCase('vi').startsWith('nhóm')
   const claimTask=async(task:ChecklistTask)=>{
     if(!canExecuteHere||!userId||!isGroupAssignee(task.assignee))return
+    const executionState=checklistTaskExecutionState(task.dueAt)
+    if(executionState!=='available'){
+      setNotice(executionState==='upcoming'?'Chưa đến giờ thực hiện Checklist. Bạn có thể nhận việc khi đến giờ đã đặt.':'Đã quá thời gian cho phép (24 giờ). Checklist này không thể tiếp tục thực hiện.')
+      if(executionState==='expired')await refresh()
+      return
+    }
     if(organizationId!=='local-preview'){
       if(!supabase)return
       try{await claimChecklistTask(supabase,organizationId,task.id);await refresh()}catch(cause){setError(cause instanceof Error?cause.message:String(cause));await refresh()}
@@ -583,7 +589,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     await ensureChecklistOccurrences(organizationId)
     const claimed=await db.transaction('rw',db.checklistTasks,async()=>{
       const current=await db.checklistTasks.get(task.id)
-      if(!current||current.organizationId!==organizationId||current.status!=='Chờ thực hiện'||Date.now()-new Date(current.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
+      if(!current||current.organizationId!==organizationId||current.status!=='Chờ thực hiện'||new Date(current.dueAt).getTime()>Date.now()||Date.now()-new Date(current.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
       const at=now()
       await db.checklistTasks.update(task.id,{status:'Đang thực hiện',claimedBy:userLabel,claimedByUserId:userId,claimedAt:at,assignmentEvents:[...(current.assignmentEvents||[]),{action:'Nhận việc',actor:userLabel,actorUserId:userId,at}],updatedAt:at})
       return true
@@ -611,6 +617,12 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   }
   const beginTask=async(task:ChecklistTask,item:ChecklistDefinition)=>{
     if(!canExecuteHere)return
+    const executionState=checklistTaskExecutionState(task.dueAt)
+    if(executionState!=='available'){
+      setNotice(executionState==='upcoming'?'Chưa đến giờ thực hiện Checklist. Hãy quay lại khi đến giờ đã đặt.':'Đã quá thời gian cho phép (24 giờ). Checklist này không thể tiếp tục thực hiện.')
+      if(executionState==='expired')await refresh()
+      return
+    }
     if(organizationId!=='local-preview'){
       if(!supabase)return
       const current=tasks.find(row=>row.id===task.id)
@@ -632,7 +644,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     if(current.status!=='Đang thực hiện'){
       const claimed=await db.transaction('rw',db.checklistTasks,async()=>{
         const latest=await db.checklistTasks.get(task.id)
-        if(!latest||latest.organizationId!==organizationId||latest.status==='Hoàn thành'||latest.status==='Đang thực hiện'||Date.now()-new Date(latest.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
+        if(!latest||latest.organizationId!==organizationId||latest.status==='Hoàn thành'||latest.status==='Đang thực hiện'||new Date(latest.dueAt).getTime()>Date.now()||Date.now()-new Date(latest.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
         const at=now()
         await db.checklistTasks.update(task.id,{status:'Đang thực hiện',claimedBy:userLabel,claimedByUserId:userId,claimedAt:at,assignmentEvents:[...(latest.assignmentEvents||[]),{action:'Nhận việc',actor:userLabel,actorUserId:userId,at}],updatedAt:at})
         return true
@@ -665,7 +677,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     if(failed&&(!repairCreated||!canCreateMaintenance)&&!noRepairReason.trim()){setError('Checklist có mục Không đạt. Hãy ghi lý do chưa tạo Phiếu yêu cầu sửa chữa.');return}
     if(runningTaskId&&organizationId==='local-preview')await ensureChecklistOccurrences(organizationId)
     const taskSnapshot=runningTaskId?(organizationId==='local-preview'?await db.checklistTasks.get(runningTaskId):tasks.find(task=>task.id===runningTaskId)):undefined
-    if(runningTaskId&&taskSnapshot&&Date.now()-new Date(taskSnapshot.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS){setError('Đã quá thời gian cho phép. Lượt này được ghi nhận là Không Checklist, không thể lưu kết quả kiểm tra muộn.');await refresh();return}
+    if(runningTaskId&&taskSnapshot&&checklistTaskExecutionState(taskSnapshot.dueAt)!=='available'){setError(checklistTaskExecutionState(taskSnapshot.dueAt)==='upcoming'?'Chưa đến giờ thực hiện Checklist. Không thể lưu kết quả trước giờ đến hạn.':'Đã quá thời gian cho phép. Lượt này được ghi nhận là Không Checklist, không thể lưu kết quả kiểm tra muộn.');await refresh();return}
     if(runningTaskId&&(!taskSnapshot||taskSnapshot.organizationId!==organizationId||taskSnapshot.status!=='Đang thực hiện'||taskSnapshot.claimedByUserId!==userId)){setError('Bạn không còn là người nhận công việc này. Hãy tải lại danh sách trước khi lưu.');return}
     const record:ChecklistRun={
       id:uid(),organizationId,checklistId:running.id,checklistTitle:running.title,categoryLabel:running.categoryKey in CATEGORY_LABEL?CATEGORY_LABEL[running.categoryKey as ChecklistCategoryKey]:running.categoryKey==='equipment'?'Thiết bị':'Tùy chỉnh',
@@ -770,13 +782,13 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
               const groupTask=isGroupAssignee(task.assignee)
               const directAllowed=task.assignee===userLabel||canManage
               return <article className="checklist-definition-row" key={task.id}>
-                <div><b>{task.title}</b><small>{task.targetLabel} · Hạn: {dateTime(task.dueAt)} · Phụ trách: {task.assignee}{task.claimedBy?' · Đang nhận: '+task.claimedBy:''}</small><span className="checklist-outcome">{task.status}</span></div>
+                <div><b>{task.title}</b><small>{task.targetLabel} · Hạn: {dateTime(task.dueAt)} · Phụ trách: {task.assignee}{task.claimedBy?' · Đang nhận: '+task.claimedBy:''}</small><span className="checklist-outcome">{task.status}</span>{checklistTaskExecutionState(task.dueAt)==='upcoming'&&<small>Chưa đến giờ thực hiện · Các nút thao tác sẽ mở khi đến hạn</small>}</div>
                 <div className="top-actions">
                   {task.assignmentEvents&&task.assignmentEvents.length>0&&<details><summary>Lịch sử phân công ({task.assignmentEvents.length})</summary><ul>{task.assignmentEvents.map((event,index)=><li key={index}>{event.action} · {event.actor} · {dateTime(event.at)}</li>)}</ul></details>}
-                  {groupTask&&task.status==='Chờ thực hiện'&&<button className="primary-btn" disabled={!canExecuteHere} onClick={()=>void claimTask(task)}>Nhận việc</button>}
-                  {groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId===userId&&<><button className="primary-btn" disabled={!canExecuteHere} onClick={()=>void beginTask(task,runnable)}>Thực hiện</button><button className="soft-btn" disabled={!canExecuteHere} onClick={()=>void releaseTask(task.id).then(()=>refresh())}>Trả lại nhóm</button></>}
+                  {groupTask&&task.status==='Chờ thực hiện'&&<button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'} onClick={()=>void claimTask(task)}>Nhận việc</button>}
+                  {groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId===userId&&<><button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'} onClick={()=>void beginTask(task,runnable)}>Thực hiện</button><button className="soft-btn" disabled={!canExecuteHere} onClick={()=>void releaseTask(task.id).then(()=>refresh())}>Trả lại nhóm</button></>}
                   {groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId!==userId&&<small>Đang xử lý bởi {task.claimedBy||'thành viên khác'}</small>}
-                  {!groupTask&&directAllowed&&<button className="primary-btn" disabled={!canExecuteHere||(task.status==='Đang thực hiện'&&task.claimedByUserId!==userId)} onClick={()=>void beginTask(task,runnable)}>Thực hiện thủ công</button>}
+                  {!groupTask&&directAllowed&&<button className="primary-btn" disabled={!canExecuteHere||checklistTaskExecutionState(task.dueAt)!=='available'||(task.status==='Đang thực hiện'&&task.claimedByUserId!==userId)} onClick={()=>void beginTask(task,runnable)}>Thực hiện thủ công</button>}
                   {!groupTask&&!directAllowed&&<small>Chỉ người được giao hoặc Admin thực hiện</small>}
                   {!groupTask&&task.status==='Đang thực hiện'&&task.claimedByUserId!==userId&&<small>Đang xử lý bởi {task.claimedBy}</small>}
                 </div>

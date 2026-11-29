@@ -1,5 +1,12 @@
 import { db, now, type ChecklistDefinition, type ChecklistFrequency, type ChecklistTask } from '../db'
 export const CHECKLIST_GRACE_PERIOD_MS = 24 * 60 * 60 * 1000
+export type ChecklistTaskExecutionState = 'upcoming'|'available'|'expired'
+export const checklistTaskExecutionState=(dueAt:string,nowMs=Date.now()):ChecklistTaskExecutionState=>{
+ const dueMs=new Date(dueAt).getTime()
+ if(!Number.isFinite(dueMs))return 'expired'
+ if(dueMs>nowMs)return 'upcoming'
+ return nowMs-dueMs<CHECKLIST_GRACE_PERIOD_MS?'available':'expired'
+}
 const localDateKey=(date:Date)=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`
 const atExecutionTime=(date:Date,executionTime='09:00')=>{const value=new Date(date);const match=/^(\d{2}):(\d{2})$/.exec(executionTime);value.setHours(match?Math.min(23,Number(match[1])):9,match?Math.min(59,Number(match[2])):0,0,0);return value}
 const addMonthsClamped=(anchor:Date,monthOffset:number,executionTime:string)=>{const first=new Date(anchor.getFullYear(),anchor.getMonth()+monthOffset,1);const lastDay=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();first.setDate(Math.min(anchor.getDate(),lastDay));return atExecutionTime(first,executionTime)}
