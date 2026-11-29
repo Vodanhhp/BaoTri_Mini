@@ -12,6 +12,7 @@ test('tenant backup is exposed only in the Super Admin workspace', async () => {
   assert.match(backupUi, /Chỉ Superadmin/)
   assert.match(backupUi, /Tạo backup ngay/)
   assert.match(backupUi, /Tải về/)
+  assert.match(backupUi, /Hoàn tất/)
   assert.doesNotMatch(backupUi, /action:\s*['\"]restore/i)
 })
 
