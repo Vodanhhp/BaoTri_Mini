@@ -428,9 +428,10 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     ]
     return rules.flatMap(rule=>{
       const matched=active.filter(asset=>rule.match.test(asset.category+' '+asset.name))
-      return matched.length?[{...rule,target:matched.map(asset=>asset.name+' ('+asset.code+')').join(', '),count:matched.length}]:[]
+      return matched.map(asset=>({...rule,target:asset.name+' ('+(asset.code||asset.id)+')',targetAssetId:asset.id,count:1}))
     })
   },[assets])
+  const scannedSuggestions=suggestions.filter(item=>item.targetAssetId===scannedAssetId)
 
   const saveSetting=async(key:ChecklistCategoryKey,patch:Partial<ChecklistCategorySetting>,refreshAfterSave=true)=>{
     if(!canManage)return
@@ -682,6 +683,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const completeRun=async(event:FormEvent)=>{
     event.preventDefault()
     if(!running||!canExecuteHere)return
+    if(running.targetAssetId&&running.targetAssetId!==scannedAssetId){setError('Checklist thiết bị chỉ được thực hiện sau khi quét QR hoặc nhập đúng mã thiết bị.');return}
     const missing=running.questions.filter(q=>q.required&&!answers[q.id]?.result)
     if(missing.length){setError('Còn '+missing.length+' nội dung chưa có kết quả.');return}
     const failed=running.questions.some(q=>answers[q.id]?.result==='Không đạt');const passed=running.questions.some(q=>answers[q.id]?.result==='Đạt')
@@ -811,11 +813,11 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
             {periodTasks.length===0&&<div className="table-empty-state">Không có công việc Checklist cần thực hiện trong kỳ này.</div>}
           </div>
         </section>
-        {organizationId==='local-preview'&&suggestions.filter(item=>!todayRuns.some(run=>run.checklistTitle===item.title&&run.targetLabel===item.target)).slice(0,3).length>0&&<section className="panel checklist-section">
+        {organizationId==='local-preview'&&scannedSuggestions.filter(item=>!todayRuns.some(run=>run.checklistTitle===item.title&&run.targetLabel===item.target)).slice(0,3).length>0&&<section className="panel checklist-section">
           <div className="panel-head"><div><h2>Công việc nên làm hôm nay</h2><p>Gợi ý tự nguyện, không tạo lịch bắt buộc. Bỏ qua không bị tính quá hạn.</p></div><button className="soft-btn" type="button" onClick={()=>setShowSuggestions(value=>!value)}>{showSuggestions?'Thu gọn':'Xem gợi ý thiết bị'}</button></div>
-          {showSuggestions&&suggestions.filter(item=>!todayRuns.some(run=>run.checklistTitle===item.title&&run.targetLabel===item.target)).slice(0,3).map(item=><div className="checklist-suggestion-row" key={item.title}>
-            <div><b>{item.title}</b><small>{item.count} thiết bị phù hợp: {item.target}</small></div>
-            <button className="soft-btn" disabled={!canExecute} onClick={()=>startRun({id:uid(),organizationId,title:item.title,targetLabel:item.target,categoryKey:'equipment',frequency:'Linh hoạt',enabled:true,assignee:userLabel,questions:makeQuestions(item.questions),source:'equipment-suggestion',createdAt:now(),updatedAt:now()})}>Thực hiện ngay</button>
+          {showSuggestions&&scannedSuggestions.filter(item=>!todayRuns.some(run=>run.checklistTitle===item.title&&run.targetLabel===item.target)).slice(0,3).map(item=><div className="checklist-suggestion-row" key={item.title}>
+            <div><b>{item.title}</b><small>Thiết bị đã xác nhận: {item.target}</small></div>
+            <button className="soft-btn" disabled={!canExecute} onClick={()=>startRun({id:uid(),organizationId,title:item.title,targetLabel:item.target,targetAssetId:item.targetAssetId,categoryKey:'equipment',frequency:'Linh hoạt',enabled:true,assignee:userLabel,questions:makeQuestions(item.questions),source:'equipment-suggestion',createdAt:now(),updatedAt:now()})}>Thực hiện ngay</button>
           </div>)}
         </section>}
         
