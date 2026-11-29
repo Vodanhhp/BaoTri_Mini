@@ -43,5 +43,5 @@ test('backup export RPC is service-role-only and has an explicit tenant table al
   const auditMigration = await read('../supabase/migrations/20261129170000_platform_backup_audit_rpcs.sql')
   assert.match(auditMigration, /platform_record_organization_backup_event/)
   assert.match(auditMigration, /platform_update_organization_backup_event/)
-  assert.match(auditMigration, /grant execute on function public\\.platform_record_organization_backup_event[\\s\\S]*to service_role/)
+  assert.match(auditMigration, /grant execute on function public\.platform_record_organization_backup_event[\s\S]*to service_role/)
 })
