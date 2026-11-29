@@ -484,7 +484,7 @@ test('QR equipment lookup stays separate from the shared manual task execution f
   assert.match(panel,/ChecklistQrScanner/)
   assert.match(panel,/!groupTask&&directAllowed/)
   assert.match(scanner,/HOẶC NHẬP MÃ THỦ CÔNG/)
-  assert.ok(panel.includes('const beginTask=async(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string|null=null)'))
+  assert.ok(panel.includes('const beginTask=async(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string|null=null,verifiedAssetCode:string|null=null)'))
 })
 
 test('phase-one Checklist assignment remains Admin-only in UI and server RPC',async()=>{
