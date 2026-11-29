@@ -548,7 +548,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     setPendingQrTask(null)
     setTab('overview')
     setNotice('Đã xác nhận đúng thiết bị '+(asset.code||asset.name)+'. Đang mở Checklist cần thực hiện.')
-    void beginTask(pending.task,pending.item,expectedAssetId)
+    void beginTask(pending.task,pending.item,asset.id,asset.code)
   }
   useEffect(()=>{setScannedAssetId(null);setPendingQrTask(null)},[organizationId])
   useEffect(()=>{if(scannedAssetId&&!assets.some(asset=>asset.id===scannedAssetId&&!asset.archivedAt&&!asset.deletedAt&&asset.status!=='Thanh lý'))setScannedAssetId(null)},[assets,scannedAssetId])
@@ -631,9 +631,9 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
       await db.checklistTasks.update(taskId,{status:missed?'Không Checklist':'Chờ thực hiện',claimedBy:undefined,claimedByUserId:undefined,claimedAt:undefined,assignmentEvents:[...(latest.assignmentEvents||[]),{action:returnedToGroup?'Trả lại nhóm':'Hủy thực hiện',actor:userLabel,actorUserId:userId,at}],updatedAt:at})
     })
   }
-  const beginTask=async(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string|null=null)=>{
+  const beginTask=async(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string|null=null,verifiedAssetCode:string|null=null)=>{
     if(!canExecuteHere)return
-    if(!canShowChecklistTaskForAsset(task,verifiedAssetId)){
+    if(!canShowChecklistTaskForAsset(task,verifiedAssetId,verifiedAssetCode)){
       setNotice('Checklist thiết bị chỉ mở sau khi quét QR hoặc nhập đúng mã thiết bị từ nút Thực hiện của công việc.')
       return
     }

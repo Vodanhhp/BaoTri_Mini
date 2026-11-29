@@ -135,6 +135,7 @@ function mapTask(row: Row, organizationId: string, events: Row[], definitions: C
       categoryKey:String(snapshot.categoryKey||definition?.categoryKey||'custom') as ChecklistDefinition['categoryKey'],
       targetKind:(snapshot.targetKind||snapshot.target_kind||(snapshot.targetAssetId||snapshot.target_asset_id||definition?.targetAssetId?'equipment':'system')) as 'equipment'|'system',
       ...((snapshot.targetAssetId||snapshot.target_asset_id||definition?.targetAssetId)?{targetAssetId:String(snapshot.targetAssetId||snapshot.target_asset_id||definition?.targetAssetId)}:{}),
+      ...((snapshot.targetAssetCode||snapshot.target_asset_code||definition?.targetAssetCode)?{targetAssetCode:String(snapshot.targetAssetCode||snapshot.target_asset_code||definition?.targetAssetCode)}:{}),
       questions:mapQuestionRows(snapshot.questions||definition?.questions)
     },
     ...(row.completed_at?{completedAt:String(row.completed_at)}:{}),...(row.run_id?{runId:String(row.run_id)}:{}),

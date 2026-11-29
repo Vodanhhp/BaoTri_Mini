@@ -47,6 +47,7 @@ export type ChecklistTask = {
     categoryKey: ChecklistDefinition['categoryKey']
     targetKind?: 'equipment' | 'system'
     targetAssetId?: string
+    targetAssetCode?: string
     questions: ChecklistQuestion[]
   }
   completedAt?: string
