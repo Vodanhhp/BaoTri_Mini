@@ -320,7 +320,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
             ? 'Cơ sở dữ liệu Checklist trên máy chủ chưa được cập nhật đầy đủ. Thiếu bảng cấu hình nhóm Checklist.'
             : 'Không tải được dữ liệu Checklist từ máy chủ. Hãy kiểm tra kết nối rồi thử tải lại.',
           detail,
-          async()=>{await refresh(true)}
+          async()=>{await refresh()}
         )
       }else setError(detail)
     }
@@ -367,7 +367,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     }).catch(()=>{if(active)setLegacyLocalScopes([])})
     return()=>{active=false}
   },[organizationId])
-  useEffect(()=>{void refresh(true)},[organizationId,userId,canManage])
+  useEffect(()=>{void refresh()},[organizationId,userId,canManage])
   useEffect(()=>{const timer=window.setInterval(()=>{if(organizationId==='local-preview'){void ensureChecklistOccurrences(organizationId).then(()=>db.checklistTasks.where('organizationId').equals(organizationId).toArray()).then(setTasks).catch(()=>{})}else if(navigator.onLine){void refresh()}},60_000);return()=>window.clearInterval(timer)},[organizationId,canManage,userId])
   useEffect(()=>{
     if(!printingRun)return
