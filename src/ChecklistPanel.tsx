@@ -8,7 +8,7 @@ import { isPcPlatform } from './lib/platform'
 import { loadChecklistCloud, saveChecklistCategorySetting, saveChecklistDefinition, archiveChecklistDefinition, restoreChecklistDefinition, claimChecklistTask, releaseChecklistTask, completeChecklistTask, completeChecklistManualRun, loadChecklistTasksForReport } from './lib/checklistCloud'
 import { createMaintenanceRequestFromChecklist } from './lib/maintenanceCloud'
 import ChecklistQrScanner from './ChecklistQrScanner'
-import { canShowChecklistTaskForAsset, checklistTaskRequiresQr } from './lib/checklistQrAccess'
+import { canShowChecklistTaskForAsset, checklistTaskMatchesAsset, checklistTaskRequiresQr } from './lib/checklistQrAccess'
 
 type Props = {
   organizationId: string
@@ -540,7 +540,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     const asset=matches[0]
     if(!pendingQrTask){setScannerError('Hãy mở quét mã từ nút Thực hiện của một công việc Checklist.');return}
     const expectedAssetId=pendingQrTask.task.definitionSnapshot.targetAssetId
-    if(!expectedAssetId||expectedAssetId!==asset.id){setScannerError('Mã vừa quét không đúng thiết bị của công việc này. Hãy quét đúng tem QR hoặc nhập đúng mã thiết bị được yêu cầu.');return}
+    if(!expectedAssetId||!checklistTaskMatchesAsset(pendingQrTask.task,asset)){setScannerError('Mã vừa quét không đúng thiết bị của công việc này. Hãy quét đúng tem QR hoặc nhập đúng mã thiết bị được yêu cầu.');return}
     const pending=pendingQrTask
     setScannerError('')
     setScannedAssetId(asset.id)
