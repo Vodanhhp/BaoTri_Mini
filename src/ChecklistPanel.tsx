@@ -613,11 +613,15 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     if(claimed)await refresh()
     else setNotice('Công việc đã được người khác nhận hoặc không còn khả dụng. Hãy tải lại danh sách.')
   }
-  const releaseTask=async(taskId:string)=>{
+  const releaseTask=async(taskId:string,quietIfAlreadyReleased=false)=>{
     if(!canExecuteHere)return
     if(organizationId!=='local-preview'){
       if(!supabase)return
-      try{await releaseChecklistTask(supabase,organizationId,taskId);await refresh()}catch(cause){setError(cause instanceof Error?cause.message:String(cause));await refresh()}
+      try{await releaseChecklistTask(supabase,organizationId,taskId);await refresh()}catch(cause){
+        const message=cause instanceof Error?cause.message:String(cause)
+        if(!(quietIfAlreadyReleased&&message.includes('Bạn không còn là người nhận công việc này.')))setError(message)
+        await refresh()
+      }
       return
     }
     const current=await db.checklistTasks.get(taskId)
@@ -686,7 +690,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   }
   const cancelRun=async()=>{
     if(savingRun)return
-    if(runningTaskId)await releaseTask(runningTaskId)
+    if(runningTaskId)await releaseTask(runningTaskId,true)
     setRunning(null);setRunningTaskId(null);setRunningRunId(null);await refresh()
   }
   const createRequestFromSavedRun=async(row:ChecklistRun)=>{
