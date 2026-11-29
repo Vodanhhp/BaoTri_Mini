@@ -3,6 +3,8 @@ name: Temporary dependency audit
 on:
   push:
     branches: [audit/npm-dependencies-20261129]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
