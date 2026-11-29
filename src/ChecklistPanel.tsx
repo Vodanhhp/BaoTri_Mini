@@ -589,7 +589,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     await ensureChecklistOccurrences(organizationId)
     const claimed=await db.transaction('rw',db.checklistTasks,async()=>{
       const current=await db.checklistTasks.get(task.id)
-      if(!current||current.organizationId!==organizationId||current.status!=='Chờ thực hiện'||Date.now()-new Date(current.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
+      if(!current||current.organizationId!==organizationId||current.status!=='Chờ thực hiện'||new Date(current.dueAt).getTime()>Date.now()||Date.now()-new Date(current.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
       const at=now()
       await db.checklistTasks.update(task.id,{status:'Đang thực hiện',claimedBy:userLabel,claimedByUserId:userId,claimedAt:at,assignmentEvents:[...(current.assignmentEvents||[]),{action:'Nhận việc',actor:userLabel,actorUserId:userId,at}],updatedAt:at})
       return true
@@ -644,7 +644,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     if(current.status!=='Đang thực hiện'){
       const claimed=await db.transaction('rw',db.checklistTasks,async()=>{
         const latest=await db.checklistTasks.get(task.id)
-        if(!latest||latest.organizationId!==organizationId||latest.status==='Hoàn thành'||latest.status==='Đang thực hiện'||Date.now()-new Date(latest.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
+        if(!latest||latest.organizationId!==organizationId||latest.status==='Hoàn thành'||latest.status==='Đang thực hiện'||new Date(latest.dueAt).getTime()>Date.now()||Date.now()-new Date(latest.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS)return false
         const at=now()
         await db.checklistTasks.update(task.id,{status:'Đang thực hiện',claimedBy:userLabel,claimedByUserId:userId,claimedAt:at,assignmentEvents:[...(latest.assignmentEvents||[]),{action:'Nhận việc',actor:userLabel,actorUserId:userId,at}],updatedAt:at})
         return true
@@ -677,7 +677,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     if(failed&&(!repairCreated||!canCreateMaintenance)&&!noRepairReason.trim()){setError('Checklist có mục Không đạt. Hãy ghi lý do chưa tạo Phiếu yêu cầu sửa chữa.');return}
     if(runningTaskId&&organizationId==='local-preview')await ensureChecklistOccurrences(organizationId)
     const taskSnapshot=runningTaskId?(organizationId==='local-preview'?await db.checklistTasks.get(runningTaskId):tasks.find(task=>task.id===runningTaskId)):undefined
-    if(runningTaskId&&taskSnapshot&&Date.now()-new Date(taskSnapshot.dueAt).getTime()>=CHECKLIST_GRACE_PERIOD_MS){setError('Đã quá thời gian cho phép. Lượt này được ghi nhận là Không Checklist, không thể lưu kết quả kiểm tra muộn.');await refresh();return}
+    if(runningTaskId&&taskSnapshot&&checklistTaskExecutionState(taskSnapshot.dueAt)!=='available'){setError(checklistTaskExecutionState(taskSnapshot.dueAt)==='upcoming'?'Chưa đến giờ thực hiện Checklist. Không thể lưu kết quả trước giờ đến hạn.':'Đã quá thời gian cho phép. Lượt này được ghi nhận là Không Checklist, không thể lưu kết quả kiểm tra muộn.');await refresh();return}
     if(runningTaskId&&(!taskSnapshot||taskSnapshot.organizationId!==organizationId||taskSnapshot.status!=='Đang thực hiện'||taskSnapshot.claimedByUserId!==userId)){setError('Bạn không còn là người nhận công việc này. Hãy tải lại danh sách trước khi lưu.');return}
     const record:ChecklistRun={
       id:uid(),organizationId,checklistId:running.id,checklistTitle:running.title,categoryLabel:running.categoryKey in CATEGORY_LABEL?CATEGORY_LABEL[running.categoryKey as ChecklistCategoryKey]:running.categoryKey==='equipment'?'Thiết bị':'Tùy chỉnh',
