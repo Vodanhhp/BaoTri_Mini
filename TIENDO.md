@@ -2536,3 +2536,14 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Nơi lưu trữ đang được cân nhắc: host riêng, Supabase Storage hoặc GitHub. Định hướng tư vấn ban đầu: GitHub chỉ nên lưu mã nguồn/tài liệu, không dùng làm kho backup dữ liệu khách hàng; Supabase Storage private hoặc object storage/host riêng có kiểm soát truy cập là các lựa chọn cần đánh giá. Nên có ít nhất một bản sao độc lập với Supabase Production để giảm rủi ro mất cả dữ liệu lẫn backup khi sự cố cấp project/provider.
 - Yêu cầu an toàn: backup mã hóa khi lưu/truyền, quyền truy cập tối thiểu (backend/service role, không public), checksum/manifest, retention policy, audit log, chống tạo/xóa nhầm và kiểm thử restore định kỳ trên môi trường cách ly.
 - Đây hiện là yêu cầu/định hướng thiết kế, **chưa triển khai code, chưa tạo bucket, chưa cấu hình host/storage, chưa xuất hoặc di chuyển dữ liệu Production**. Cần thiết kế chi tiết và phê duyệt riêng trước khi thực hiện.
+
+
+## Chốt phạm vi giai đoạn đầu Backup/Restore — 29/11/2026
+
+- Người dùng xác nhận giai đoạn hiện tại **chỉ xây dựng và chỉnh sửa trong trang Quản trị nền tảng (Super Admin)**.
+- Không thay đổi các giao diện/trang dành cho doanh nghiệp, Admin, KTV hoặc Viewer trong giai đoạn này.
+- Giai đoạn 1 tập trung thiết kế và triển khai backup riêng từng doanh nghiệp trên Supabase Storage private; định dạng backup cần độc lập với nơi lưu trữ để sau này có thể tải về hoặc chuyển sang kho khác.
+- Chưa triển khai đồng bộ tự động với máy tính cá nhân. Trước mắt có thể cho Super Admin tải file backup thủ công về máy nếu cần; cơ chế đồng bộ vào thư mục riêng trên máy tính sẽ là giai đoạn sau.
+- Restore được định hướng là **khôi phục chọn lọc theo nhóm dữ liệu**, có kiểm tra quan hệ/phụ thuộc, xem trước tác động, backup trạng thái hiện tại trước khi khôi phục và audit log. Chi tiết cách xử lý bản ghi xung đột (bổ sung bản ghi thiếu hay thay thế dữ liệu hiện tại) vẫn cần thiết kế và xác nhận riêng.
+- Trong tương lai, sẽ có một đợt riêng để rà soát và chỉnh sửa mục Backup/Restore ở trang doanh nghiệp. Khi đó cần tái sử dụng cơ chế backup/restore dùng chung, nhưng không tự ý mở rộng phạm vi giao diện hiện tại.
+- Các quyết định trên chỉ ghi nhận phạm vi và lộ trình; **chưa tạo bucket, chưa cấu hình Storage, chưa sửa schema/migration/Edge Function, chưa triển khai code và chưa thao tác dữ liệu Supabase Production**. Mọi thay đổi hạ tầng/dữ liệu cần thiết kế và phê duyệt riêng.
