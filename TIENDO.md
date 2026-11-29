@@ -2547,3 +2547,34 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Restore được định hướng là **khôi phục chọn lọc theo nhóm dữ liệu**, có kiểm tra quan hệ/phụ thuộc, xem trước tác động, backup trạng thái hiện tại trước khi khôi phục và audit log. Chi tiết cách xử lý bản ghi xung đột (bổ sung bản ghi thiếu hay thay thế dữ liệu hiện tại) vẫn cần thiết kế và xác nhận riêng.
 - Trong tương lai, sẽ có một đợt riêng để rà soát và chỉnh sửa mục Backup/Restore ở trang doanh nghiệp. Khi đó cần tái sử dụng cơ chế backup/restore dùng chung, nhưng không tự ý mở rộng phạm vi giao diện hiện tại.
 - Các quyết định trên chỉ ghi nhận phạm vi và lộ trình; **chưa tạo bucket, chưa cấu hình Storage, chưa sửa schema/migration/Edge Function, chưa triển khai code và chưa thao tác dữ liệu Supabase Production**. Mọi thay đổi hạ tầng/dữ liệu cần thiết kế và phê duyệt riêng.
+
+
+## Tiến độ triển khai Backup doanh nghiệp trên Super Admin — 29/11/2026
+
+- Người dùng yêu cầu bắt đầu thiết kế và triển khai ngay; phạm vi chỉ trang Super Admin. Không sửa giao diện doanh nghiệp/Admin/KTV/Viewer. Chưa làm Restore, backup tự động hoặc đồng bộ máy tính.
+- Tạo nhánh feature/superadmin-tenant-backup từ main tại commit f7e02147e140389ac4f0ff797c0a871a70c77eda.
+- PR nháp #97: https://github.com/Vodanhhp/BaoTri_Mini/pull/97 — chưa merge, chưa được đưa lên Production.
+- Đã thêm mục điều hướng Sao lưu dữ liệu riêng trong src/PlatformAdminPanel.tsx và component src/PlatformBackupPanel.tsx. UI hiện có: chọn doanh nghiệp, tạo backup, xem danh sách file, tải file bằng signed URL có thời hạn 60 giây. Không có action Restore.
+- Đã thêm Edge Function platform-organization-backup:
+  - Xác thực JWT, email đã xác nhận và đối chiếu PLATFORM_OWNER_EMAIL phía server.
+  - Các action hiện có: list, create, download.
+  - Bucket baotri-organization-backups được tạo/kiểm tra ở chế độ private khi Edge Function được gọi; giới hạn file 50 MiB.
+  - File theo đường dẫn <organization_id>/<timestamp>_<backup_id>.json.gz; chỉ cho phép tải file nằm trong prefix của doanh nghiệp đang chọn.
+  - Nén gzip; SHA-256 tính trên JSON chưa nén; lưu audit event và số bản ghi/bảng/dung lượng.
+  - Không ghi service-role key ra frontend/log.
+- Đã thêm migration 20261129164000_platform_organization_backup_export.sql:
+  - Tạo bảng public.platform_organization_backup_events, bật RLS và chỉ cấp quyền cho service_role; không đặt FK tới organization để tránh ảnh hưởng luồng xóa doanh nghiệp hiện có và giữ audit.
+  - RPC public.platform_export_organization_backup(uuid,uuid) dùng danh sách allowlist cố định 38 bảng có organization_id trên Production, cộng bản ghi organizations của đúng tenant.
+  - RPC bị revoke khỏi PUBLIC, anon, authenticated, chỉ grant service_role.
+  - Định dạng baotri-organization-backup v1, có manifest và row count; thiết kế để có thể dùng lại cho restore chọn lọc về sau.
+  - Backup không chứa credentials Supabase Auth và không chứa object ảnh/tệp; phần ảnh/tệp cần kế hoạch backup riêng.
+- Kiểm tra schema Production chỉ đọc: cả 38 bảng trong allowlist đều tồn tại và có cột organization_id; không có bảng nào bị thiếu.
+- Supabase Test oyzhxgzltpdebpymuicb: đã apply riêng migration version 20261129164000; kiểm tra RLS bật, service_role có EXECUTE, authenticated không có EXECUTE. Gọi thử RPC export trên tổ chức Test thành công: manifest 39 mục, 33 bảng có trong schema Test, 6 bảng được đánh dấu not_available_in_schema do Test đang lệch schema với Production, tổng 74 bản ghi. Không ghi/xóa dữ liệu nghiệp vụ.
+- Edge Function platform-organization-backup đã deploy lên Supabase Test, trạng thái ACTIVE, version 1, JWT verification bật. Chưa deploy Production.
+- CI tại commit bb90d0dfdff4730de1b25545b70305f072a599c3:
+  - Validate BAOTRI Mini run 46285628934: SUCCESS.
+  - Build and test run 46285628922: SUCCESS; Unit Tests và Build đều SUCCESS.
+- Chưa thực hiện end-to-end qua trình duyệt: chưa gọi Edge Function qua phiên đăng nhập Super Admin để tạo file thực tế, kiểm tra bucket, list, signed download và mở/giải nén file. Vì vậy chưa được kết luận chức năng backup đã nghiệm thu hoàn toàn.
+- Chưa tạo bucket trên Test (bucket chỉ được Edge Function ensure khi action list/create/download chạy). Chưa có dữ liệu backup thật.
+- Không thay đổi Supabase Production: chưa apply migration, chưa deploy Edge Function, chưa tạo bucket, chưa xuất dữ liệu khách hàng. Không merge PR #97.
+- Việc tiếp theo: review code/PR #97, kiểm thử Edge Function end-to-end trên Test bằng tài khoản Super Admin; sửa lỗi nếu có; sau khi người dùng duyệt mới quyết định merge và triển khai Production. Không tự động merge hoặc triển khai Production.
