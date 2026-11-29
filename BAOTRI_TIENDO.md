@@ -1263,3 +1263,15 @@ Project `oyzhxgzltpdebpymuicb` có tổng cộng 20 migration Checklist (11 migr
 - Mục **Giới thiệu / Liên hệ** đã được triển khai trực tiếp trên `main` tại commit `c0bcb20f539067006a87b67d15bc479d987dc7f8`, dùng component `src/AboutContactPanel.tsx` và menu **Cài đặt → Giới thiệu / Liên hệ**. Thông tin hiển thị: `0912 500 396`, `tuanluongpham@gmail.com`.
 - Các sửa lỗi Reset generation và bảo toàn lịch sử bảo dưỡng đang được chuyển tiếp từ PR #88 sang nhánh release dựa trên HEAD `main` mới nhất; cần CI và review trước khi merge.
 - Production Supabase chưa được cập nhật. Không đưa frontend gọi RPC mới lên production trước khi các migration phụ thuộc được áp dụng đúng thứ tự và Edge Function được triển khai sau phê duyệt riêng.
+
+
+## Checkpoint tổng thể 29/11/2026 — trạng thái thực tế sau rà soát
+
+- Main đã có các hạng mục: Smart Equipment ID, quản lý tài khoản, Giới thiệu/Liên hệ, Checklist Cloud/QR, Dashboard, Reset theo phạm vi và sửa generation Reset Phiếu yêu cầu. PR #90 đã merge; PR #88 là nhánh cũ, không cần merge lại.
+- Production `dskeaiyvldiwlsfqkboq` ACTIVE_HEALTHY, có 92 migration đã áp dụng. Đã đối chiếu source SQL và version Production; 39 tên file migration được căn chỉnh theo version đã ghi nhận, không sửa nội dung SQL và không thực thi migration.
+- Bảy migration chỉ có trên Test, chưa áp dụng Production, tiếp tục để pending; trong đó lịch Cloud và quyền ghi bảng đã được thay thế bởi migration Production khác. Không tự ý áp dụng lên Production.
+- Edge Functions quản lý tài khoản và Reset đang ACTIVE trên Production. Không chạy Reset, không xóa dữ liệu, không thay đổi Supabase Test/Production trong đợt rà soát này.
+- Các PR cũ đang mở cần phân loại, không merge hàng loạt: #88/#14/#13/#29/#28/#27/#19 phần lớn đã được thay thế hoặc nội dung đã có trên main; #15 Draft và #49 tài liệu không được merge từ nhánh cũ phân kỳ.
+- CI Build and test và GitHub Pages Deploy trên HEAD trước đợt đồng bộ đều SUCCESS; cần kiểm tra lại workflow sau commit đồng bộ source.
+- Các việc chưa nghiệm thu bằng E2E: PC/mobile, camera QR trên điện thoại thật, xung đột/offline nhiều thiết bị và Reset đa thiết bị. Không tạo dữ liệu giả hoặc chạy Reset Production để thử.
+- Phần ảnh (ảnh thiết bị Local, chuyển ảnh lên Cloud, ảnh bằng chứng Checklist/Phiếu yêu cầu) để buổi tiếp theo; chưa triển khai trong checkpoint này.

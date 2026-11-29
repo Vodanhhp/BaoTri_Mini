@@ -258,7 +258,7 @@ test('selective reset migration keeps equipment, inventory and Checklist generat
 })
 
 test('Cloud Checklist reset removes dependency rows in FK-safe order and preserves maintenance requests',async()=>{
- const sql=await read('../supabase/migrations/20261127140000_fix_reset_checklist_cloud_dependencies.sql')
+ const sql=await read('../supabase/migrations/20261127104407_fix_reset_checklist_cloud_dependencies.sql')
  assert.match(sql,/checklist_definitions_deleted/)
  assert.match(sql,/checklist_definition_versions_deleted/)
  assert.match(sql,/checklist_runs_deleted/)
@@ -277,7 +277,7 @@ test('Cloud Checklist reset removes dependency rows in FK-safe order and preserv
 })
 
 test('asset reset preflights linked Checklist definitions and scheduled maintenance tasks',async()=>{
- const sql=await read('../supabase/migrations/20261127140000_fix_reset_checklist_cloud_dependencies.sql')
+ const sql=await read('../supabase/migrations/20261127104407_fix_reset_checklist_cloud_dependencies.sql')
  assert.match(sql,/if v_req\.reset_assets and not v_req\.reset_checklist then/)
  assert.match(sql,/v_linked_definitions>0/)
  assert.match(sql,/Hãy chọn thêm Reset Checklist/)
@@ -286,7 +286,7 @@ test('asset reset preflights linked Checklist definitions and scheduled maintena
 })
 
 test('Reset request and result counters use current Cloud Checklist tables, not legacy template/result tables',async()=>{
- const sql=await read('../supabase/migrations/20261127140000_fix_reset_checklist_cloud_dependencies.sql')
+ const sql=await read('../supabase/migrations/20261127104407_fix_reset_checklist_cloud_dependencies.sql')
  for(const table of ['checklist_definitions','checklist_definition_versions','checklist_runs','checklist_tasks','checklist_task_events']){
   assert.match(sql,new RegExp('from public\\.'+table))
  }
@@ -300,7 +300,7 @@ test('Reset request and result counters use current Cloud Checklist tables, not 
 
 
 test('maintenance request Reset has its own generation, purges only request records locally, and preserves scheduled tasks', async () => {
- const sql=await read('../supabase/migrations/20261128163856_maintenance_request_reset_generation.sql')
+ const sql=await read('../supabase/migrations/20261128170718_maintenance_request_reset_generation.sql')
  const local=await read('../src/lib/assetReset.ts')
  const cloud=await read('../src/lib/maintenanceCloud.ts')
  assert.match(sql,/maintenance_generation bigint not null default 0/)
@@ -328,7 +328,7 @@ test('maintenance request Reset has its own generation, purges only request reco
 test('maintenance request Reset preserves local scheduled-maintenance task history', async () => {
  const local=await read('../src/lib/assetReset.ts')
  const cloud=await read('../src/lib/maintenanceCloud.ts')
- const sql=await read('../supabase/migrations/20261128164529_maintenance_history_reset_generation.sql')
+ const sql=await read('../supabase/migrations/20261128170720_maintenance_history_reset_generation.sql')
  assert.match(local,/maintenanceHistory\.where\('organizationId'\)\.equals\(organizationId\)\.filter\(event=>event\.recordType==='request'\)\.delete\(\)/)
  assert.match(sql,/maintenance_import_legacy_history_v2/)
  assert.match(sql,/p_reset_generation bigint/)

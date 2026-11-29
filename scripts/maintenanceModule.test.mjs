@@ -94,7 +94,7 @@ test('a request cannot be completed without post-work readings and equipment con
 test('maintenance requests and recurring tasks use tenant-scoped Cloud RPCs with server audit history', async () => {
   const cloud = await read('../src/lib/maintenanceCloud.ts')
   const panel = await read('../src/MaintenancePanel.tsx')
-  const migration = await read('../supabase/migrations/20261126163024_maintenance_request_cloud_rpcs.sql')
+  const migration = await read('../supabase/migrations/20261127040602_maintenance_request_cloud_rpcs.sql')
   const schedule = await read('../supabase/migrations/20261126163513_maintenance_schedule_cloud_rpcs.sql')
   assert.match(cloud,/fetchAllMaintenanceRows\(client,'maintenance_requests'/)
   assert.match(cloud,/fetchAllMaintenanceRows\(client,'maintenance_request_events'/)
@@ -161,7 +161,7 @@ test('maintenance task writes cannot bypass RPC audit history through direct tab
 
 
 test('Checklist failures for system targets can create maintenance requests without an asset while preserving tenant scope and audit history', async()=>{
-  const migration=await read('../supabase/migrations/20261127070000_checklist_non_equipment_maintenance_requests.sql')
+  const migration=await read('../supabase/migrations/20261127104402_checklist_non_equipment_maintenance_requests.sql')
   const cloud=await read('../src/lib/maintenanceCloud.ts')
   const panel=await read('../src/MaintenancePanel.tsx')
   const db=await read('../src/db.ts')
