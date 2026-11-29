@@ -2,12 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [app, panel, db, css, schedule] = await Promise.all([
+const [app, panel, db, css, schedule, scanner] = await Promise.all([
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/ChecklistPanel.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/db.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/style.css', import.meta.url), 'utf8'),
-  readFile(new URL('../src/lib/checklistSchedule.ts', import.meta.url), 'utf8')
+  readFile(new URL('../src/lib/checklistSchedule.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/ChecklistQrScanner.tsx', import.meta.url), 'utf8')
 ])
 
 test('Checklist is a first-class module reachable from navigation and overview', () => {
@@ -84,7 +85,7 @@ test('Dashboard shows period-based Checklist counts and does not treat flexible 
   assert.match(app, /<ChecklistDashboardSummary/)
   assert.match(panel, /Đến hạn cần làm/)
   assert.match(panel, /Không Checklist/)
-  assert.match(panel, /Công việc \{selectedFrequency\.toLocaleLowerCase\('vi'\)\} trong kỳ/)
+  assert.match(panel, /Công việc \{selectedFrequency\.toLocaleLowerCase\('vi'\)\} đang hiển thị/)
   assert.match(panel, /setWorkPeriod\('day'\)/)
   assert.match(panel, /setWorkPeriod\('week'\)/)
   assert.match(panel, /setWorkPeriod\('month'\)/)
@@ -176,7 +177,7 @@ test('Checklist A4 print renders one selected result with answers and follow-up 
 })
 
 test('missed Checklist occurrences are red history records, not failed inspection results',()=>{assert.match(db,/'Không Checklist'/);assert.match(panel,/checklist-missed-history/);assert.match(panel,/Kết quả đã kiểm tra/);assert.match(panel,/Không thực hiện trong thời gian cho phép/);assert.match(panel,/reportMissedTasks/);assert.match(panel,/'Kết quả':'Không Checklist'/);assert.match(css,/checklist-missed-row/);assert.match(panel,/CHECKLIST_GRACE_PERIOD_MS/)})
-test('scheduled Checklist tasks are grouped into current day, week, month, quarter, and year tabs from the start of each period',()=>{assert.match(panel,/checklistPeriodRange/);assert.match(panel,/const periodTasks=tasks\.filter/);assert.match(panel,/item\.dueDate>=periodRange\.start&&item\.dueDate<periodRange\.end/);assert.match(panel,/currentMs-new Date\(item\.dueAt\)\.getTime\(\)<CHECKLIST_GRACE_PERIOD_MS/);assert.match(panel,/workPeriod==='day'/);assert.match(panel,/workPeriod==='week'/);assert.match(panel,/workPeriod==='month'/);assert.match(panel,/workPeriod==='quarter'/);assert.match(panel,/workPeriod==='year'/);assert.doesNotMatch(panel,/Lịch sắp tới/);assert.doesNotMatch(panel,/upcomingTasks/)})
+test('scheduled Checklist tasks are grouped into current day, week, month, quarter, and year tabs from the start of each period',()=>{assert.match(panel,/checklistPeriodRange/);assert.match(panel,/const allPeriodTasks=tasks\.filter/);assert.match(panel,/item\.dueDate>=periodRange\.start&&item\.dueDate<periodRange\.end/);assert.match(panel,/currentMs-new Date\(item\.dueAt\)\.getTime\(\)<CHECKLIST_GRACE_PERIOD_MS/);assert.match(panel,/workPeriod==='day'/);assert.match(panel,/workPeriod==='week'/);assert.match(panel,/workPeriod==='month'/);assert.match(panel,/workPeriod==='quarter'/);assert.match(panel,/workPeriod==='year'/);assert.doesNotMatch(panel,/Lịch sắp tới/);assert.doesNotMatch(panel,/upcomingTasks/)})
 
 test('period tabs only show tasks and missed counts for the matching Checklist cycle',()=>{
   assert.match(panel,/periodFrequency:Record<typeof workPeriod,ChecklistFrequency>=\{day:'Hàng ngày',week:'Hàng tuần',month:'Hàng tháng',quarter:'Hàng quý',year:'Hàng năm'\}/)
@@ -186,7 +187,7 @@ test('period tabs only show tasks and missed counts for the matching Checklist c
 })
 
 
-test('Checklist suggestions and starter groups are collapsed behind explicit buttons',()=>{assert.match(panel,/Xem gợi ý thiết bị/);assert.match(panel,/Cấu hình nhóm mẫu/);assert.match(panel,/showSuggestions&&suggestions\.filter[\s\S]*?\.map/);assert.match(panel,/showStarterGroups&&<div className="checklist-category-grid"/)});
+test('Checklist suggestions and starter groups are collapsed behind explicit buttons',()=>{assert.match(panel,/Xem gợi ý thiết bị/);assert.match(panel,/Cấu hình nhóm mẫu/);assert.match(panel,/showSuggestions&&scannedSuggestions\.filter[\s\S]*?\.map/);assert.match(panel,/showStarterGroups&&<div className="checklist-category-grid"/)});
 test('Disabling a Checklist removes all uncompleted tasks even when their due time has passed',()=>{assert.match(schedule,/!activeIds\.has\(task\.checklistId\)/);assert.match(schedule,/task\.status!=='Hoàn thành'&&task\.status!=='Không Checklist'/);assert.doesNotMatch(panel,/openEdit\(definition\)/)});
 
 
@@ -344,7 +345,7 @@ test('Checklist manual execution is available on PC when authorized and online, 
   assert.doesNotMatch(panel,/const canExecuteHere=[^\\n]*isPcPlatform/)
   assert.match(panel,/window\.addEventListener\('offline',updateOnline\)/)
   assert.match(panel,/disabled=\{!canExecuteHere\}/)
-  assert.match(panel,/Checklist có thể thực hiện thủ công trên PC và điện thoại/)
+  assert.match(panel,/Danh sách công việc luôn hiển thị trước\\. Chọn công việc rồi nhấn Thực hiện/)
   assert.match(panel,/Mất kết nối Internet\. Các thao tác thực hiện Checklist đã bị khóa/)
   assert.match(panel,/const runManagementAction=async/)
   assert.match(panel,/setError\(cause instanceof Error\?cause\.message:String\(cause\)\);setSavingRun\(false\);await refresh\(\);return/)
@@ -464,24 +465,26 @@ test('Equipment Checklist manual RPC is enabled while completed task history use
 
 test('Equipment Checklist supports QR and exact manual equipment lookup on PC and mobile',async()=>{
   assert.match(panel,/import ChecklistQrScanner from '\.\/ChecklistQrScanner'/)
-  assert.match(panel,/Quét mã thiết bị/)
+  assert.match(scanner,/Quét mã thiết bị/)
   assert.match(panel,/const handleQrDetected=/)
   assert.match(panel,/asset\.code\|\|''\)\.trim\(\)\.toLocaleLowerCase\('vi'\)/)
   assert.match(panel,/asset\.id\.trim\(\)\.toLocaleLowerCase\('vi'\)/)
   assert.match(panel,/matches\.length!==1/)
   assert.match(panel,/không mở nhầm thiết bị/)
-  assert.match(panel,/Checklist có thể thực hiện thủ công trên PC và điện thoại/)
+  assert.match(panel,/Danh sách công việc luôn hiển thị trước\\. Chọn công việc rồi nhấn Thực hiện/)
   assert.match(panel,/!groupTask&&directAllowed/)
-  assert.match(panel,/Thực hiện thủ công/ )
+  assert.match(scanner,/HOẶC NHẬP MÃ THỦ CÔNG/)
   assert.match(panel,/const canExecuteHere=canExecute&&canManage&&isOnline/)
 })
 
 test('QR equipment lookup stays separate from the shared manual task execution flow',async()=>{
   assert.match(panel,/handleQrDetected/)
+  assert.match(panel,/const requestTaskExecution=/)
+  assert.match(panel,/setPendingQrTask\\(\\{task,item\\}\\)/)
   assert.match(panel,/ChecklistQrScanner/)
   assert.match(panel,/!groupTask&&directAllowed/)
-  assert.match(panel,/Thực hiện thủ công/ )
-  assert.match(panel,/const beginTask=async\(task:ChecklistTask,item:ChecklistDefinition\)/)
+  assert.match(scanner,/HOẶC NHẬP MÃ THỦ CÔNG/)
+  assert.match(panel,/const beginTask=async\\(task:ChecklistTask,item:ChecklistDefinition,verifiedAssetId:string\\|null=null\\)/)
 })
 
 test('phase-one Checklist assignment remains Admin-only in UI and server RPC',async()=>{
