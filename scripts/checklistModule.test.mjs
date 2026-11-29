@@ -256,7 +256,7 @@ test('Checklist template editor opens in a separate accessible modal and explain
 
 
 test('Checklist Excel export uses the shared BAOTRI report workbook format',()=>{
-  assert.match(panel,/import \{ downloadExcelReport \} from '\.\/lib\/excelExport'/)
+  assert.match(panel,/const \{downloadExcelReport\}=await import\('\.\/lib\/excelExport'\)/)
   assert.match(panel,/await downloadExcelReport\(rows,'bao-cao-checklist\.xlsx'/)
   assert.match(panel,/BÁO CÁO CHECKLIST/)
   assert.match(panel,/organizationName\)/)
