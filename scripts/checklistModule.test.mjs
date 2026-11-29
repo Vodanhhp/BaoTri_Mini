@@ -471,7 +471,7 @@ test('Equipment Checklist supports QR and exact manual equipment lookup on PC an
   assert.match(panel,/asset\.id\.trim\(\)\.toLocaleLowerCase\('vi'\)/)
   assert.match(panel,/matches\.length!==1/)
   assert.match(panel,/không mở nhầm thiết bị/)
-  assert.match(panel,/Danh sách công việc luôn hiển thị trước\\. Chọn công việc rồi nhấn Thực hiện/)
+  assert.ok(panel.includes('Danh sách công việc luôn hiển thị trước. Chọn công việc rồi nhấn Thực hiện'))
   assert.match(panel,/!groupTask&&directAllowed/)
   assert.match(scanner,/HOẶC NHẬP MÃ THỦ CÔNG/)
   assert.match(panel,/const canExecuteHere=canExecute&&canManage&&isOnline/)
