@@ -25,6 +25,9 @@ test('backup endpoint validates platform owner and constrains all paths to selec
   assert.match(edge, /path\.startsWith\(organizationId\+'/)
   assert.match(edge, /createSignedUrl\(path,60\)/)
   assert.match(edge, /platform_export_organization_backup/)
+  assert.match(edge, /platform_record_organization_backup_event/)
+  assert.match(edge, /platform_update_organization_backup_event/)
+  assert.doesNotMatch(edge, /from\('platform_organization_backup_events'\)/)
   assert.doesNotMatch(edge, /service_role.*console\.log/i)
 })
 
