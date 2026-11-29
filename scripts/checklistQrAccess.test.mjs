@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 
 const access = await readFile(new URL('../src/lib/checklistQrAccess.ts', import.meta.url), 'utf8')
 const panel = await readFile(new URL('../src/ChecklistPanel.tsx', import.meta.url), 'utf8')
+const scanner = await readFile(new URL('../src/ChecklistQrScanner.tsx', import.meta.url), 'utf8')
 
 test('equipment Checklist requires the exact scanned or manually entered asset', () => {
   assert.match(access, /targetKind === 'equipment' \|\| Boolean\(task\.definitionSnapshot\.targetAssetId\)/)
@@ -17,8 +18,17 @@ test('QR recognition unlocks the asset task list instead of opening the template
   assert.doesNotMatch(panel, /openNew\(asset\)[\s\S]{0,120}Đã nhận diện đúng thiết bị/)
 })
 
-test('equipment tasks remain hidden until their exact asset is recognized', () => {
+test('equipment tasks are hidden from overview and dashboard until their exact asset is recognized', () => {
   assert.match(panel, /allPeriodTasks\.filter\(task=>canShowChecklistTaskForAsset\(task,scannedAssetId\)\)/)
   assert.match(panel, /canShowChecklistTaskForAsset\(task,scannedAssetId\)/)
   assert.match(panel, /canShowChecklistTaskForAsset\(taskSnapshot,scannedAssetId\)/)
+  assert.match(panel, /const actionable=tasks\.filter\(item=>canShowChecklistTaskForAsset\(item,null\)/)
+  assert.match(panel, /const missed=tasks\.filter\(item=>canShowChecklistTaskForAsset\(item,null\)/)
+  assert.match(panel, /const missedTasks=tasks\.filter\(item=>canShowChecklistTaskForAsset\(item,scannedAssetId\)/)
+})
+
+test('PC and mobile scanner retains camera scanning and manual code entry', () => {
+  assert.match(scanner, /navigator\.mediaDevices\.getUserMedia/)
+  assert.match(scanner, /HOẶC NHẬP MÃ THỦ CÔNG/)
+  assert.match(scanner, /onDetected\(manualCode\.trim\(\)\)/)
 })
