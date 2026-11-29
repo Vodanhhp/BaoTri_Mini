@@ -2,7 +2,7 @@ name: Build and test
 
 on:
   push:
-    branches: [main, feature/superadmin-org-asset-reset]
+    branches: [main, feature/superadmin-org-asset-reset, feature/superadmin-new-project]
   pull_request:
     branches: [main]
 
