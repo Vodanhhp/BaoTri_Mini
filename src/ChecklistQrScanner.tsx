@@ -72,7 +72,7 @@ export default function ChecklistQrScanner({onDetected,onClose,errorMessage=''}:
   }
   return <div className="checklist-modal-backdrop checklist-qr-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose()}}>
     <section className="checklist-editor-modal checklist-qr-modal" role="dialog" aria-modal="true" aria-labelledby="checklist-qr-title">
-      <div className="panel-head checklist-qr-head"><div><div className="eyebrow">BAOTRI MINI · CHECKLIST</div><h2 id="checklist-qr-title">Quét mã thiết bị</h2><p>Đưa mã QR trên tem thiết bị vào giữa khung hình để mở đúng Checklist.</p></div><button type="button" className="soft-btn" onClick={onClose}><X size={16}/> Đóng</button></div>
+      <div className="checklist-qr-titlebar"><h2 id="checklist-qr-title">Quét mã thiết bị</h2><button type="button" className="soft-btn" onClick={onClose}><X size={16}/> Đóng</button></div>
       <div className="checklist-qr-camera">
         <video ref={videoRef} playsInline muted aria-label="Camera quét mã QR"/>
         {!cameraReady&&<div className="checklist-qr-camera-placeholder"><div className="checklist-qr-frame"><span/><span/><span/><span/></div><Camera size={30}/><b>Sẵn sàng quét mã QR</b><small>Camera chỉ bật khi bạn chọn nút bên dưới</small></div>}
