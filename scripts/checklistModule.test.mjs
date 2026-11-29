@@ -507,7 +507,7 @@ test('Admin and KTV can manage and execute Checklist while Viewer remains read-o
   assert.ok(app.includes("const canExecuteChecklist=Boolean(currentOrganization?.permissions.includes('checklist.result.create'))"))
   assert.match(migration,/r.code='technician' and r.is_system=true/)
   assert.match(migration,/'checklist.view','checklist.result.create','checklist.template.manage'/)
-  assert.match(migration,/private\\.has_org_role\\(p_organization_id,'technician'\\)/)
+  assert.ok(migration.includes("private.has_org_role(p_organization_id,'technician')"))
   assert.match(migration,/Chỉ Admin hoặc KTV được thực hiện Checklist/)
   assert.match(migration,/checklist.template.manage/)
   assert.match(cloud,/checklist_save_definition/)
