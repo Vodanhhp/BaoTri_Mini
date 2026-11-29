@@ -2503,3 +2503,21 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Không chuyển hosting sang Cloudflare Pages; giữ nguyên hosting/domain/DNS hiện tại.
 - Không tự ý thay đổi Supabase Production ngoài các thao tác đã được người dùng phê duyệt rõ ràng.
 - Không merge PR, chạy Reset hoặc xóa dữ liệu nếu chưa có phê duyệt riêng.
+
+## Quyết định quy trình phát triển sau khi có khách hàng — 29/11/2026
+
+- Người dùng thống nhất định hướng: khi BAOTRI Mini có khách hàng thật, mọi thay đổi code/tính năng/sửa lỗi cần đi qua nhánh kiểm thử trước; chỉ sau khi kiểm thử và được chấp nhận mới tích hợp vào `main` và triển khai Production.
+- Quy trình mục tiêu:
+  1. Tạo nhánh công việc từ `main` cho từng tính năng hoặc nhóm sửa lỗi.
+  2. Phát triển và chạy unit tests, type-check/build, kiểm tra migration inventory và các kiểm tra bảo mật liên quan.
+  3. Đưa lên môi trường Test/Preview riêng, kết nối **Supabase Test**; không dùng dữ liệu khách hàng Production.
+  4. Kiểm thử nghiệp vụ thực tế trên Test (PC/mobile, phân quyền Admin/KTV/Viewer, đồng bộ, dữ liệu và các tình huống lỗi phù hợp).
+  5. Chỉ khi đạt yêu cầu và có phê duyệt mới merge Pull Request vào `main`.
+  6. Triển khai Production theo release có kiểm soát; migration và Edge Function phải đúng thứ tự, có backup/rollback plan phù hợp. Xác minh deployment và smoke test sau phát hành.
+- Phân tách môi trường mục tiêu:
+  - Development: nhánh làm việc, dữ liệu/môi trường phát triển riêng khi cần.
+  - Test/Staging: bản Preview để nghiệm thu, kết nối Supabase Test `oyzhxgzltpdebpymuicb`.
+  - Production: `main` và Supabase Production `dskeaiyvldiwlsfqkboq`; chỉ nhận thay đổi đã được kiểm thử và phê duyệt.
+- Không được hiểu rằng merge `main` tự động đồng nghĩa với việc đã kiểm thử đủ; cần có điều kiện bảo vệ nhánh và quy trình release rõ ràng.
+- Trước khi có khách hàng, vẫn có thể tiếp tục sửa trực tiếp `main` theo cách hiện tại nếu phạm vi nhỏ và an toàn; nhưng cần kiểm tra CI và trạng thái triển khai. Khi bắt đầu onboarding khách hàng thật, phải chuyển quy trình trước khi đưa dữ liệu/vận hành thật vào Production.
+- Đây là quyết định định hướng quy trình; **chưa thay đổi branch protection, workflow, hosting, domain, Supabase project hoặc cấu hình triển khai**. Việc thiết lập pipeline Test/Production sẽ được lên kế hoạch riêng và chỉ thực hiện sau khi rà soát toàn bộ cấu hình hiện tại, không tự ý chuyển hosting.
