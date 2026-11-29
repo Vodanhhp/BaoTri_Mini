@@ -2588,3 +2588,13 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Smoke test SQL trên Test xác nhận RPC ghi audit event và cập nhật trạng thái started → success, có byte_size, SHA-256 và details. Đây là test RPC, chưa phải test upload file Storage.
 - Workflow trên commit 5193e505868b6ef6a668a0c3a5a56308dfa5a010: Validate SUCCESS và Build/Test SUCCESS. Commit tiếp theo sửa regex của test audit privilege; cần chờ workflow mới nhất xác nhận lại.
 - Bucket private chưa được tạo vì Edge Function chưa được gọi qua phiên Super Admin. Chưa tạo file backup thật; cần E2E trên Test.
+
+
+### Xác minh bổ sung cuối phiên — 29/11/2026
+
+- UI danh sách file backup đã có cột trạng thái Hoàn tất (các file hiện diện trong Storage được xem là backup đã lưu thành công), thời điểm, tên file, dung lượng và nút tải về.
+- Trên Supabase Test, kiểm tra quyền xác nhận: authenticated không thể đọc bảng audit, không thể gọi RPC ghi/cập nhật audit; service_role có quyền gọi đúng các RPC.
+- Edge Function Test hiện ACTIVE version 2, JWT verification bật.
+- Commit code/test trước cập nhật tài liệu: 2decfe872816871ab6499ffde99508032271d5fe.
+- Validate BAOTRI Mini run 46285924709: SUCCESS. Build and test run 46285924506: Unit Tests PASS và Build PASS; đang hoàn tất cleanup của workflow tại thời điểm cập nhật.
+- E2E upload/list/signed-download vẫn chưa thực hiện vì chưa có thao tác đăng nhập Super Admin qua trình duyệt trong phiên này. Không được xem đây là nghiệm thu đầy đủ.
