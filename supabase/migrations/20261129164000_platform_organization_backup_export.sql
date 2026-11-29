@@ -17,7 +17,7 @@ alter table public.platform_organization_backup_events enable row level security
 revoke all on public.platform_organization_backup_events from public, anon, authenticated;
 grant select, insert, update on public.platform_organization_backup_events to service_role;
 
-create or replace function private.platform_export_organization_backup(
+create or replace function public.platform_export_organization_backup(
   p_organization_id uuid,
   p_actor_user_id uuid
 )
@@ -145,7 +145,7 @@ begin
 end;
 $function$;
 
-revoke all on function private.platform_export_organization_backup(uuid,uuid)
+revoke all on function public.platform_export_organization_backup(uuid,uuid)
   from public, anon, authenticated;
-grant execute on function private.platform_export_organization_backup(uuid,uuid)
+grant execute on function public.platform_export_organization_backup(uuid,uuid)
   to service_role;
