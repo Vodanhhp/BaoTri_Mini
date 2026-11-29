@@ -1269,8 +1269,9 @@ export default function App() {
   const canCreateMaintenance=Boolean(currentOrganization?.permissions.includes('maintenance.create'))
   const canUpdateMaintenance=Boolean(currentOrganization?.permissions.includes('maintenance.update'))
   const canViewChecklist=Boolean(currentOrganization?.permissions.includes('checklist.view'))
-  const canManageChecklist=Boolean(currentOrganization?.permissions.includes('checklist.template.manage'))
-  const canExecuteChecklist=Boolean(currentOrganization?.permissions.includes('checklist.result.create'))
+  // Checklist is editable and executable by Admin and KTV; Viewer remains read-only.
+  const canManageChecklist=Boolean(currentOrganization?.isAdmin||isKtv)
+  const canExecuteChecklist=Boolean(currentOrganization?.isAdmin||isKtv)
   const canCreate=Boolean(canMutate&&currentOrganization?.permissions.includes('assets.create'))
   const canDelete=Boolean(currentOrganization?.isAdmin)
   const canChangeStatus=Boolean(localPreview||(canMutate&&currentOrganization?.permissions.includes('assets.update')))
