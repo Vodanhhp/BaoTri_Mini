@@ -54,7 +54,8 @@ const appliedMigrationFiles = [
   "20261124153541_organization_name_change_requests.sql",
   "20261125115908_platform_superadmin_data_tools.sql",
   "20261126141059_selective_reset_scope_optional_checklist.sql",
-  "20261126160654_fix_platform_delete_catalog_history_dependencies.sql"
+  "20261126160654_fix_platform_delete_catalog_history_dependencies.sql",
+  "20261129151527_checklist_admin_technician_access.sql"
 ]
 
 const pendingMigrationFiles = [
@@ -103,8 +104,7 @@ const pendingMigrationFiles = [
   "20261127140000_fix_reset_checklist_cloud_dependencies.sql",
   "20261128120000_reset_maintenance_requests_scope.sql",
   "20261128163856_maintenance_request_reset_generation.sql",
-  "20261128164529_maintenance_history_reset_generation.sql",
-  "20261129165000_checklist_admin_technician_access.sql"
+  "20261128164529_maintenance_history_reset_generation.sql"
 ]
 
 test('source migration inventory includes Production-applied history plus explicitly pending PR migrations', async () => {
