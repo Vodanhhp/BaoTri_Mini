@@ -27,6 +27,9 @@ test('the Execute action opens the scanner for equipment and starts infrastructu
   assert.ok(panel.includes('void beginTask(task,item,null)'))
   assert.ok(panel.includes('checklistTaskMatchesAsset(pendingQrTask.task,asset)'))
   assert.ok(panel.includes('void beginTask(pending.task,pending.item,asset.id,asset.code)'))
+  assert.ok(panel.includes('const [scannedAssetCode,setScannedAssetCode]=useState<string|null>(null)'))
+  assert.ok(panel.includes('canShowChecklistTaskForAsset(taskSnapshot,scannedAssetId,scannedAssetCode)'))
+  assert.ok(panel.includes('normalizeAssetId(running.targetAssetCode)!==normalizeAssetId(scannedAssetCode)'))
 })
 
 test('the overview does not open the scanner globally before a task is selected', () => {
