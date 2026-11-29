@@ -19,6 +19,7 @@ test('tenant backup is exposed only in the Super Admin workspace', async () => {
 test('backup endpoint validates platform owner and constrains all paths to selected tenant', async () => {
   const edge = await read('../supabase/functions/platform-organization-backup/index.ts')
   assert.match(edge, /PLATFORM_OWNER_EMAIL/)
+  assert.match(edge, /PREVIEW_ORIGIN/)
   assert.match(edge, /auth\.getUser\(token\)/)
   assert.match(edge, /email_confirmed_at/)
   assert.match(edge, /createBucket\(BUCKET/)
