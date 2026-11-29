@@ -56,7 +56,7 @@ test('Checklist keeps a snapshot of the checked questions and exposes history an
   assert.match(panel, /Lịch sử Checklist/)
   assert.match(panel, /Báo cáo Checklist/)
   assert.match(panel, /exportExcel/)
-  assert.match(panel, /downloadExcelReport\\(rows,'bao-cao-checklist-'/)
+  assert.ok(panel.includes("downloadExcelReport(rows,'bao-cao-checklist-"))
 })
 
 test('Checklist has responsive PC/mobile styling and printable history', () => {
@@ -257,7 +257,7 @@ test('Checklist template editor opens in a separate accessible modal and explain
 
 test('Checklist Excel export uses the shared BAOTRI report workbook format',()=>{
   assert.match(panel,/const \{downloadExcelReport\}=await import\('\.\/lib\/excelExport'\)/)
-  assert.match(panel,/await downloadExcelReport\\(rows,'bao-cao-checklist-'/)
+  assert.ok(panel.includes("await downloadExcelReport(rows,'bao-cao-checklist-"))
   assert.match(panel,/BÁO CÁO CHECKLIST/)
   assert.match(panel,/organizationName\)/)
   assert.doesNotMatch(panel,/new ExcelJS\.Workbook/)
@@ -291,7 +291,8 @@ test('Checklist Builder offers extensive target-specific suggestions and custom 
 test('Checklist print action is available in both Reports and History',()=>{
   const history=panel.split("{tab==='history'&&")[1]?.split("{tab==='reports'&&")[0]||''
   const reports=panel.split("{tab==='reports'&&")[1]||''
-  assert.doesNotMatch(history,/In A4|In phiếu A4|setPrintingRun\(row\)/)
+  assert.match(history,/In phiếu A4/)
+  assert.match(history,/setPrintingRun\(row\)/)
   assert.match(reports,/Phiếu Checklist/)
   assert.match(reports,/onClick=\{\(\)=>setPrintingRun\(row\)\}>In phiếu A4/)
   assert.match(panel,/window\.requestAnimationFrame\(\(\)=>window\.print\(\)\)/)
