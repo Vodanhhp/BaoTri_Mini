@@ -637,6 +637,14 @@ test('equipment Checklist resolves the canonical Cloud asset UUID from the stabl
   assert.match(cloud,/\.eq\('code',definition\.targetAssetCode\)/)
   assert.match(cloud,/target_asset_id:cloudTargetAssetId/)
 })
+test('Checklist history provides an A4 print sheet for each saved run with date, time and inspector', () => {
+  assert.match(panel, /runs\.map\(row=>[\s\S]*?In phiếu A4[\s\S]*?setPrintingRun\(row\)/)
+  assert.match(panel, /\['Thời gian hoàn thành',formatReportDateTime\(printingRun\.completedAt\)\]/)
+  assert.match(panel, /\['Người kiểm tra',printingRun\.inspector\]/)
+  assert.match(panel, /checklist-print-sheet/)
+  assert.match(panel, /checklist-print-signature-grid/)
+})
+
 test('Checklist report exports through the shared Excel form and reports empty/success/failure states', () => {
   assert.match(panel, /const exportExcel=async\(\)=>\{/)
   assert.match(panel, /const \{downloadExcelReport\}=await import\('\.\/lib\/excelExport'\)/)
