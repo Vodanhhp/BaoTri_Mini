@@ -75,9 +75,9 @@ export default function PlatformBackupPanel({client,organizations}:Props){
    </div>
   </div>
   <div className="platform-org-table" style={{marginTop:16}}>
-   <table style={{minWidth:620}}><thead><tr><th>Thời điểm</th><th>Tên file</th><th>Dung lượng</th><th>Thao tác</th></tr></thead>
-    <tbody>{backups.map(item=><tr key={item.path}><td>{formatDate(item.createdAt)}</td><td><code>{item.name}</code></td><td>{formatBytes(item.size)}</td><td><button type="button" className="soft-btn" disabled={loading} onClick={()=>void download(item)}>Tải về</button></td></tr>)}
-     {!backups.length&&<tr><td colSpan={4}>{loading?'Đang tải…':'Chưa có bản backup nào được liệt kê. Bấm “Xem bản backup” để tải danh sách.'}</td></tr>}
+   <table style={{minWidth:620}}><thead><tr><th>Thời điểm</th><th>Tên file</th><th>Trạng thái</th><th>Dung lượng</th><th>Thao tác</th></tr></thead>
+    <tbody>{backups.map(item=><tr key={item.path}><td>{formatDate(item.createdAt)}</td><td><code>{item.name}</code></td><td><span className="status green">Hoàn tất</span></td><td>{formatBytes(item.size)}</td><td><button type="button" className="soft-btn" disabled={loading} onClick={()=>void download(item)}>Tải về</button></td></tr>)}
+     {!backups.length&&<tr><td colSpan={5}>{loading?'Đang tải…':'Chưa có bản backup nào được liệt kê. Bấm “Xem bản backup” để tải danh sách.'}</td></tr>}
     </tbody>
    </table>
   </div>
