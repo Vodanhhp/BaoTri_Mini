@@ -3479,5 +3479,3 @@ html[data-theme='dark'] #root .app-shell .checklist-open-scanner{background:var(
 #root .app-shell .dashboard-clickable:hover{border-color:var(--accent,#4b9b82);box-shadow:0 3px 14px rgba(30,90,70,.08)}
 #root .app-shell .dashboard-clickable:focus-visible{outline:2px solid var(--accent,#4b9b82);outline-offset:3px}
 
-#root .app-shell .overview-heading-with-icon{display:flex;align-items:center;gap:10px}
-#root .app-shell .overview-heading-with-icon .stat-icon{flex:0 0 36px;width:36px;height:36px;border-radius:10px}
