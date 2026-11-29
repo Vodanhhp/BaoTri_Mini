@@ -39,8 +39,11 @@ test('the overview does not open the scanner globally before a task is selected'
 
 test('web overview includes equipment Checklist tasks without requiring QR first', () => {
   const summary = panel.slice(panel.indexOf('export function ChecklistDashboardSummary'), panel.indexOf('export default function ChecklistPanel'))
-  assert.ok(summary.includes("const actionable=tasks.filter(item=>(item.status==='Chờ thực hiện'||item.status==='Đang thực hiện')"))
-  assert.ok(summary.includes("const missed=tasks.filter(item=>item.status==='Không Checklist')"))
+  assert.ok(summary.includes("const upcoming= openTasks.filter(item=>"))
+  assert.ok(summary.includes('Việc cần làm'))
+  assert.ok(summary.includes('Việc sắp đến hạn'))
+  assert.ok(summary.includes('checklist-dashboard-card'))
+  assert.ok(!summary.includes('checklist-definition-list'))
   assert.ok(summary.includes('Quét QR chỉ bắt buộc khi nhấn Thực hiện'))
   assert.ok(!summary.includes('canShowChecklistTaskForAsset'))
 })
