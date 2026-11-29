@@ -3533,3 +3533,9 @@ html[data-theme='dark'] #root .app-shell .checklist-open-scanner{background:var(
     justify-self:center;
   }
 }
+
+@media(max-width:680px){
+  #root .app-shell .checklist-section>.panel-head>.top-actions>button:only-child{
+    grid-column:1 / -1;
+  }
+}
