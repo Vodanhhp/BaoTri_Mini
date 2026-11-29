@@ -42,7 +42,7 @@ test('backup export RPC is service-role-only and has an explicit tenant table al
   assert.match(migration, /baotri-organization-backup/)
   const schemaMigration = await read('../supabase/migrations/20261129164847_platform_backup_schema_version.sql')
   assert.match(schemaMigration, /schemaVersion/)
-  assert.match(schemaMigration, /supabase_migrations\\.schema_migrations/)
+  assert.match(schemaMigration, /supabase_migrations\.schema_migrations/)
   assert.match(migration, /Object-storage files and images are not included/)
   const auditMigration = await read('../supabase/migrations/20261129164529_platform_backup_audit_rpcs.sql')
   assert.match(auditMigration, /platform_record_organization_backup_event/)
