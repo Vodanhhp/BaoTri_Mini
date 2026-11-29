@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.0'
 
 const OWNER=()=>Deno.env.get('PLATFORM_OWNER_EMAIL')?.trim().toLowerCase()??''
 const BUCKET='baotri-organization-backups'
-const MAX_BACKUP_BYTES=100*1024*1024
+const MAX_BACKUP_BYTES=50*1024*1024
 const ORIGIN='https://baotri.vieclamhp247.com'
 const cors=(origin:string|null)=>({'Access-Control-Allow-Origin':origin===ORIGIN||origin==='http://localhost:5173'||origin==='http://127.0.0.1:5173'?origin:ORIGIN,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'})
 const response=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:{...cors(origin),'Content-Type':'application/json'}})
@@ -102,12 +102,12 @@ Deno.serve(async(req)=>{
    if(!payload||payload.organizationId!==organizationId||payload.format!=='baotri-organization-backup')
     throw new Error('Dữ liệu xuất không đúng định dạng hoặc sai doanh nghiệp.')
    const raw=new TextEncoder().encode(JSON.stringify(payload))
-   if(raw.byteLength>MAX_BACKUP_BYTES)throw new Error('Dữ liệu chưa nén vượt giới hạn 100 MB. Cần thiết kế xuất theo từng phần trước khi lưu.')
+   if(raw.byteLength>MAX_BACKUP_BYTES)throw new Error('Dữ liệu chưa nén vượt giới hạn 50 MB. Cần thiết kế xuất theo từng phần trước khi lưu.')
    const hash=await crypto.subtle.digest('SHA-256',raw)
    const sha256=Array.from(new Uint8Array(hash)).map(value=>value.toString(16).padStart(2,'0')).join('')
    const compressedStream=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))
    const compressed=new Uint8Array(await new Response(compressedStream).arrayBuffer())
-   if(compressed.byteLength>MAX_BACKUP_BYTES)throw new Error('Bản backup vượt giới hạn 100 MB. Cần thiết kế xuất theo từng phần trước khi lưu.')
+   if(compressed.byteLength>MAX_BACKUP_BYTES)throw new Error('Bản backup vượt giới hạn 50 MB. Cần thiết kế xuất theo từng phần trước khi lưu.')
    const {data:uploaded,error:uploadError}=await admin.storage.from(BUCKET).upload(path,compressed,{
     contentType:'application/gzip',cacheControl:'0',upsert:false
    })
