@@ -76,6 +76,7 @@ Deno.serve(async(req)=>{
     size:Number(item.metadata?.size??0),
     contentType:item.metadata?.mimetype??'application/gzip'
    }))
+   await record(admin,organizationId,actor.id,'list','success',{details:{backupCount:backups.length}})
    return response({ok:true,organization:{id:organization.id,name:organization.name},backups},200,origin)
   }
 
@@ -101,6 +102,7 @@ Deno.serve(async(req)=>{
    if(!payload||payload.organizationId!==organizationId||payload.format!=='baotri-organization-backup')
     throw new Error('Dữ liệu xuất không đúng định dạng hoặc sai doanh nghiệp.')
    const raw=new TextEncoder().encode(JSON.stringify(payload))
+   if(raw.byteLength>MAX_BACKUP_BYTES)throw new Error('Dữ liệu chưa nén vượt giới hạn 100 MB. Cần thiết kế xuất theo từng phần trước khi lưu.')
    const hash=await crypto.subtle.digest('SHA-256',raw)
    const sha256=Array.from(new Uint8Array(hash)).map(value=>value.toString(16).padStart(2,'0')).join('')
    const compressedStream=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))
