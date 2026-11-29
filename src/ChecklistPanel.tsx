@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { BarChart3, Check, ClipboardCheck, Download, History, Plus, Settings2, ShieldCheck, X } from 'lucide-react'
-import { downloadExcelReport } from './lib/excelExport'
 import { db, now, uid, type Asset, type ChecklistCategoryKey, type ChecklistCategorySetting, type ChecklistDefinition, type ChecklistFrequency, type ChecklistQuestion, type ChecklistRun, type ChecklistTask } from './db'
 import { ensureChecklistOccurrences, checklistLocalDateKey, CHECKLIST_GRACE_PERIOD_MS, checklistTaskExecutionState } from './lib/checklistSchedule'
 import { supabase } from './lib/supabase'
@@ -272,6 +271,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const [reportAnchorDate,setReportAnchorDate]=useState(dateOnly())
   const [reportTasks,setReportTasks]=useState<ChecklistTask[]>([])
   const [reportTasksLoading,setReportTasksLoading]=useState(false)
+  const [exportingReport,setExportingReport]=useState(false)
   const [printingRun,setPrintingRun]=useState<ChecklistRun|null>(null)
   const [isOnline,setIsOnline]=useState(()=>typeof navigator==='undefined'?false:navigator.onLine)
   const [showQrScanner,setShowQrScanner]=useState(false)
@@ -760,6 +760,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
     await refresh()
   }
   const exportExcel=async()=>{
+    if(exportingReport||reportTasksLoading)return
     const headers=['Ngày giờ','Tên Checklist','Đối tượng kiểm tra','Kết quả','Người kiểm tra','Phiếu yêu cầu sửa chữa','Lý do chưa tạo phiếu']
     const rows=[
       ...reportRuns.map(row=>({
@@ -781,7 +782,19 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
         'Lý do chưa tạo phiếu':'Quá thời gian cho phép; không thực hiện kiểm tra'
       }))
     ]
-    await downloadExcelReport(rows,'bao-cao-checklist.xlsx','BÁO CÁO CHECKLIST · '+reportPeriodLabel[reportPeriod].toLocaleUpperCase('vi')+' · '+reportRange.start+' – '+reportEndDate,'Báo cáo Checklist',headers,'landscape',organizationName)
+    if(rows.length===0){setNotice('Không có dữ liệu Checklist trong kỳ báo cáo đã chọn để xuất Excel.');return}
+    try{
+      setError('')
+      setNotice('')
+      setExportingReport(true)
+      const {downloadExcelReport}=await import('./lib/excelExport')
+      await downloadExcelReport(rows,'bao-cao-checklist.xlsx','BÁO CÁO CHECKLIST · '+reportPeriodLabel[reportPeriod].toLocaleUpperCase('vi')+' · '+reportRange.start+' – '+reportEndDate,'Báo cáo Checklist',headers,'landscape',organizationName)
+      setNotice('Đã xuất '+rows.length+' dòng báo cáo Checklist ra Excel.')
+    }catch(cause){
+      setError('Xuất Excel Checklist thất bại: '+(cause instanceof Error?cause.message:String(cause)))
+    }finally{
+      setExportingReport(false)
+    }
   }
 
   if(!canView)return <div className="panel"><p>Tài khoản chưa được cấp quyền xem Checklist.</p></div>
@@ -896,7 +909,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
         <h3 className="checklist-history-subtitle">Kết quả đã kiểm tra ({runs.length})</h3>
         <div className="checklist-history-list">{runs.map(row=><article className="checklist-history-row" key={row.id}><div><b>{row.checklistTitle}</b><small>{row.targetLabel} · {dateTime(row.completedAt)} · {row.inspector}</small><span className={row.outcome==='Không đạt'?'checklist-outcome fail':'checklist-outcome pass'}>{row.outcome}</span></div><details><summary>Xem nội dung</summary><ul>{row.answers.map(answer=><li key={answer.questionId}><b>{answer.result}</b> · {answer.question}{answer.note?' — '+answer.note:''}</li>)}</ul>{row.assignmentHistory&&row.assignmentHistory.length>0&&<><b>Lịch sử phân công</b><ul>{row.assignmentHistory.map((event,index)=><li key={index}>{event.action} · {event.actor} · {dateTime(event.at)}</li>)}</ul></>}{row.outcome==='Không đạt'&&<><p>{row.maintenanceRequestId?'Đã liên kết Phiếu yêu cầu: '+row.maintenanceRequestId:row.repairRequestCreated?'Đã yêu cầu tạo Phiếu nhưng chưa có liên kết Cloud.':'Chưa tạo Phiếu yêu cầu: '+row.noRepairReason}</p>{canCreateMaintenance&&!row.maintenanceRequestId&&<button type="button" className="soft-btn" onClick={()=>void createRequestFromSavedRun(row)}>Tạo Phiếu yêu cầu từ Checklist này</button>}</>}</details></article>)}{runs.length===0&&<div className="table-empty-state">Chưa có kết quả kiểm tra.</div>}</div>
       </section>}
-      {tab==='reports'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>Báo cáo Checklist</h2><p>Tổng hợp kết quả, người kiểm tra và Phiếu yêu cầu theo ngày, tuần, tháng, quý hoặc năm.</p></div><button className="primary-btn" onClick={()=>void exportExcel()} disabled={reportTasksLoading||(!reportRuns.length&&!reportMissedTasks.length)}><Download size={15}/> Xuất Excel</button></div>
+      {tab==='reports'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>Báo cáo Checklist</h2><p>Tổng hợp kết quả, người kiểm tra và Phiếu yêu cầu theo ngày, tuần, tháng, quý hoặc năm.</p></div><button type="button" className="primary-btn" onClick={()=>void exportExcel()} disabled={reportTasksLoading||exportingReport}><Download size={15}/> {exportingReport?'Đang xuất...':'Xuất Excel'}</button></div>
         <div className="checklist-report-filters checklist-report-period-filters">
           <div className="checklist-period-tabs">{([{value:'day',label:'Ngày'},{value:'week',label:'Tuần'},{value:'month',label:'Tháng'},{value:'quarter',label:'Quý'},{value:'year',label:'Năm'}] as const).map(item=><button key={item.value} type="button" className={reportPeriod===item.value?'soft-btn active':'soft-btn'} onClick={()=>setReportPeriod(item.value)}>{item.label}</button>)}</div>
           <label>Chọn ngày trong kỳ<input type="date" value={reportAnchorDate} onChange={event=>setReportAnchorDate(event.target.value||dateOnly())}/></label>
