@@ -637,3 +637,13 @@ test('equipment Checklist resolves the canonical Cloud asset UUID from the stabl
   assert.match(cloud,/\.eq\('code',definition\.targetAssetCode\)/)
   assert.match(cloud,/target_asset_id:cloudTargetAssetId/)
 })
+test('Checklist report exports through the shared Excel form and reports empty/success/failure states', () => {
+  assert.match(panel, /const exportExcel=async\(\)=>\{/)
+  assert.match(panel, /const \{downloadExcelReport\}=await import\('\.\/lib\/excelExport'\)/)
+  assert.match(panel, /BÁO CÁO CHECKLIST/)
+  assert.match(panel, /setNotice\('Đã xuất '\+rows\.length\+' dòng báo cáo Checklist ra Excel\.'\)/)
+  assert.match(panel, /Không có dữ liệu Checklist trong kỳ báo cáo đã chọn để xuất Excel\./)
+  assert.match(panel, /Xuất Excel Checklist thất bại:/)
+  assert.match(panel, /exportingReport\?\'Đang xuất\.\.\.':\'Xuất Excel\'/)
+  assert.match(panel, /disabled=\{reportTasksLoading\|\|exportingReport\}/)
+})
