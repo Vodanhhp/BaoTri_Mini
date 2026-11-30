@@ -92,23 +92,37 @@ begin
     from public.organization_equipment_catalog c
    where c.organization_id=p_organization_id;
 
+  -- One SQL statement gives every table the same MVCC snapshot without blocking tenant writes.
+  select jsonb_build_object(
+    'assets',coalesce((select jsonb_agg(to_jsonb(t)) from public.assets t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'asset_activity_history',coalesce((select jsonb_agg(to_jsonb(t)) from public.asset_activity_history t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'asset_import_receipts',coalesce((select jsonb_agg(to_jsonb(t)) from public.asset_import_receipts t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'asset_mutation_receipts',coalesce((select jsonb_agg(to_jsonb(t)) from public.asset_mutation_receipts t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'inventory_items',coalesce((select jsonb_agg(to_jsonb(t)) from public.inventory_items t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'inventory_movements',coalesce((select jsonb_agg(to_jsonb(t)) from public.inventory_movements t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'checklist_category_settings',coalesce((select jsonb_agg(to_jsonb(t)) from public.checklist_category_settings t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'checklist_definitions',coalesce((select jsonb_agg(to_jsonb(t)) from public.checklist_definitions t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'checklist_definition_versions',coalesce((select jsonb_agg(to_jsonb(t)) from public.checklist_definition_versions t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'checklist_tasks',coalesce((select jsonb_agg(to_jsonb(t)) from public.checklist_tasks t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'checklist_runs',coalesce((select jsonb_agg(to_jsonb(t)) from public.checklist_runs t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'checklist_task_events',coalesce((select jsonb_agg(to_jsonb(t)) from public.checklist_task_events t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'maintenance_requests',coalesce((select jsonb_agg(to_jsonb(t)) from public.maintenance_requests t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'maintenance_request_events',coalesce((select jsonb_agg(to_jsonb(t)) from public.maintenance_request_events t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'maintenance_schedule_configs',coalesce((select jsonb_agg(to_jsonb(t)) from public.maintenance_schedule_configs t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'maintenance_tasks',coalesce((select jsonb_agg(to_jsonb(t)) from public.maintenance_tasks t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'maintenance_task_events',coalesce((select jsonb_agg(to_jsonb(t)) from public.maintenance_task_events t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'organization_equipment_catalog',coalesce((select jsonb_agg(to_jsonb(t)) from public.organization_equipment_catalog t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'organization_equipment_catalog_history',coalesce((select jsonb_agg(to_jsonb(t)) from public.organization_equipment_catalog_history t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'asset_group_change_history',coalesce((select jsonb_agg(to_jsonb(t)) from private.asset_group_change_history t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'asset_id_sequence_reservations',coalesce((select jsonb_agg(to_jsonb(t)) from private.asset_id_sequence_reservations t where t.organization_id=p_organization_id and t.status='confirmed' and t.asset_id in (select a.id from public.assets a where a.organization_id=p_organization_id)),'[]'::jsonb),
+    'asset_id_sequences',coalesce((select jsonb_agg(to_jsonb(t)) from private.asset_id_sequences t where t.organization_id=p_organization_id),'[]'::jsonb),
+    'inventory_mutation_receipts',coalesce((select jsonb_agg(to_jsonb(t)) from private.inventory_mutation_receipts t where t.organization_id=p_organization_id),'[]'::jsonb)
+  ) into v_data;
+
+  v_plan_code := v_data->'organization_equipment_catalog'->0->>'plan_code';
   foreach v_table in array v_tables loop
     v_key := split_part(v_table,'.',2);
-    if v_table='private.asset_id_sequence_reservations' then
-      select coalesce(jsonb_agg(to_jsonb(r)),'[]'::jsonb)
-        into v_rows
-        from private.asset_id_sequence_reservations r
-       where r.organization_id=p_organization_id
-         and r.status='confirmed'
-         and r.asset_id in (select a.id from public.assets a where a.organization_id=p_organization_id);
-    else
-      execute format(
-        'select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from %s t where t.organization_id=$1',
-        v_table
-      ) into v_rows using p_organization_id;
-    end if;
-    v_data := v_data || jsonb_build_object(v_key,coalesce(v_rows,'[]'::jsonb));
-    v_counts := v_counts || jsonb_build_object(v_key,jsonb_array_length(coalesce(v_rows,'[]'::jsonb)));
+    v_counts := v_counts || jsonb_build_object(v_key,jsonb_array_length(v_data->v_key));
   end loop;
 
   v_file_name :=
