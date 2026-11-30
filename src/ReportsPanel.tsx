@@ -129,11 +129,13 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
     setChecklistLoadError('')
     setChecklistRuns([])
     setChecklistTasks([])
-    const load = organizationId !== 'local-preview' && supabaseClient
-      ? Promise.all([
-          loadChecklistCloud(supabaseClient, organizationId, false, false),
-          loadChecklistTasksForReport(supabaseClient, organizationId, range.startDate, checklistEndExclusive)
-        ]).then(([bundle, periodTasks]) => ({ runs: bundle.runs, tasks: periodTasks }))
+    const load = organizationId !== 'local-preview'
+      ? (supabaseClient
+          ? Promise.all([
+              loadChecklistCloud(supabaseClient, organizationId, false, false),
+              loadChecklistTasksForReport(supabaseClient, organizationId, range.startDate, checklistEndExclusive)
+            ]).then(([bundle, periodTasks]) => ({ runs: bundle.runs, tasks: periodTasks }))
+          : Promise.reject(new Error('Chưa kết nối máy chủ Checklist.')))
       : Promise.all([
           db.checklistRuns.where('organizationId').equals(organizationId).toArray(),
           db.checklistTasks.where('organizationId').equals(organizationId).toArray()
@@ -364,7 +366,7 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
         </div>
         <b className="plan-period-range">{rangeLabel(period, range)}</b>
       </div>
-      <label className="report-search"><span>Tìm trong báo cáo</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Tên thiết bị, mã thiết bị, nội dung, vật tư..."/></label>
+      {reportTab !== 'general' && <label className="report-search"><span>Tìm trong báo cáo</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Tên thiết bị, mã thiết bị, nội dung, vật tư..."/></label>}
     </section>
 
 {reportTab === 'general' && <section className="report-summary report-overview-summary">
