@@ -50,3 +50,13 @@ test('business modules use the shared table standard outside Superadmin', async 
   assert.match(reports, /table-standard period-report-table/)
   assert.match(css, /table-standard-wrap > table\.table-standard tbody tr:nth-child\(even\)/)
 })
+
+
+test('inventory catalog keeps numbering and pagination aligned across layouts', async () => {
+  const inventory = await read('../src/InventoryPanel.tsx')
+  assert.match(inventory, /inventory-stt-column/)
+  assert.match(inventory, /pagedItems\.map/)
+  assert.match(inventory, /inventoryPageSize/)
+  assert.match(inventory, /Phân trang danh mục vật tư/)
+  assert.match(inventory, /colSpan=\{8\}/)
+})
