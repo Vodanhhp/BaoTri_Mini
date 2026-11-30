@@ -472,19 +472,19 @@ begin
      where organization_id=p_organization_id
   ) into v_has_reset_state;
 
-  insert into private.organization_asset_reset_state(
+  insert into private.organization_asset_reset_state as current_reset_state(
     organization_id,generation,reset_at,updated_at,
     inventory_generation,checklist_generation,maintenance_generation
   ) values (
     p_organization_id,1,clock_timestamp(),clock_timestamp(),1,1,1
   )
   on conflict (organization_id) do update set
-    generation=private.organization_asset_reset_state.generation+1,
+    generation=current_reset_state.generation+1,
     reset_at=clock_timestamp(),
     updated_at=clock_timestamp(),
-    inventory_generation=private.organization_asset_reset_state.inventory_generation+1,
-    checklist_generation=private.organization_asset_reset_state.checklist_generation+1,
-    maintenance_generation=private.organization_asset_reset_state.maintenance_generation+1;
+    inventory_generation=current_reset_state.inventory_generation+1,
+    checklist_generation=current_reset_state.checklist_generation+1,
+    maintenance_generation=current_reset_state.maintenance_generation+1;
 
   select generation into v_asset_generation
     from private.organization_asset_reset_state
