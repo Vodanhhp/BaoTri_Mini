@@ -2679,3 +2679,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Nguyên nhân xác định ở frontend: các nhánh catch dùng String(error) với lỗi PostgREST/Supabase dạng object, làm mất message, details, hint, code và che nguyên nhân thực tế.
 - Sửa MaintenanceScheduleManager bằng formatter chuẩn hóa lỗi có cấu trúc; thông báo sẽ hiển thị nội dung lỗi và mã lỗi (nếu có), áp dụng cả tải danh sách, lưu cấu hình và sinh kế hoạch.
 - Bổ sung test hồi quy để ngăn lỗi [object Object] tái xuất hiện. Đây là sửa hiển thị/chẩn đoán; không thay đổi dữ liệu, schema, quyền, RPC hoặc cấu hình hosting.
+
+
+### Sửa ánh xạ mã quản lý thiết bị và UUID khi cấu hình bảo trì (30/11/2026)
+- Điều tra lỗi thêm cấu hình trên thiết bị `QG-HVAC-01-001-1126` tại Test04: Cloud asset list chuẩn hóa `asset_key` thành mã quản lý (`code`) để dùng làm ID phía giao diện, trong khi `maintenance_schedule_configs.asset_id` và RPC lưu yêu cầu UUID thật của `public.assets.id`. QR tiếp tục mã hóa trực tiếp mã quản lý; đây không phải lỗi QR hoặc thiết bị bị lưu kho.
+- `MaintenanceScheduleManager` nay tải cặp `assets.id + assets.code` theo đúng organization để ánh xạ UUID trong cấu hình hiện có về mã quản lý khi hiển thị/lọc/sửa. Trước khi gọi RPC, frontend tra UUID theo `organization_id + code`, đồng thời loại trừ thiết bị lưu kho/xóa; RPC nhận UUID Cloud chuẩn.
+- Không đổi mã QR, không đổi ID thiết bị, không sửa dữ liệu, schema, migration, RLS, RPC hay quyền trên Supabase. Phạm vi chỉ là frontend và kiểm thử hồi quy.
+- Bổ sung test bảo đảm ánh xạ hai chiều giữa UUID Cloud và mã quản lý.
