@@ -15,7 +15,7 @@ type Props = {
   canViewAssets: boolean
   canViewMaintenance: boolean
   canViewInventory: boolean
-  canViewChecklist: boolean
+  canViewChecklist?: boolean
   canExport: boolean
   supabaseClient?: SupabaseClient | null
 }
@@ -60,7 +60,7 @@ const dateTimeLabel = (value?: string) => value ? new Date(value).toLocaleString
 const localDateKey = (value: string) => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(value)); const part = (type: string) => parts.find(item => item.type === type)?.value || ''; return part('year') + '-' + part('month') + '-' + part('day') }
 const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + ' đ'
 
-export default function ReportsPanel({ reportTab = 'general', organizationId, organizationName, assets, canViewAssets, canViewMaintenance, canViewInventory, canViewChecklist, canExport, supabaseClient }: Props) {
+export default function ReportsPanel({ reportTab = 'general', organizationId, organizationName, assets, canViewAssets, canViewMaintenance, canViewInventory, canViewChecklist = false, canExport, supabaseClient }: Props) {
   const [period, setPeriod] = useState<Period>('Tháng')
   const [anchorDate, setAnchorDate] = useState(() => { const date = new Date(); return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-') })
   const [search, setSearch] = useState('')
