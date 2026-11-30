@@ -2698,3 +2698,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Riêng màn hình chi tiết thiết bị dùng bảng gọn 7 cột: STT, Chu kỳ, Cấp độ, Ngày bắt đầu, Ngày kết thúc, Trạng thái, Thao tác; bỏ tên/mã thiết bị và tên cấu hình lặp lại. Bảng tổng hợp ở phân hệ Bảo trì vẫn giữ cột thiết bị và tên cấu hình.
 - Ngày bắt đầu/kết thúc hiển thị theo chuẩn dd/MM/yyyy của ứng dụng. Khoảng chu kỳ hiển thị theo lịch hiện hành: tuần (thứ Hai–Chủ nhật), tháng (ngày 01 đến ngày cuối tháng), quý, nửa năm hoặc năm. Sang kỳ mới, khoảng ngày trên dòng cấu hình tự chuyển sang kỳ mới; dữ liệu cấu hình và lịch sử kỳ cũ không bị xóa.
 - Không bổ sung cột ngày kết thúc lưu DB; ngày kết thúc là ranh giới lịch của chu kỳ, được tính khi hiển thị. Không thay đổi schema hoặc dữ liệu Supabase.
+
+
+### Phân công người phụ trách cấu hình bảo trì (30/11/2026)
+- Thay trường nhập tự do “Người phụ trách” bằng lựa chọn vai trò: Admin hoặc KTV; sau đó chọn tài khoản đang hoạt động tương ứng trong cùng đơn vị.
+- Danh sách tài khoản được lấy từ thành viên tổ chức, vai trò được xác định qua `member_roles` và `roles`; không cho chọn tài khoản đã ngừng hoạt động hoặc không còn đúng vai trò.
+- Lưu đồng thời vai trò và mã thành viên phụ trách vào cấu hình bảo trì. Khi sinh kế hoạch, công việc được tạo sẽ nhận đúng người phụ trách từ cấu hình; snapshot sự kiện tạo công việc giữ lại thông tin tại thời điểm phát sinh.
+- Migration production `20261130071702_maintenance_schedule_assignee_members` đã áp dụng và được bổ sung vào `supabase/migrations` để đồng bộ mã nguồn.
