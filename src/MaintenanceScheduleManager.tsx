@@ -8,8 +8,9 @@ type Config = {
   id: string; organizationId: string; assetId: string; level: number; name: string
   frequency: 'Hàng tuần'|'Hàng tháng'|'Hàng quý'|'6 tháng'|'Hàng năm'
   startDate: string; firstDueDate: string; checklist: string; readings: string
-  assigneeLabel: string; isActive: boolean; createdAt: string; updatedAt: string
+  assigneeLabel: string; assigneeRole: 'admin'|'technician'; assigneeMemberId: string; isActive: boolean; createdAt: string; updatedAt: string
 }
+type Assignee = { id: string; userId: string; label: string; role: 'admin'|'technician' }
 type Props = { organizationId: string; assets: Asset[]; client: SupabaseClient; canCreate: boolean; canUpdate: boolean; onGenerated: () => void; fixedAssetId?: string; onConfigsLoaded?: (configs: Config[]) => void }
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const formatError=(error:unknown):string=>{
@@ -26,8 +27,8 @@ const formatError=(error:unknown):string=>{
  }
  return String(error||'Đã xảy ra lỗi không xác định.')
 }
-const mapRow=(r:Record<string,any>):Config=>({id:String(r.id),organizationId:String(r.organization_id),assetId:String(r.asset_id),level:Number(r.level),name:String(r.name),frequency:r.frequency,startDate:String(r.start_date),firstDueDate:String(r.first_due_date),checklist:String(r.checklist||''),readings:String(r.readings||''),assigneeLabel:String(r.assignee_label||''),isActive:Boolean(r.is_active),createdAt:String(r.created_at),updatedAt:String(r.updated_at)})
-const blank=(organizationId:string,assetId:string):Config=>({id:'',organizationId,assetId,level:1,name:'',frequency:'Hàng tuần',startDate:today(),firstDueDate:today(),checklist:'',readings:'',assigneeLabel:'',isActive:true,createdAt:'',updatedAt:''})
+const mapRow=(r:Record<string,any>):Config=>({id:String(r.id),organizationId:String(r.organization_id),assetId:String(r.asset_id),level:Number(r.level),name:String(r.name),frequency:r.frequency,startDate:String(r.start_date),firstDueDate:String(r.first_due_date),checklist:String(r.checklist||''),readings:String(r.readings||''),assigneeLabel:String(r.assignee_label||''),assigneeRole:r.assignee_role==='technician'?'technician':'admin',assigneeMemberId:String(r.assignee_member_id||''),isActive:Boolean(r.is_active),createdAt:String(r.created_at),updatedAt:String(r.updated_at)})
+const blank=(organizationId:string,assetId:string):Config=>({id:'',organizationId,assetId,level:1,name:'',frequency:'Hàng tuần',startDate:today(),firstDueDate:today(),checklist:'',readings:'',assigneeLabel:'',assigneeRole:'admin',assigneeMemberId:'',isActive:true,createdAt:'',updatedAt:''})
 const addMonths=(value:string,months:number)=>{const d=new Date(value+'T00:00:00Z');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10)}
 const currentCycleRange=(config:Config)=>{
  const now=new Date(today()+'T00:00:00Z')
@@ -52,16 +53,52 @@ const currentCycleRange=(config:Config)=>{
 const rangeFor=(kind:string)=>{const d=new Date(today()+'T00:00:00Z');let from=new Date(d),to=new Date(d);if(kind==='week'){const day=(d.getUTCDay()+6)%7;from.setUTCDate(d.getUTCDate()-day);to=new Date(from);to.setUTCDate(from.getUTCDate()+6)}else if(kind==='month'){from.setUTCDate(1);to=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0))}else if(kind==='quarter'){const m=Math.floor(d.getUTCMonth()/3)*3;from=new Date(Date.UTC(d.getUTCFullYear(),m,1));to=new Date(Date.UTC(d.getUTCFullYear(),m+3,0))}else{from=new Date(Date.UTC(d.getUTCFullYear(),0,1));to=new Date(Date.UTC(d.getUTCFullYear(),11,31))}return {from:from.toISOString().slice(0,10),to:to.toISOString().slice(0,10)}}
 export default function MaintenanceScheduleManager({organizationId,assets,client,canCreate,canUpdate,onGenerated,fixedAssetId,onConfigsLoaded}:Props){
  const [rows,setRows]=useState<Config[]>([]);const [editor,setEditor]=useState<Config|null>(null)
+ const [assignees,setAssignees]=useState<Assignee[]>([]);const [assigneesLoading,setAssigneesLoading]=useState(false)
  const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('')
  const [period,setPeriod]=useState('month');const [assetFilter,setAssetFilter]=useState('all')
  const activeAssets=assets.filter(a=>!a.archivedAt&&!a.deletedAt)
  const load=async()=>{const [{data,error},{data:assetRows,error:assetError}]=await Promise.all([client.from('maintenance_schedule_configs').select('*').eq('organization_id',organizationId).order('asset_id').order('level'),client.from('assets').select('id,code').eq('organization_id',organizationId)]);if(error)throw error;if(assetError)throw assetError;const codeById=new Map((assetRows||[]).map(row=>[String(row.id),String(row.code)]));const mapped=(data||[]).map(row=>{const config=mapRow(row as Record<string,any>);return {...config,assetId:codeById.get(config.assetId)||config.assetId}});setRows(mapped);if(fixedAssetId)onConfigsLoaded?.(mapped.filter(config=>config.assetId===fixedAssetId))}
  useEffect(()=>{let active=true;void load().catch(e=>{if(active)setError(formatError(e))});return()=>{active=false}},[organizationId,client,fixedAssetId,onConfigsLoaded])
+ const loadAssignees=async()=>{
+  setAssigneesLoading(true)
+  try{
+   const {data:members,error:membersError}=await client.from('organization_members').select('id,user_id').eq('organization_id',organizationId).eq('status','active')
+   if(membersError)throw membersError
+   const memberRows=members||[]
+   if(!memberRows.length){setAssignees([]);return}
+   const memberIds=memberRows.map((m:any)=>String(m.id));const userIds=memberRows.map((m:any)=>String(m.user_id))
+   const [{data:roleRows,error:roleError},{data:memberRoleRows,error:memberRoleError},{data:profileRows,error:profileError}]=await Promise.all([
+    client.from('roles').select('id,code').eq('organization_id',organizationId).eq('is_active',true).in('code',['admin','technician']),
+    client.from('member_roles').select('member_id,role_id').eq('organization_id',organizationId).in('member_id',memberIds),
+    client.from('profiles').select('id,display_name').in('id',userIds)
+   ])
+   if(roleError)throw roleError;if(memberRoleError)throw memberRoleError;if(profileError)throw profileError
+   const roleById=new Map((roleRows||[]).map((r:any)=>[String(r.id),String(r.code)]))
+   const profileById=new Map((profileRows||[]).map((p:any)=>[String(p.id),String(p.display_name||'Tài khoản')]))
+   const userByMember=new Map(memberRows.map((m:any)=>[String(m.id),String(m.user_id)]))
+   const result:Assignee[]=[]
+   for(const mr of memberRoleRows||[]){
+    const role=roleById.get(String(mr.role_id));const userId=userByMember.get(String(mr.member_id))
+    if((role==='admin'||role==='technician')&&userId)result.push({id:String(mr.member_id),userId,label:profileById.get(userId)||'Tài khoản',role})
+   }
+   setAssignees(result)
+  }catch(e){setError(formatError(e))}finally{setAssigneesLoading(false)}
+ }
+ useEffect(()=>{void loadAssignees()},[organizationId,client])
+ useEffect(()=>{
+  if(!editor||!assignees.length)return
+  const candidates=assignees.filter(a=>a.role===editor.assigneeRole)
+  if(!candidates.length)return
+  if(!candidates.some(a=>a.id===editor.assigneeMemberId)){
+   const first=candidates[0]
+   setEditor(current=>current?{...current,assigneeMemberId:first.id,assigneeLabel:first.label}:current)
+  }
+ },[editor?.assigneeRole,editor?.assigneeMemberId,assignees])
  const visible=useMemo(()=>rows.filter(r=>fixedAssetId?r.assetId===fixedAssetId:assetFilter==='all'||r.assetId===assetFilter),[rows,assetFilter,fixedAssetId])
  const assetName=(id:string)=>{const a=assets.find(x=>x.id===id||x.code===id);return a?a.code+' · '+a.name:'Thiết bị không còn trong danh sách'}
- const save=async(e:FormEvent)=>{e.preventDefault();if(!editor||busy)return;if(!editor.assetId||!editor.name.trim()||!editor.startDate||!editor.firstDueDate||editor.firstDueDate<editor.startDate){setError('Chọn thiết bị, nhập tên cấu hình và chọn ngày hợp lệ. Ngày bảo trì đầu tiên không được trước ngày bắt đầu.');return}
+ const save=async(e:FormEvent)=>{e.preventDefault();if(!editor||busy)return;if(!editor.assetId||!editor.name.trim()||!editor.startDate||!editor.firstDueDate||editor.firstDueDate<editor.startDate||!editor.assigneeMemberId){setError('Chọn thiết bị, nhập tên cấu hình và chọn ngày hợp lệ. Ngày bảo trì đầu tiên không được trước ngày bắt đầu.');return}
   setBusy(true);setError('');setNotice('')
-  try{const selectedAsset=assets.find(asset=>asset.id===editor.assetId||asset.code===editor.assetId);const assetCode=selectedAsset?.code||editor.assetId;const {data:assetRow,error:assetLookupError}=await client.from('assets').select('id').eq('organization_id',organizationId).eq('code',assetCode).is('archived_at',null).is('deleted_at',null).maybeSingle();if(assetLookupError)throw assetLookupError;if(!assetRow?.id)throw new Error('Không tìm thấy thiết bị Cloud đang hoạt động theo mã quản lý '+assetCode+' trong đơn vị này.');const {data,error}=await client.rpc('maintenance_save_schedule_config',{p_organization_id:organizationId,p_config_id:editor.id||null,p_payload:{asset_id:assetRow.id,level:editor.level,name:editor.name.trim(),frequency:editor.frequency,start_date:editor.startDate,first_due_date:editor.firstDueDate,checklist:editor.checklist,readings:editor.readings,assignee_label:editor.assigneeLabel,is_active:editor.isActive}});if(error)throw error;if(!data)throw new Error('Cloud không trả cấu hình đã lưu.');setEditor(null);await load();setNotice('Đã lưu cấu hình. Các lịch đã sinh trước đó được giữ nguyên.')}catch(e){setError(formatError(e))}finally{setBusy(false)}
+  try{const selectedAsset=assets.find(asset=>asset.id===editor.assetId||asset.code===editor.assetId);const assetCode=selectedAsset?.code||editor.assetId;const {data:assetRow,error:assetLookupError}=await client.from('assets').select('id').eq('organization_id',organizationId).eq('code',assetCode).is('archived_at',null).is('deleted_at',null).maybeSingle();if(assetLookupError)throw assetLookupError;if(!assetRow?.id)throw new Error('Không tìm thấy thiết bị Cloud đang hoạt động theo mã quản lý '+assetCode+' trong đơn vị này.');const {data,error}=await client.rpc('maintenance_save_schedule_config',{p_organization_id:organizationId,p_config_id:editor.id||null,p_payload:{asset_id:assetRow.id,level:editor.level,name:editor.name.trim(),frequency:editor.frequency,start_date:editor.startDate,first_due_date:editor.firstDueDate,checklist:editor.checklist,readings:editor.readings,assignee_label:editor.assigneeLabel,assignee_role:editor.assigneeRole,assignee_member_id:editor.assigneeMemberId,is_active:editor.isActive}});if(error)throw error;if(!data)throw new Error('Cloud không trả cấu hình đã lưu.');setEditor(null);await load();setNotice('Đã lưu cấu hình. Các lịch đã sinh trước đó được giữ nguyên.')}catch(e){setError(formatError(e))}finally{setBusy(false)}
  }
  const generate=async()=>{if(busy)return;const {from,to}=rangeFor(period);setBusy(true);setError('');setNotice('');try{const {data,error}=await client.rpc('maintenance_generate_schedule_tasks',{p_organization_id:organizationId,p_from:from,p_to:to});if(error)throw error;setNotice('Đã tạo '+Number(data||0)+' công việc mới trong khoảng '+from+' đến '+to+'. Công việc trùng lịch hoặc lịch sử đã có không bị tạo lại.');onGenerated()}catch(e){setError(formatError(e))}finally{setBusy(false)}}
  
@@ -81,7 +118,8 @@ export default function MaintenanceScheduleManager({organizationId,assets,client
    <label className="field full-field">Tên cấu hình / công việc *<input required value={editor.name} onChange={e=>setEditor({...editor,name:e.target.value})} placeholder="Ví dụ: Bảo trì cấp 1 – kiểm tra, vệ sinh"/></label>
    <label className="field">Ngày bắt đầu *<input type="date" required value={editor.startDate} onChange={e=>setEditor({...editor,startDate:e.target.value})}/></label>
    <label className="field">Ngày bảo trì đầu tiên *<input type="date" required min={editor.startDate} value={editor.firstDueDate} onChange={e=>setEditor({...editor,firstDueDate:e.target.value})}/></label>
-   <label className="field">Người phụ trách<input value={editor.assigneeLabel} onChange={e=>setEditor({...editor,assigneeLabel:e.target.value})}/></label>
+   <label className="field">Vai trò phụ trách *<select required value={editor.assigneeRole} onChange={e=>{const role=e.target.value as 'admin'|'technician';const first=assignees.find(a=>a.role===role);setEditor({...editor,assigneeRole:role,assigneeMemberId:first?.id||'',assigneeLabel:first?.label||''})}}><option value="admin">Admin</option><option value="technician">KTV</option></select></label>
+   <label className="field">Tài khoản phụ trách *<select required disabled={assigneesLoading||!assignees.some(a=>a.role===editor.assigneeRole)} value={editor.assigneeMemberId} onChange={e=>{const person=assignees.find(a=>a.id===e.target.value);setEditor({...editor,assigneeMemberId:e.target.value,assigneeLabel:person?.label||''})}}><option value="">{assigneesLoading?'Đang tải tài khoản…':'-- Chọn tài khoản --'}</option>{assignees.filter(a=>a.role===editor.assigneeRole).map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
    <label className="field">Thông số cần ghi nhận<input value={editor.readings} onChange={e=>setEditor({...editor,readings:e.target.value})}/></label>
    <label className="field full-field">Nội dung các bước công việc<textarea rows={4} value={editor.checklist} onChange={e=>setEditor({...editor,checklist:e.target.value})} placeholder="Mỗi dòng một hạng mục"/></label>
    <label className="field"><input type="checkbox" checked={editor.isActive} onChange={e=>setEditor({...editor,isActive:e.target.checked})}/> Đang kích hoạt</label>
