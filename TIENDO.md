@@ -2707,3 +2707,6 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Migration production `20261130071702_maintenance_schedule_assignee_members` đã áp dụng và được bổ sung vào `supabase/migrations` để đồng bộ mã nguồn.
 
 - Chi tiết thiết bị – bảng cấu hình bảo trì theo cấp độ: đổi cột `Ngày kết thúc` thành `Ngày bảo trì đầu tiên`; hiển thị đúng `start_date` và `first_due_date` đã cấu hình, không lấy ngày đầu/cuối của chu kỳ đang hiển thị thay cho mốc cấu hình.
+
+
+- Bảng cấu hình bảo trì trong chi tiết thiết bị sau khi bỏ STT phải chia lại độ rộng 6 cột: Chu kỳ 18%, Cấp độ 10%, Ngày bắt đầu 17%, Ngày bảo trì đầu tiên 22%, Trạng thái 21%, Thao tác 12%; giữ chữ Chu kỳ trên một dòng. Trên màn hình hẹp cho phép cuộn ngang thay vì ép chữ/cột quá nhỏ.
