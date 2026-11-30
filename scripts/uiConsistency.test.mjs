@@ -92,3 +92,18 @@ test('checklist, repair and maintenance have separate business navigation and vi
   assert.match(maintenance, /kind:'Checklist'/)
   assert.match(maintenance, /<h3>Lịch sử thiết bị/)
 })
+
+test('main navigation is grouped into five compact business areas without changing module permissions', async () => {
+  const app = await read('../src/App.tsx')
+  const css = await read('../src/style.css')
+  for (const label of ['Tổng quan', 'Tài sản', 'Công việc', 'Kế hoạch', 'Báo cáo']) assert.ok(app.includes('<span>' + label + '</span>'))
+  assert.ok(app.includes('aria-expanded={expandedNavGroups.assets}'))
+  assert.ok(app.includes('aria-expanded={expandedNavGroups.work}'))
+  assert.ok(app.includes('aria-expanded={expandedNavGroups.plans}'))
+  assert.ok(app.includes('session&&canInventoryView'))
+  assert.ok(app.includes('localPreview||canViewChecklist'))
+  assert.ok(app.includes('localPreview||canViewMaintenance'))
+  assert.ok(app.includes("setActiveModule('maintenancePlan')"))
+  assert.ok(css.includes('.nav-group-submenu'))
+  assert.ok(css.includes('.nav-group-submenu .nav-subitem.active'))
+})
