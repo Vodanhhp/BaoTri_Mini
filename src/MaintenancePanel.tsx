@@ -253,7 +253,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       const {downloadExcelReport}=await import('./lib/excelExport')
       const headers=['Ngày yêu cầu','Hạn hoàn thành','Loại đối tượng','Đối tượng','Vị trí','Mã thiết bị','Tên thiết bị','Loại yêu cầu','Nội dung','Thông số ban đầu','Thông số sau xử lý','Tình trạng sau xử lý','Vật tư / phụ tùng','Trạng thái','Kết quả','Người yêu cầu','Người hoàn thành']
       const rows=visibleRequests.map(row=>{const asset=assets.find(item=>item.id===row.assetId);return {'Ngày yêu cầu':dateLabel(row.requestDate),'Hạn hoàn thành':dateLabel(row.dueDate),'Loại đối tượng':row.targetKind||'equipment','Đối tượng':row.targetLabel||'','Vị trí':row.targetLocation||'','Mã thiết bị':asset?.code||'','Tên thiết bị':asset?.name||'','Loại yêu cầu':row.kind,'Nội dung':row.description,'Thông số ban đầu':row.readings||'','Thông số sau xử lý':row.completionReadings||'','Tình trạng sau xử lý':row.conditionAfterRepair||'','Vật tư / phụ tùng':row.parts||'','Trạng thái':row.status,'Kết quả':row.result||'','Người yêu cầu':row.requestedBy,'Người hoàn thành':row.performedBy||''}})
-      await downloadExcelReport(rows,'phieu-sua-chua.xlsx','PHIẾU YÊU CẦU SỬA CHỮA','Phiếu yêu cầu',headers,'landscape',organizationName)
+      await downloadExcelReport(rows,'phieu-bao-duong-sua-chua.xlsx','PHIẾU YÊU CẦU SỬA CHỮA','Phiếu yêu cầu',headers,'landscape',organizationName)
     }catch(cause){setError('Xuất Excel Phiếu YC thất bại: '+(cause instanceof Error?cause.message:String(cause)))}
   }
 
