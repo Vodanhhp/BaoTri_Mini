@@ -3620,3 +3620,18 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
 #root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(6){width:16%}
 #root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(7){width:10%}
 @media(max-width:760px){#root .maintenance-schedule-manager .maintenance-detail-table th,#root .maintenance-schedule-manager .maintenance-detail-table td{padding:8px 6px;font-size:10px}}
+
+/* Bảng cấu hình bảo trì trong chi tiết thiết bị: phân bổ lại độ rộng sau khi bỏ cột STT */
+#root .maintenance-schedule-manager .maintenance-detail-table{width:100%;min-width:760px;table-layout:fixed}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(1),
+#root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(1){width:18%;white-space:nowrap}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(2),
+#root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(2){width:10%;white-space:nowrap}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(3),
+#root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(3){width:17%;white-space:nowrap}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(4),
+#root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(4){width:22%;white-space:nowrap}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(5),
+#root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(5){width:21%;white-space:nowrap}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(6),
+#root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(6){width:12%;white-space:nowrap}
