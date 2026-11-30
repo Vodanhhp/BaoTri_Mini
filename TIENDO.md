@@ -2668,3 +2668,5 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Migration đã áp dụng vào Supabase `BAOTRI Mini New` (ref `dskeaiyvldiwlsfqkboq`) và lưu trong `supabase/migrations/20261130103000_maintenance_multi_level_schedule_configs.sql`.
 - Giữ nguyên các trường chu kỳ cũ trên hồ sơ thiết bị để tương thích dữ liệu cũ; chưa tự động chuyển chúng thành cấu hình mới vì chưa có đủ thông tin về ngày bắt đầu/ngày bảo trì đầu tiên. Không xóa hay sửa lịch sử bảo trì hiện có.
 - Ghi chú triển khai: màn hình cấu hình hiện nằm trong phân hệ Bảo trì, chọn thiết bị trực tiếp trong cấu hình; chưa nhúng biểu mẫu cấu hình vào modal chi tiết hồ sơ thiết bị. Phần này cần được hoàn thiện sau khi xác minh giao diện và quy trình dữ liệu.
+
+- Migration tiếp theo `20261130104000_maintenance_completed_task_immutability.sql`: khóa mọi thay đổi đối với công việc đã hoàn thành; đồng thời tính mỗi lần lặp từ ngày bảo trì đầu tiên (không cộng dồn ngày tháng qua từng lần, tránh trôi ngày ở chu kỳ tháng có 28/29/30/31 ngày).
