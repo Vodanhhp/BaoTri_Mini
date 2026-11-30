@@ -1389,7 +1389,7 @@ export default function App() {
           <button type="button" className={"nav-subitem"+(activeModule==='maintenancePlan'?' active':'')} aria-current={activeModule==='maintenancePlan'?'page':undefined} onClick={()=>{setActiveModule('maintenancePlan');setMobileMenuOpen(false)}}><CalendarDays size={15}/><span>Bảo trì</span></button>
         </div>}
       </div>}
-      {(session||localPreview)&&(localPreview||canView||canInventoryView||canViewMaintenance||canViewChecklist)&&<button className={"nav-item"+(activeModule==='reports'?' active':'')} onClick={()=>{setActiveModule('reports');setReportsTab('general');setMobileMenuOpen(false)}}><BarChart3 size={17}/><span>Báo cáo</span></button>}
+      {(session||localPreview)&&(localPreview||canView||canInventoryView||canViewMaintenance||canViewChecklist)&&<button className={"nav-item"+(activeModule==='reports'?' active':'')} onClick={()=>{setActiveModule('reports');setReportsTab(localPreview||canView||canInventoryView||canViewMaintenance?'general':'checklist');setMobileMenuOpen(false)}}><BarChart3 size={17}/><span>Báo cáo</span></button>}
       {session&&<div className="sidebar-settings">
         <button className={'nav-item'+(settingsOpen?' active':'')} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(value=>!value)}><Settings size={17}/><span>Cài đặt</span><span className="nav-chevron">{settingsOpen?'−':'+'}</span></button>
         {settingsOpen&&<div className="sidebar-settings-submenu">
