@@ -69,6 +69,9 @@ test('restore advances every tenant cache generation after the transaction repla
   assert.match(sql, /maintenance_generation=private\.organization_asset_reset_state\.maintenance_generation\+1/)
   assert.match(sql, /set_config\('app\.asset_sync_suppress_asset_events','on',true\)/)
   assert.match(sql, /set_config\('app\.asset_sync_suppress_asset_events','off',true\)/)
+  assert.match(sql, /if not v_has_reset_state then/)
+  assert.match(sql, /private\.append_asset_sync_event\(/)
+  assert.match(sql, /'upsert'/)
 })
 
 test('restore rebuilds inventory feed and resets each device inventory cursor before pull', async () => {
