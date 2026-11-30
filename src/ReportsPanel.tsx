@@ -7,6 +7,7 @@ import { loadMaintenanceRequests } from './lib/maintenanceCloud'
 
 type Period = 'Ngày' | 'Tuần' | 'Tháng' | 'Quý' | 'Năm'
 type Props = {
+  reportTab?: 'general' | 'materials' | 'maintenance' | 'assets'
   organizationId: string
   organizationName: string
   assets: Asset[]
@@ -57,7 +58,7 @@ const dateTimeLabel = (value?: string) => value ? new Date(value).toLocaleString
 const localDateKey = (value: string) => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(value)); const part = (type: string) => parts.find(item => item.type === type)?.value || ''; return part('year') + '-' + part('month') + '-' + part('day') }
 const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + ' đ'
 
-export default function ReportsPanel({ organizationId, organizationName, assets, canViewAssets, canViewMaintenance, canViewInventory, canExport, supabaseClient }: Props) {
+export default function ReportsPanel({ reportTab = 'general', organizationId, organizationName, assets, canViewAssets, canViewMaintenance, canViewInventory, canExport, supabaseClient }: Props) {
   const [period, setPeriod] = useState<Period>('Tháng')
   const [anchorDate, setAnchorDate] = useState(() => { const date = new Date(); return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-') })
   const [search, setSearch] = useState('')
@@ -302,7 +303,7 @@ export default function ReportsPanel({ organizationId, organizationName, assets,
 
   return <div className="reports-dashboard">
     <section className="panel report-period-panel">
-      <div className="panel-head"><div><h2>Báo cáo hoạt động thực tế</h2><p>Thống kê công việc đã hoàn thành và giao dịch nhập – xuất vật tư theo kỳ.</p></div><BarChart3/></div>
+      <div className="panel-head"><div><h2>{reportTab === 'general' ? 'Báo cáo tổng hợp' : reportTab === 'materials' ? 'Báo cáo nhập – xuất vật tư' : reportTab === 'maintenance' ? 'Báo cáo bảo trì – sửa chữa' : 'Báo cáo tình trạng thiết bị'}</h2><p>{rangeLabel(period, range)} · Lọc dữ liệu theo kỳ báo cáo đã chọn.</p></div><BarChart3/></div>
       <div className="report-period-tabs" role="tablist" aria-label="Kỳ báo cáo">
         {(['Ngày','Tuần','Tháng','Quý','Năm'] as Period[]).map(value => <button type="button" role="tab" aria-selected={period === value} key={value} className={period === value ? 'active' : ''} onClick={() => setPeriod(value)}>{value}</button>)}
       </div>
@@ -319,9 +320,16 @@ export default function ReportsPanel({ organizationId, organizationName, assets,
       <label className="report-search"><span>Tìm trong báo cáo</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Tên thiết bị, mã thiết bị, nội dung, vật tư..."/></label>
     </section>
 
+{reportTab === 'general' && <section className="report-summary report-overview-summary">
+       {canViewAssets && <span><b>{assets.length}</b> thiết bị trong danh mục</span>}
+       {canViewInventory && <><span><b>{inventory.length}</b> loại vật tư đang quản lý</span><span><b>{materialTotals.inboundTransactions + materialTotals.outboundTransactions}</b> lượt giao dịch kho trong kỳ</span></>}
+       {canViewMaintenance && <><span><b>{requestsCreatedInPeriod.length}</b> phiếu bảo trì/sửa chữa phát sinh</span><span><b>{requestsCompletedInPeriod.length}</b> phiếu hoàn thành</span><span><b>{overdueMaintenanceRequests.length + overdueScheduledTasks.length}</b> công việc quá hạn hiện tại</span></>}
+       {canViewAssets && canViewMaintenance && <span><b>{new Set(deviceActivities.map(row => row.assetId)).size}</b> thiết bị có hoạt động trong kỳ</span>}
+     </section>}
+
     {loadError && <section className="panel report-note"><ShieldAlert/><div><b>Không tải được dữ liệu báo cáo</b><p>{loadError}</p></div></section>}
 
-    {canViewInventory && <section className="panel report-data-panel">
+    {(reportTab === 'materials' || reportTab === 'general') && canViewInventory && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Báo cáo nhập – xuất vật tư</h2><p>{rangeLabel(period, range)} · tổng hợp theo giao dịch kho đã ghi nhận tại Local của tổ chức đang chọn</p></div>{canExport && <button type="button" className="soft-btn" onClick={() => void exportMaterials()}><Download size={16}/> Xuất Excel</button>}</div>
       <div className="report-summary">
         <span><b>{materialTotals.inboundQuantity.toLocaleString('vi-VN')}</b> tổng số lượng nhập · {materialTotals.inboundTransactions} lượt</span>
@@ -340,7 +348,7 @@ export default function ReportsPanel({ organizationId, organizationName, assets,
       </tbody></table>{materialUsage.length === 0 && <div className="empty">Không có giao dịch nhập, xuất hoặc điều chỉnh vật tư trong kỳ báo cáo này.</div>}</div>
     </section>}
 
-    {canViewMaintenance && <section className="panel report-data-panel">
+    {(reportTab === 'maintenance' || reportTab === 'general') && canViewMaintenance && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Báo cáo bảo trì – sửa chữa</h2><p>{rangeLabel(period,range)} · phân biệt ngày phát sinh phiếu và ngày hoàn thành</p></div>{canExport&&<button type="button" className="soft-btn" onClick={exportMaintenanceReport}><Download size={16}/> Xuất Excel</button>}</div>
       <div className="report-summary">
         <span><b>{requestsCreatedInPeriod.length}</b> phiếu phát sinh trong kỳ</span>
@@ -360,7 +368,7 @@ export default function ReportsPanel({ organizationId, organizationName, assets,
       </tbody></table>{scheduledTasksInPeriod.length===0&&<div className="empty">Không có công việc định kỳ đến hạn hoặc hoàn thành trong kỳ.</div>}</div>
     </section>}
 
-    {canViewAssets && canViewMaintenance && <section className="panel report-data-panel">
+    {(reportTab === 'assets' || reportTab === 'general') && canViewAssets && canViewMaintenance && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Tình trạng thiết bị</h2><p>{rangeLabel(period, range)} · chỉ hiển thị thiết bị có hoạt động bảo dưỡng, sửa chữa hoặc công việc định kỳ hoàn thành trong kỳ</p></div>{canExport && <button type="button" className="soft-btn" onClick={() => void exportDeviceActivities()}><Download size={16}/> Xuất Excel</button>}</div>
       <div className="report-summary"><span><b>{new Set(deviceActivities.map(row => row.assetId)).size}</b> thiết bị có hoạt động</span><span><b>{deviceActivities.filter(row => row.activityType === 'Bảo dưỡng').length}</b> lượt bảo dưỡng</span><span><b>{deviceActivities.filter(row => row.activityType === 'Sửa chữa').length}</b> lượt sửa chữa</span><span><b>{deviceActivities.filter(row => row.activityType === 'Bảo dưỡng định kỳ').length}</b> lượt công việc định kỳ</span></div>
       <div className="table-wrap table-standard-wrap reports-table-wrap"><table className="table-standard period-report-table"><thead><tr><th>Ngày giờ</th><th>Thiết bị</th><th>Hoạt động</th><th>Nội dung / chi tiết</th><th>Người thực hiện</th><th>Kết quả</th></tr></thead><tbody>
