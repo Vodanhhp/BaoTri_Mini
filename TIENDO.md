@@ -2589,3 +2589,18 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 ### Trạng thái kết thúc phiên 30/11/2026
 - Người dùng đã xác nhận màn hình Tổng quan hiển thị số liệu nêu trên và đồng ý kết quả kiểm tra bước này.
 - Có thể tiếp tục từ mục **kiểm thử các chức năng còn lại của Super Admin trên Preview**. Không cần làm lại phần Tổng quan trừ khi phát sinh lỗi.
+
+
+## Danh mục thiết bị — STT, phân trang và thao tác sửa dạng icon — 30/11/2026
+
+- Người dùng yêu cầu thực hiện trực tiếp trên nhánh `main`; xác nhận dự án hiện chưa có khách hàng sử dụng. Phạm vi chỉ là giao diện danh mục thiết bị, không thay đổi nghiệp vụ hoặc dữ liệu.
+- Đã rà soát chuẩn `THIETBI.md`: giữ banner xanh, typography, panel, CSS variables/theme sáng-tối và bố cục bảng/wrapper hiện hành; cập nhật chuẩn UI tương ứng trong file này.
+- `src/App.tsx`: thêm cột STT; phân trang mặc định 10 thiết bị/trang, tùy chọn 10/25/50; số STT liên tục theo kết quả lọc/sắp xếp; tự về trang 1 khi thay đổi bộ lọc hoặc số dòng/trang; thay nút chữ “Sửa” bằng icon Pencil có tooltip và aria-label, giữ nguyên hàm mở form và quyền sửa.
+- `src/style.css`: thêm nền luân phiên rất nhạt theo màu chủ đạo xanh lá, dùng token theme và giữ màu riêng cho trạng thái; bổ sung style phân trang/nút icon, cập nhật độ rộng cột sau khi thêm STT.
+- Đã cập nhật quy chuẩn trong `THIETBI.md`. Không thay đổi Supabase, migration, dữ liệu, Production config hoặc quyền truy cập.
+- Các commit trên main:
+  - App: `e3bb9c3d1d4c1082d1bb85b9676e02d4ccc7407b`
+  - CSS: `59a19dabc37376ecd3fe07ef0778f6919547e60a`
+  - Chuẩn UI: `9ef0ee746c32dfb2f37ad008f4bdaeab91098e0a`
+- GitHub Actions cho commit mới nhất đã được kích hoạt: Build and test run `46336627197`; Deploy to GitHub Pages run `46336627187`. Tại thời điểm ghi nhận, cả hai còn `in_progress`; chưa kết luận build/test hoặc deploy thành công. Cần kiểm tra kết quả Actions trước khi xác nhận hoàn tất.
+- Chưa kiểm tra trực tiếp giao diện trên trình duyệt/điện thoại. Sau khi CI/Pages hoàn tất, người dùng cần mở trang danh mục để nghiệm thu thực tế.
