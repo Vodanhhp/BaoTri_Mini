@@ -3808,3 +3808,22 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
  #root .app-shell .reports-overview-summary span{padding:10px;font-size:10px}
  #root .app-shell .reports-overview-summary b{font-size:18px}
 }
+
+
+/* Reports tabs: nối tab đang chọn trực tiếp với khung báo cáo và ẩn thanh cuộn phụ. */
+#root .app-shell .reports-hub-tabs{
+  scrollbar-width:none;
+}
+#root .app-shell .reports-hub-tabs::-webkit-scrollbar{
+  display:none;
+}
+#root .app-shell .reports-hub-tabs button.active{
+  border-bottom-color:var(--panel);
+  margin-bottom:-1px;
+}
+#root .app-shell .reports-hub-content{
+  padding-top:0;
+}
+@media(max-width:680px){
+  #root .app-shell .reports-hub-content{padding-top:0}
+}
