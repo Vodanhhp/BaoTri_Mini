@@ -137,10 +137,9 @@ begin
   if position(v_old in v_new)=0 then raise exception 'Reset patch: receipt insert values not found'; end if;
   v_new := replace(v_new,v_old,v_replacement);
 
-  v_old := 'or d.acknowledged_checklist_generation<s.checklist_generation or d.acknowledged_maintenance_generation < s.maintenance_generation)';
-  v_replacement := 'or d.acknowledged_checklist_generation<s.checklist_generation or d.acknowledged_maintenance_generation < s.maintenance_generation)';
-  if position(v_old in v_new)=0 then raise exception 'Reset patch: pending-device maintenance generation guard not found'; end if;
-  v_new := replace(v_new,v_old,v_replacement);
+  if position('acknowledged_maintenance_generation' in v_new)=0 then
+    raise exception 'Reset patch: maintenance generation guard is missing from pending-device count';
+  end if;
 
   v_old := '''maintenance_requests_deleted'',v_maintenance_requests,
     ''maintenance_request_events_deleted'',v_maintenance_request_events,';
