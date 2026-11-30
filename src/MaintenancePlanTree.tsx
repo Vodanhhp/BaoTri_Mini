@@ -1,7 +1,7 @@
 import { Fragment } from 'react'\nimport type { CSSProperties, ReactNode } from 'react'\nimport { Printer, Folder, FileText } from 'lucide-react'
 import type { Asset, MaintenanceTask } from './db'
 
-type Period = 'week'|'month'|'quarter'|'year'
+type Period = 'week'|'month'|'quarter'|'year'|'all'
 type Props = {
   organizationName: string
   assets: Asset[]
@@ -48,7 +48,7 @@ function buildTree(tasks:MaintenanceTask[],period:Period):PlanNode[]{
 export default function MaintenancePlanTree({organizationName,assets,tasks,period,rangeLabel}:Props){
   const tree=buildTree(tasks,period)
   const assetName=(id:string)=>{const asset=assets.find(item=>item.id===id);return asset?asset.code+' · '+asset.name:'Thiết bị không còn trong danh mục'}
-  const title=period==='week'?'KẾ HOẠCH BẢO TRÌ TUẦN':period==='month'?'KẾ HOẠCH BẢO TRÌ THÁNG':period==='quarter'?'KẾ HOẠCH BẢO TRÌ QUÝ':'KẾ HOẠCH BẢO TRÌ NĂM'
+  const title=period==='week'?'KẾ HOẠCH BẢO TRÌ TUẦN':period==='month'?'KẾ HOẠCH BẢO TRÌ THÁNG':period==='quarter'?'KẾ HOẠCH BẢO TRÌ QUÝ':period==='all'?'KẾ HOẠCH BẢO TRÌ TỔNG HỢP':'KẾ HOẠCH BẢO TRÌ NĂM'
   const renderNodes=(nodes:PlanNode[],depth=0):ReactNode=>nodes.map(node=>node.kind==='folder'
     ? <div className="maintenance-plan-node" key={node.key} style={{'--plan-depth':depth} as CSSProperties}><div className="maintenance-plan-folder"><Folder size={15}/><b>{node.label}</b><span>{node.children?.reduce((sum,child)=>sum+(child.kind==='task'?1:child.children?.length||0),0)} mục</span></div>{node.children?.length?renderNodes(node.children,depth+1):<small className="maintenance-plan-empty">Chưa có công việc</small>}</div>
     : <div className="maintenance-plan-task" key={node.key} style={{'--plan-depth':depth} as React.CSSProperties}><FileText size={14}/><div><b>{node.task?.title}</b><small>{dateVN(node.task?.dueDate||'')} · {assetName(node.task?.assetId||'')} · {node.task?.scheduleLevel?'Cấp '+node.task.scheduleLevel:'Bảo trì'}</small></div><span className={'status '+(node.task?.status==='Hoàn thành'?'green':node.task?.status==='Quá hạn'?'red':'orange')}>{node.task?.status}</span></div>)
