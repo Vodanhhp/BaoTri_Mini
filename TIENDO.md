@@ -2770,3 +2770,12 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bên trong Báo cáo có hai nhóm: Báo cáo tổng hợp (thiết bị/vật tư/bảo trì–sửa chữa theo quyền hiện có) và Báo cáo Checklist.
 - Chuyển màn hình báo cáo Checklist ra khỏi menu con của Checklist; Checklist vẫn giữ Tổng quan, Quản lý mẫu, Lịch sử và Thông báo. Dùng lại component, bộ lọc, dữ liệu, xuất Excel và quyền hiện có, không sao chép nghiệp vụ báo cáo.
 - Không thay đổi dữ liệu, schema, migration, Supabase hoặc lịch sử.
+
+
+## 30/11/2026 — Chốt cấu trúc 5 tab trang Báo cáo
+- Theo xác nhận của người dùng, trang Báo cáo được tổ chức thành 5 tab: **Tổng hợp**, **Checklist**, **Nhập xuất vật tư**, **Bảo trì – Sửa chữa**, **Tình trạng thiết bị**.
+- Mỗi tab báo cáo chuyên biệt chỉ hiển thị nội dung đúng nhóm; tab Tổng hợp hiển thị các chỉ số tổng quan theo quyền truy cập. Báo cáo Checklist tiếp tục tái sử dụng ChecklistPanel ở chế độ reportOnly.
+- Trên PC, các tab nằm ngang; trên mobile, thanh tab cuộn ngang, giữ nhãn trên một dòng và không ép vỡ bố cục. Nội dung, bộ lọc kỳ và xuất Excel hiện có được giữ lại theo từng nhóm.
+- Chỉ thay đổi frontend và tài liệu tiến độ; không thay đổi dữ liệu, schema, migration, Supabase hoặc quyền nghiệp vụ.
+- Đã cập nhật src/App.tsx, src/ReportsPanel.tsx, src/style.css.
+- Cần chạy kiểm thử/build và kiểm tra GitHub Pages trước khi xác nhận giao diện đã sẵn sàng.
