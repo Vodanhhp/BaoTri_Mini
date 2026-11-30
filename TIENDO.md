@@ -2712,3 +2712,11 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bảng cấu hình bảo trì trong chi tiết thiết bị sau khi bỏ STT phải chia lại độ rộng 6 cột: Chu kỳ 18%, Cấp độ 10%, Ngày bắt đầu 17%, Ngày bảo trì đầu tiên 22%, Trạng thái 21%, Thao tác 12%; giữ chữ Chu kỳ trên một dòng. Trên màn hình hẹp cho phép cuộn ngang thay vì ép chữ/cột quá nhỏ.
 
 - Khắc phục dứt điểm bảng cấu hình bảo trì trong chi tiết thiết bị: dùng colgroup 6 cột với tỷ lệ cố định, table-layout fixed và min-width 900px; ghi đè min-width 1060px chung của maintenance-table. Cột Chu kỳ 20%, chữ không xuống dòng; bảng cuộn ngang khi khung hiển thị hẹp.
+
+
+## 30/11/2026 — Thiết kế thử nghiệm cây Kế hoạch Bảo trì và bản in A4
+- Bổ sung giao diện **Cây kế hoạch** trong phân hệ Bảo trì, bên cạnh **Danh sách công việc** hiện có.
+- Cây kế hoạch tổng hợp các công việc bảo trì đã có theo mốc ngày đến hạn: tuần → tháng → quý → năm; chọn tuần/tháng/quý/năm hoặc toàn bộ lịch.
+- Bổ sung bản in A4 ngang, có tên đơn vị, kỳ kế hoạch, tổng số công việc/thiết bị, bảng công việc theo cây thời gian và khu vực ký người lập/người phê duyệt.
+- Bản in lấy dữ liệu công việc hiện có, không tạo bản ghi mới; không thay đổi schema, migration, dữ liệu hay cấu hình Supabase.
+- Đây là bản giao diện thử nghiệm để người dùng xem và góp ý. Cây hiện tại phân nhóm theo ngày đến hạn của từng công việc; chưa bổ sung nghiệp vụ lập công việc trực tiếp tại nút Năm/Quý/Tháng/Tuần độc lập.
