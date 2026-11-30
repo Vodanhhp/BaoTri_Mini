@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { formatDateVN, formatDateTimeVN } from './lib/dateTime'
 import type { Session } from '@supabase/supabase-js'
-import { Activity, Download, Archive, BarChart3, Building2, Check, Hash, Info, LayoutDashboard, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Settings, UserRound, Wrench, X, RotateCcw, ImagePlus, Menu, Trash2, Package, ClipboardCheck, Wifi, WifiOff } from 'lucide-react'
+import { Activity, Download, Archive, BarChart3, Building2, Check, Hash, Info, LayoutDashboard, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Settings, UserRound, Wrench, X, RotateCcw, ImagePlus, Menu, Trash2, Package, ClipboardCheck, Wifi, WifiOff, Pencil } from 'lucide-react'
 import AuthScreen from './AuthScreen'
 import CloudAssetsPanel from './CloudAssetsPanel'
 import InventoryPanel from './InventoryPanel'
@@ -158,6 +158,8 @@ export default function App() {
   const [locationFilter, setLocationFilter] = useState('Tất cả vị trí')
   const [statusFilter, setStatusFilter] = useState('Tất cả trạng thái')
   const [sortBy, setSortBy] = useState('updatedAt')
+  const [assetPage,setAssetPage]=useState(1)
+  const [assetPageSize,setAssetPageSize]=useState(10)
   const [editing, setEditing] = useState<Asset | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [detailAsset, setDetailAsset] = useState<Asset | null>(null)
@@ -664,7 +666,12 @@ export default function App() {
     return b.updatedAt.localeCompare(a.updatedAt)
   }), [assets, query, categoryFilter, locationFilter, statusFilter, sortBy, showArchived, showDeleted, organizationContexts, organizationId])
 
-  const resetFilters = () => { setQuery(''); setCategoryFilter('Tất cả nhóm'); setLocationFilter('Tất cả vị trí'); setStatusFilter('Tất cả trạng thái'); setSortBy('updatedAt') }
+  const assetPageCount=Math.max(1,Math.ceil(visibleAssets.length/assetPageSize))
+  const safeAssetPage=Math.min(assetPage,assetPageCount)
+  const paginatedAssets=useMemo(()=>visibleAssets.slice((safeAssetPage-1)*assetPageSize,safeAssetPage*assetPageSize),[visibleAssets,safeAssetPage,assetPageSize])
+  useEffect(()=>{setAssetPage(1)},[query,categoryFilter,locationFilter,statusFilter,sortBy,showArchived,showDeleted,assetPageSize])
+  useEffect(()=>{if(assetPage!==safeAssetPage)setAssetPage(safeAssetPage)},[assetPage,safeAssetPage])
+  const resetFilters = () => { setQuery(''); setCategoryFilter('Tất cả nhóm'); setLocationFilter('Tất cả vị trí'); setStatusFilter('Tất cả trạng thái'); setSortBy('updatedAt');setAssetPage(1) }
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2600) }
   const exportAssets = async () => {
     if(!canExport)return
@@ -1442,15 +1449,30 @@ export default function App() {
               <button type="button" className="soft-btn asset-reset-btn" onClick={resetFilters}><RotateCcw size={14}/> Đặt lại</button>
             </div>
           </div>
-          <div className="table-wrap table-standard-wrap asset-list-table-wrap"><table className="table-standard asset-list-table"><thead><tr><th>Mã / Tên thiết bị</th><th>Nhóm</th><th>Vị trí</th><th>Ngày sử dụng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-            {visibleAssets.length===0&&<tr><td colSpan={6}><div className="table-empty-state">{query.trim()||categoryFilter!=='Tất cả nhóm'||locationFilter!=='Tất cả vị trí'||statusFilter!=='Tất cả trạng thái'?'Không tìm thấy thiết bị phù hợp với điều kiện lọc.':showDeleted?'Chưa có thiết bị nào trong danh sách đã xóa.':showArchived?'Chưa có thiết bị nào trong Lưu kho.':'Chưa có thiết bị trong danh sách quản lý.'}</div></td></tr>}
-            {visibleAssets.map(asset=><tr key={asset.id} className={asset.deletedAt?'asset-deleted-row':''}>
+          <div className="table-wrap table-standard-wrap asset-list-table-wrap"><table className="table-standard asset-list-table"><thead><tr><th className="asset-stt-column">STT</th><th>Mã / Tên thiết bị</th><th>Nhóm</th><th>Vị trí</th><th>Ngày sử dụng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+            {visibleAssets.length===0&&<tr><td colSpan={7}><div className="table-empty-state">{query.trim()||categoryFilter!=='Tất cả nhóm'||locationFilter!=='Tất cả vị trí'||statusFilter!=='Tất cả trạng thái'?'Không tìm thấy thiết bị phù hợp với điều kiện lọc.':showDeleted?'Chưa có thiết bị nào trong danh sách đã xóa.':showArchived?'Chưa có thiết bị nào trong Lưu kho.':'Chưa có thiết bị trong danh sách quản lý.'}</div></td></tr>}
+            {paginatedAssets.map((asset,index)=><tr key={asset.id} className={asset.deletedAt?'asset-deleted-row':''}>
+              <td className="asset-stt-cell">{(safeAssetPage-1)*assetPageSize+index+1}</td>
               <td><button className="asset-title-btn" onClick={()=>{setDetailAsset(asset);setSelectedAssetStatus(asset.archivedAt?'Lưu kho':asset.status);setStatusPickerOpen(false);void loadAssetHistory(asset.id,asset.code)}}><b>{asset.code}</b><small>{displayAssetName(asset)}</small></button></td>
               <td>{asset.category}</td><td>{asset.location||'—'}</td><td>{dateText(asset.commissionedAt)}</td>
               <td><span className={'status '+(asset.deletedAt?'red':asset.archivedAt?'gray':asset.status==='Đang hoạt động'?'green':asset.status==='Đang sửa chữa'?'orange':asset.status==='Thanh lý'?'red':'gray')}>{asset.deletedAt?'ĐÃ XÓA':asset.archivedAt?'Đã lưu kho':asset.status}</span></td>
-              <td className="actions">{showDeleted?null:showArchived ? ((localPreview||canUpdate) ? <button className="text-btn success-text" onClick={()=>void restoreAsset(asset)}><RotateCcw size={13}/> Khôi phục</button> : null) : <>{(localPreview||canUpdate)&&<button className="text-btn" onClick={()=>void openAssetEditor(asset)}>Sửa</button>}{canDelete&&!asset.deletedAt&&<button className="text-btn danger" onClick={()=>void deleteAsset(asset)} title="Đánh dấu xóa mềm"><Trash2 size={14}/> Xóa</button>}</>}</td>
+              <td className="actions">{showDeleted?null:showArchived ? ((localPreview||canUpdate) ? <button className="text-btn success-text" onClick={()=>void restoreAsset(asset)}><RotateCcw size={13}/> Khôi phục</button> : null) : <>{(localPreview||canUpdate)&&<button type="button" className="asset-edit-icon-btn" onClick={()=>void openAssetEditor(asset)} aria-label={'Sửa thiết bị '+asset.code} title="Sửa thiết bị"><Pencil size={15}/></button>}{canDelete&&!asset.deletedAt&&<button className="text-btn danger" onClick={()=>void deleteAsset(asset)} title="Đánh dấu xóa mềm"><Trash2 size={14}/> Xóa</button>}</>}</td>
             </tr>)}
           </tbody></table></div>
+          <div className="asset-pagination" aria-label="Phân trang danh mục thiết bị">
+            <div className="asset-pagination-summary">Hiển thị <b>{visibleAssets.length===0?0:(safeAssetPage-1)*assetPageSize+1}–{Math.min(safeAssetPage*assetPageSize,visibleAssets.length)}</b> / <b>{visibleAssets.length}</b> thiết bị</div>
+            <div className="asset-pagination-controls">
+              <label>Hiển thị
+                <select aria-label="Số thiết bị mỗi trang" value={assetPageSize} onChange={event=>setAssetPageSize(Number(event.target.value))}>
+                  <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
+                </select>
+                <span>/ trang</span>
+              </label>
+              <button type="button" className="asset-page-btn" disabled={safeAssetPage<=1} onClick={()=>setAssetPage(page=>Math.max(1,page-1))} aria-label="Trang trước">‹</button>
+              <span className="asset-page-indicator">Trang <b>{safeAssetPage}</b> / {assetPageCount}</span>
+              <button type="button" className="asset-page-btn" disabled={safeAssetPage>=assetPageCount} onClick={()=>setAssetPage(page=>Math.min(assetPageCount,page+1))} aria-label="Trang sau">›</button>
+            </div>
+          </div>
         </div>
         <div className="footnote"><ShieldCheck size={15}/> Thiết bị Local thuộc phạm vi tổ chức hiện chọn. Dùng Local ↔ Cloud để nhập hoặc tải hồ sơ có kiểm soát. Ảnh chưa đồng bộ Cloud.</div>
           </>}
