@@ -81,7 +81,7 @@ export default function App() {
   const [organizationContexts,setOrganizationContexts]=useState<OrganizationContext[]>([])
   const [organizationId,setOrganizationId]=useState('')
   const [activeModule,setActiveModule]=useState<'dashboard'|'assets'|'inventory'|'maintenance'|'maintenancePlan'|'checklist'|'reports'>('dashboard')
-  const [reportsTab,setReportsTab]=useState<'general'|'checklist'>('general')
+  const [reportsTab,setReportsTab]=useState<'general'|'checklist'|'materials'|'maintenance'|'assets'>('general')
   const [organizationReady,setOrganizationReady]=useState(false)
   const [equipmentCatalog,setEquipmentCatalog]=useState<OrganizationEquipmentCatalogRecord|null>(null)
   const [equipmentCatalogLoading,setEquipmentCatalogLoading]=useState(false)
@@ -1419,14 +1419,17 @@ export default function App() {
           ? <ChecklistPanel onDataError={(message,detail,retry)=>setSystemNotification({title:"Không thể tải dữ liệu Checklist",message,detail,onRetry:retry})} onDataLoaded={()=>setSystemNotification(null)} organizationId={localPreview?'local-preview':organizationId} organizationName={currentOrganization?.name||'Đơn vị sử dụng'} userLabel={profileDisplayName||session?.user.email||'Chế độ thử nghiệm Local'} userId={session?.user.id||'local-preview-user'} canView={localPreview||canViewChecklist} canManage={localPreview||canManageChecklist} canExecute={localPreview||canExecuteChecklist} canCreateMaintenance={localPreview||canCreateMaintenance} assets={assets} initialAssetId={checklistInitialAssetId} onInitialAssetHandled={()=>setChecklistInitialAssetId(null)}/>
           : activeModule==='reports'
           ? <section className="reports-hub">
-              <div className="checklist-tabs reports-hub-tabs" role="tablist" aria-label="Loại báo cáo">
-                {(localPreview||canView||canInventoryView||canViewMaintenance)&&<button type="button" role="tab" aria-selected={reportsTab==='general'} className={reportsTab==='general'?'active':''} onClick={()=>setReportsTab('general')}><BarChart3 size={15}/> Báo cáo tổng hợp</button>}
-                {(localPreview||canViewChecklist)&&<button type="button" role="tab" aria-selected={reportsTab==='checklist'} className={reportsTab==='checklist'?'active':''} onClick={()=>setReportsTab('checklist')}><ClipboardCheck size={15}/> Báo cáo Checklist</button>}
+              <div className="reports-hub-tabs" role="tablist" aria-label="Loại báo cáo">
+                {(localPreview||canView||canInventoryView||canViewMaintenance)&&<button type="button" role="tab" aria-selected={reportsTab==='general'} className={reportsTab==='general'?'active':''} onClick={()=>setReportsTab('general')}><BarChart3 size={15}/><span>Tổng hợp</span></button>}
+                {(localPreview||canViewChecklist)&&<button type="button" role="tab" aria-selected={reportsTab==='checklist'} className={reportsTab==='checklist'?'active':''} onClick={()=>setReportsTab('checklist')}><ClipboardCheck size={15}/><span>Checklist</span></button>}
+                {(localPreview||canInventoryView)&&<button type="button" role="tab" aria-selected={reportsTab==='materials'} className={reportsTab==='materials'?'active':''} onClick={()=>setReportsTab('materials')}><Package size={15}/><span>Nhập xuất vật tư</span></button>}
+                {(localPreview||canViewMaintenance)&&<button type="button" role="tab" aria-selected={reportsTab==='maintenance'} className={reportsTab==='maintenance'?'active':''} onClick={()=>setReportsTab('maintenance')}><Wrench size={15}/><span>Bảo trì – Sửa chữa</span></button>}
+                {(localPreview||canView)&&<button type="button" role="tab" aria-selected={reportsTab==='assets'} className={reportsTab==='assets'?'active':''} onClick={()=>setReportsTab('assets')}><Building2 size={15}/><span>Tình trạng thiết bị</span></button>}
               </div>
               {reportsTab==='checklist'&&(localPreview||canViewChecklist)
                 ? <ChecklistPanel reportOnly onDataError={(message,detail,retry)=>setSystemNotification({title:"Không thể tải dữ liệu báo cáo Checklist",message,detail,onRetry:retry})} onDataLoaded={()=>setSystemNotification(null)} organizationId={localPreview?'local-preview':organizationId} organizationName={currentOrganization?.name||'Đơn vị sử dụng'} userLabel={profileDisplayName||session?.user.email||'Chế độ thử nghiệm Local'} userId={session?.user.id||'local-preview-user'} canView={localPreview||canViewChecklist} canManage={localPreview||canManageChecklist} canExecute={localPreview||canExecuteChecklist} canCreateMaintenance={localPreview||canCreateMaintenance} assets={assets}/>
                 : (localPreview||canView||canInventoryView||canViewMaintenance)
-                  ? <ReportsPanel organizationId={localPreview?'local-preview':organizationId} organizationName={currentOrganization?.name||'Đơn vị sử dụng'} assets={assets} canViewAssets={localPreview||canView} canViewMaintenance={localPreview||canViewMaintenance} canViewInventory={localPreview||canInventoryView} canExport={canExport} supabaseClient={supabase}/>
+                  ? <ReportsPanel reportTab={reportsTab==='materials'||reportsTab==='maintenance'||reportsTab==='assets'?reportsTab:'general'} organizationId={localPreview?'local-preview':organizationId} organizationName={currentOrganization?.name||'Đơn vị sử dụng'} assets={assets} canViewAssets={localPreview||canView} canViewMaintenance={localPreview||canViewMaintenance} canViewInventory={localPreview||canInventoryView} canExport={canExport} supabaseClient={supabase}/>
                   : <div className="panel">Tài khoản chưa được cấp quyền xem loại báo cáo này.</div>}
             </section>
           : activeModule==='maintenance'||activeModule==='maintenancePlan'
