@@ -2805,3 +2805,35 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Đã bỏ trường chọn “Chu kỳ bảo trì” khỏi form cập nhật thiết bị vì lịch bảo trì hiện được quản lý bằng các cấu hình độc lập nhiều cấp độ.
 - Chỉ thay đổi giao diện form cập nhật thiết bị; không xóa cột/dữ liệu chu kỳ cũ, không thay đổi dữ liệu thiết bị, lịch bảo trì, cấu hình chu kỳ hoặc database.
 - Các khu vực khác như dữ liệu xuất Excel và thông tin chi tiết thiết bị không nằm trong phạm vi yêu cầu này.
+
+
+## CHECKPOINT TẠM DỪNG — 30/11/2026
+
+### Trạng thái mã nguồn và kiểm tra tự động
+- Nhánh làm việc: `main`; commit mới nhất tại thời điểm lưu: `ff20c9b2ae72f9b40fe37619813713b5b01b286d`.
+- Thay đổi chức năng gần nhất: bỏ trường legacy “Chu kỳ bảo trì” khỏi form cập nhật thiết bị. Cấu hình bảo trì nhiều cấp độ vẫn là nơi quản lý chu kỳ; dữ liệu legacy và các khu vực hiển thị khác không bị xóa/sửa.
+- Đã rà soát phần thay đổi gần nhất và so sánh commit: commit `ff20c9b` chỉ cập nhật tài liệu TIENDO sau commit code `c4f84c4`; không phát hiện thêm thay đổi mã nguồn ngoài phạm vi yêu cầu.
+- GitHub Actions **Build and test** run `46408652878`: Success. Cả Unit tests và Build đều Success.
+- GitHub Actions **Deploy to GitHub Pages** run `46408652816`: Success, cùng commit `ff20c9b`.
+- Website GitHub Pages đã được workflow triển khai thành công theo commit trên. Chưa thực hiện kiểm tra trực quan thủ công trên PC/điện thoại sau deploy.
+
+### Các nội dung đã hoàn tất trong phiên 30/11
+- Cấu hình bảo trì nhiều cấp độ độc lập theo thiết bị; các migration liên quan đã được apply Production như ghi ở phần trên.
+- Reset toàn bộ phân hệ Bảo trì: migration `20261130083722_reset_full_maintenance_module.sql` đã apply Production; mới cập nhật chức năng reset, **chưa thực hiện reset/xóa dữ liệu của tổ chức nào**.
+- Chuẩn hóa mẫu in A4 ở trạng thái tạm chấp nhận; vẫn cần người dùng kiểm tra bản in/PDF thực tế.
+- Menu chính đã gom nhóm; trang Báo cáo có 5 tab độc lập.
+- Báo cáo tổng hợp chỉ hiển thị chỉ số, không liệt kê công việc/phiếu cụ thể; đã bổ sung 5 chỉ số Checklist theo kỳ lọc và theo quyền xem Checklist.
+- Đã bỏ trường “Chu kỳ bảo trì” khỏi form cập nhật thiết bị; không xóa dữ liệu legacy hoặc thay đổi cấu hình bảo trì.
+
+### Việc cần kiểm tra khi tiếp tục
+1. Mở website trên PC và điện thoại; kiểm tra đăng nhập, menu, 5 tab Báo cáo và form cập nhật thiết bị không còn trường “Chu kỳ bảo trì”.
+2. Kiểm tra số liệu Báo cáo tổng hợp theo từng kỳ, đặc biệt nhóm Checklist: tổng lượt, Đạt, Không đạt, Bỏ qua, Không Checklist; đối chiếu tab Báo cáo Checklist.
+3. Kiểm tra in/PDF thực tế các mẫu A4 sau khi chuẩn hóa; chưa coi là đã nghiệm thu chỉ dựa vào build.
+4. Kiểm tra luồng Super Admin: checkpoint trước ghi nhận tài khoản Super Admin đăng nhập nhưng bị đưa vào giao diện doanh nghiệp thông thường. Vấn đề này **chưa được xác nhận đã khắc phục**; khi tiếp tục cần kiểm tra session, role/claims, organization mapping và route guard trên môi trường Test Preview trước.
+5. Nếu cần thử chức năng Reset toàn bộ Bảo trì, phải chọn đúng tổ chức test và xác nhận phạm vi dữ liệu trước khi thực hiện; không suy ra rằng migration đã tự xóa dữ liệu.
+
+### Giới hạn của lần rà soát này
+- Đã kiểm tra trạng thái commit, phần thay đổi gần nhất và kết quả CI/deploy trên GitHub.
+- Chưa chạy phiên kiểm thử tương tác thực tế trên trình duyệt, chưa đăng nhập tài khoản doanh nghiệp/Super Admin, chưa tạo hoặc xóa dữ liệu nghiệp vụ, chưa kiểm tra in giấy.
+- Không có migration, thay đổi database, quyền, secrets, hosting hay cấu hình domain nào được thực hiện thêm trong bước lưu checkpoint này.
+- Điểm dừng an toàn: mã nguồn `main` đã build và deploy thành công; các bước còn lại là kiểm tra giao diện/nghiệp vụ thực tế, không cần tự ý merge hoặc thay đổi Production để lưu checkpoint.
