@@ -87,5 +87,5 @@ test('checklist, repair and maintenance have separate business navigation and vi
   assert.match(maintenance, /row.kind==='Sửa chữa'/)
   assert.match(maintenance, /Kế hoạch và lịch bảo trì/)
   assert.match(maintenance, /Phiếu sửa chữa/)
-  assert.match(maintenance, /Lịch sử chung của thiết bị/)
+  assert.match(maintenance, /lịch sử chung của thiết bị/)
 })
