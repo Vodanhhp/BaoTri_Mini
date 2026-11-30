@@ -21,8 +21,18 @@ test('deleted equipment detail is labeled deleted and cannot offer editing', () 
 })
 
 test('equipment table displays a useful empty state for every list mode', () => {
-  assert.match(app, /visibleAssets\.length===0&&<tr><td colSpan=\{6\}><div className="table-empty-state">/)
+  assert.match(app, /visibleAssets\.length===0&&<tr><td colSpan=\{7\}><div className="table-empty-state">/)
   assert.match(app, /Không tìm thấy thiết bị phù hợp với điều kiện lọc\./)
   assert.match(app, /Chưa có thiết bị nào trong danh sách đã xóa\./)
   assert.match(app, /Chưa có thiết bị nào trong Lưu kho\./)
+})
+
+
+test('equipment catalog includes sequential STT, pagination controls and icon-only edit action', () => {
+  assert.match(app, /<th className="asset-stt-column">STT<\/th>/)
+  assert.match(app, /const \[assetPageSize,setAssetPageSize\]=useState\(10\)/)
+  assert.match(app, /paginatedAssets\.map\(\(asset,index\)/)
+  assert.match(app, /\(safeAssetPage-1\)\*assetPageSize\+index\+1/)
+  assert.match(app, /aria-label="Phân trang danh mục thiết bị"/)
+  assert.match(app, /<Pencil size=\{15\}\/>/)
 })
