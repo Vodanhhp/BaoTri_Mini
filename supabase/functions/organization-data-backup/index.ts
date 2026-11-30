@@ -9,7 +9,7 @@ const ALLOWED_ORIGINS=new Set([
   'http://localhost:5173',
   'http://127.0.0.1:5173'
 ])
-const PREVIEW_ORIGIN=/^https:\/\/baotri-mini-new-preview-[a-z0-9-]+-tuanluongpham-8256\.vercel\.app$/
+const PREVIEW_ORIGIN=/^https:\/\/baotri-mini-[a-z0-9-]+-tuanluongpham-8256\.vercel\.app$/
 const cors=(origin:string|null)=>({
   'Access-Control-Allow-Origin':origin&&(ALLOWED_ORIGINS.has(origin)||PREVIEW_ORIGIN.test(origin))?origin:ORIGIN,
   'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, traceparent, tracestate, baggage',
