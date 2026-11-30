@@ -50,7 +50,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [message,setMessage]=useState('')
- const [historyTab,setHistoryTab]=useState<'plan'|'reset'>('plan')
+ const [historyTab,setHistoryTab]=useState<'plan'|'backup'|'restore'|'reset'>('plan')
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
@@ -151,7 +151,9 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
     <section className="subscription-history-card">
      <div className="subscription-history-head"><div><h3>Lịch sử hoạt động</h3><p>Theo dõi các yêu cầu đã gửi và kết quả xử lý.</p></div></div>
      <div className="subscription-history-tabs" role="tablist" aria-label="Lịch sử thuê bao">
-      <button type="button" role="tab" aria-selected={historyTab==='plan'} className={historyTab==='plan'?'active':''} onClick={()=>setHistoryTab('plan')}>Đổi Plan</button>
+      <button type="button" role="tab" aria-selected={historyTab==='plan'} className={historyTab==='plan'?'active':''} onClick={()=>setHistoryTab('plan')}>Thuê bao / Đổi Plan</button>
+      <button type="button" role="tab" aria-selected={historyTab==='backup'} className={historyTab==='backup'?'active':''} onClick={()=>setHistoryTab('backup')}>Sao lưu</button>
+      <button type="button" role="tab" aria-selected={historyTab==='restore'} className={historyTab==='restore'?'active':''} onClick={()=>setHistoryTab('restore')}>Khôi phục</button>
       <button type="button" role="tab" aria-selected={historyTab==='reset'} className={historyTab==='reset'?'active':''} onClick={()=>setHistoryTab('reset')}>Yêu cầu Reset</button>
      </div>
      {historyTab==='plan'?<div role="tabpanel" className="subscription-history-panel">
@@ -162,7 +164,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
        <td className="table-note-cell">{request.request_note&&<small>Lý do: {request.request_note}</small>}{request.review_note&&<small>Phản hồi: {request.review_note}</small>}{!request.request_note&&!request.review_note?'—':null}</td>
        <td><span className={'status '+(request.status==='approved'?'green':request.status==='rejected'?'red':'orange')}>{request.status==='approved'?'Đã duyệt':request.status==='rejected'?'Từ chối':'Chờ duyệt'}</span></td>
       </tr>)}</tbody></table></div>}
-     </div>:<div role="tabpanel" className="subscription-history-panel"><OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="history"/></div>}
+     </div>:historyTab==='reset'?<div role="tabpanel" className="subscription-history-panel"><OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="history"/></div>:<div role="tabpanel" className="subscription-history-panel"><div className="subscription-history-placeholder"><b>{historyTab==='backup'?'Lịch sử sao lưu':'Lịch sử khôi phục'}</b><p>Chức năng sao lưu và khôi phục chưa được triển khai nên hiện chưa có bản ghi để hiển thị. Khi chức năng hoạt động, lịch sử sẽ được lưu tại đây.</p></div></div>}
     </section>
    </>}
    <div className="modal-actions"><button className="soft-btn" onClick={()=>void load()} disabled={loading||busy}>Làm mới</button><button className="soft-btn" onClick={onClose}>Đóng</button></div>
