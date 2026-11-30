@@ -2604,3 +2604,9 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
   - Chuẩn UI: `9ef0ee746c32dfb2f37ad008f4bdaeab91098e0a`
 - GitHub Actions cho commit mới nhất đã được kích hoạt: Build and test run `46336627197`; Deploy to GitHub Pages run `46336627187`. Tại thời điểm ghi nhận, cả hai còn `in_progress`; chưa kết luận build/test hoặc deploy thành công. Cần kiểm tra kết quả Actions trước khi xác nhận hoàn tất.
 - Chưa kiểm tra trực tiếp giao diện trên trình duyệt/điện thoại. Sau khi CI/Pages hoàn tất, người dùng cần mở trang danh mục để nghiệm thu thực tế.
+
+
+### Bổ sung kiểm thử và trạng thái CI — 30/11/2026
+- Lần CI đầu sau thay đổi UI phát hiện một test giao diện cũ đang cố định `colSpan={6}`; bảng hiện có thêm cột STT nên trạng thái rỗng hợp lệ cần `colSpan={7}`. Không phải lỗi nghiệp vụ; đã cập nhật assertion và thêm test kiểm tra STT/phân trang/icon Pencil trong `scripts/equipment-menu-ui.test.mjs`.
+- Commit test: `ffeceb4d6fae785a56c1a1a8f9e8ce967bfcfabd`.
+- CI rerun Build and test: `46336746603`; GitHub Pages: `46336746643`. Lần kiểm tra gần nhất cả hai còn đang chạy; không được coi là đã pass hoặc đã deploy cho đến khi kiểm tra kết quả cuối.
