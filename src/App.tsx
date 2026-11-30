@@ -107,6 +107,10 @@ export default function App() {
   const [expandedNavGroups,setExpandedNavGroups]=useState<Record<'assets'|'work'|'plans',boolean>>({assets:false,work:false,plans:false})
   const [cloudLease,setCloudLease]=useState<ActiveCloudLease|null>(null)
   useEffect(()=>{
+    if(activeModule==='reports'&&!(localPreview||canView||canInventoryView||canViewMaintenance)&&(localPreview||canViewChecklist))setReportsTab('checklist')
+  },[activeModule,localPreview,canView,canInventoryView,canViewMaintenance,canViewChecklist])
+
+  useEffect(()=>{
     const group=activeModule==='assets'||activeModule==='inventory'?'assets':activeModule==='maintenance'||activeModule==='checklist'?'work':activeModule==='maintenancePlan'?'plans':null
     if(group)setExpandedNavGroups(current=>({...current,[group]:true}))
   },[activeModule])
@@ -1424,7 +1428,7 @@ export default function App() {
                 {(localPreview||canViewChecklist)&&<button type="button" role="tab" aria-selected={reportsTab==='checklist'} className={reportsTab==='checklist'?'active':''} onClick={()=>setReportsTab('checklist')}><ClipboardCheck size={15}/><span>Checklist</span></button>}
                 {(localPreview||canInventoryView)&&<button type="button" role="tab" aria-selected={reportsTab==='materials'} className={reportsTab==='materials'?'active':''} onClick={()=>setReportsTab('materials')}><Package size={15}/><span>Nhập xuất vật tư</span></button>}
                 {(localPreview||canViewMaintenance)&&<button type="button" role="tab" aria-selected={reportsTab==='maintenance'} className={reportsTab==='maintenance'?'active':''} onClick={()=>setReportsTab('maintenance')}><Wrench size={15}/><span>Bảo trì – Sửa chữa</span></button>}
-                {(localPreview||canView)&&<button type="button" role="tab" aria-selected={reportsTab==='assets'} className={reportsTab==='assets'?'active':''} onClick={()=>setReportsTab('assets')}><Building2 size={15}/><span>Tình trạng thiết bị</span></button>}
+                {(localPreview||(canView&&canViewMaintenance))&&<button type="button" role="tab" aria-selected={reportsTab==='assets'} className={reportsTab==='assets'?'active':''} onClick={()=>setReportsTab('assets')}><Building2 size={15}/><span>Tình trạng thiết bị</span></button>}
               </div>
               {reportsTab==='checklist'&&(localPreview||canViewChecklist)
                 ? <ChecklistPanel reportOnly onDataError={(message,detail,retry)=>setSystemNotification({title:"Không thể tải dữ liệu báo cáo Checklist",message,detail,onRetry:retry})} onDataLoaded={()=>setSystemNotification(null)} organizationId={localPreview?'local-preview':organizationId} organizationName={currentOrganization?.name||'Đơn vị sử dụng'} userLabel={profileDisplayName||session?.user.email||'Chế độ thử nghiệm Local'} userId={session?.user.id||'local-preview-user'} canView={localPreview||canViewChecklist} canManage={localPreview||canManageChecklist} canExecute={localPreview||canExecuteChecklist} canCreateMaintenance={localPreview||canCreateMaintenance} assets={assets}/>
