@@ -2619,3 +2619,13 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Đã bổ sung test xác nhận icon Trash2, class nút xóa và nhãn trợ năng.
 - Commit App: `7765ca535ee2990b496f228067e65e277594878f`; CSS: `9b8a8a82fa416a90e6bc8746e1e3ed96c7294adb`; test: `a8d900a27e5cfc1c3e1e169ee9278825ee5d42c2`.
 - GitHub Actions sau các commit này cần được kiểm tra trạng thái cuối trước khi xác nhận build/deploy thành công; chưa kiểm thử trực tiếp giao diện trình duyệt.
+
+
+## Chuẩn hóa bảng dữ liệu nghiệp vụ doanh nghiệp — 30/11/2026
+- Phạm vi đã được người dùng xác nhận: màn hình nghiệp vụ doanh nghiệp; không áp dụng khu vực Superadmin. Thực hiện trên nhánh feature/business-table-standard, chưa merge và không tác động Production.
+- Bảng phiếu yêu cầu/lịch bảo dưỡng và báo cáo dùng wrapper/class bảng chuẩn; giữ nguyên cột, thao tác, phân quyền và dữ liệu.
+- Bổ sung màu hàng xen kẽ rất nhạt theo màu xanh chủ đạo, hover nhẹ và hỗ trợ theme sáng/tối. Bảng in và khu vực Superadmin không bị tác động.
+- Lịch sử giao dịch kho giữ nguyên append-only, chỉ đọc; không thêm nút sửa/xóa.
+- Cập nhật docs/UI_TABLE_STANDARD.md và scripts/uiConsistency.test.mjs. Cần chạy CI và kiểm tra trực quan desktop/tablet/mobile trước nghiệm thu.
+
+- Danh mục vật tư: thêm STT theo kết quả lọc và phân trang mặc định 10 dòng, tùy chọn 10/25/50; đồng bộ giữa bảng desktop và thẻ mobile. Xuất Excel vẫn lấy toàn bộ kết quả lọc, không giới hạn ở trang hiện tại.

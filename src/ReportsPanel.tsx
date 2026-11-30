@@ -329,7 +329,7 @@ export default function ReportsPanel({ organizationId, organizationName, assets,
         <span><b>{materialTotals.openingQuantity.toLocaleString('vi-VN')}</b> tồn đầu kỳ ghi nhận</span>
         <span><b>{materialTotals.adjustmentQuantity.toLocaleString('vi-VN')}</b> chênh lệch điều chỉnh · {materialTotals.adjustmentTransactions} lượt</span>
       </div>
-      <div className="table-wrap reports-table-wrap"><table className="period-report-table inventory-flow-report-table"><thead><tr>
+      <div className="table-wrap table-standard-wrap reports-table-wrap"><table className="table-standard period-report-table inventory-flow-report-table"><thead><tr>
         <th>Mã vật tư</th><th>Tên vật tư</th><th>Nhóm</th><th>ĐVT</th><th>Tồn đầu kỳ ghi nhận</th><th>Nhập trong kỳ</th><th>Lượt nhập</th><th>Xuất trong kỳ</th><th>Lượt xuất</th><th>Điều chỉnh kiểm kê</th><th>Tồn hiện tại</th>
       </tr></thead><tbody>
         {materialUsage.map(row => <tr key={row.itemId}>
@@ -351,11 +351,11 @@ export default function ReportsPanel({ organizationId, organizationName, assets,
         <span><b>{tasks.filter(row=>row.status==='Hoàn thành'&&row.completedAt&&localDateKey(row.completedAt)>=range.startDate&&localDateKey(row.completedAt)<=range.endDate).length}</b> lịch bảo dưỡng hoàn thành</span>
         <span><b>{overdueScheduledTasks.length}</b> lịch bảo dưỡng quá hạn hiện tại</span>
       </div>
-      <div className="table-wrap reports-table-wrap"><table className="period-report-table"><thead><tr><th>Ngày phát sinh</th><th>Hạn xử lý</th><th>Thiết bị</th><th>Loại</th><th>Nội dung</th><th>Trạng thái</th><th>Người yêu cầu</th><th>Người thực hiện</th><th>Kết quả</th></tr></thead><tbody>
+      <div className="table-wrap table-standard-wrap reports-table-wrap"><table className="table-standard period-report-table"><thead><tr><th>Ngày phát sinh</th><th>Hạn xử lý</th><th>Thiết bị</th><th>Loại</th><th>Nội dung</th><th>Trạng thái</th><th>Người yêu cầu</th><th>Người thực hiện</th><th>Kết quả</th></tr></thead><tbody>
         {maintenanceRequestRows.map(row=>{const asset=assets.find(item=>item.id===row.assetId);return <tr key={row.id}><td>{dateLabel(row.requestDate)}</td><td>{dateLabel(row.dueDate)}</td><td><b>{asset?.code||'—'}</b><small>{asset?.name||'Thiết bị không còn trong danh mục'}</small></td><td>{row.kind}</td><td>{row.description}{row.completedAt&&<small>Hoàn thành: {dateTimeLabel(row.completedAt)}</small>}</td><td>{row.status}</td><td>{row.requestedBy}</td><td>{row.performedBy||'—'}</td><td>{row.result||'—'}</td></tr>})}
       </tbody></table>{maintenanceRequestRows.length===0&&<div className="empty">Không có Phiếu yêu cầu phát sinh, đến hạn hoặc hoàn thành trong kỳ.</div>}</div>
       <h3 className="report-subheading">Công việc bảo dưỡng định kỳ</h3>
-      <div className="table-wrap reports-table-wrap"><table className="period-report-table"><thead><tr><th>Ngày đến hạn</th><th>Thiết bị</th><th>Công việc</th><th>Chu kỳ</th><th>Trạng thái</th><th>Ngày hoàn thành</th><th>Người thực hiện</th><th>Kết quả / ghi chú</th></tr></thead><tbody>
+      <div className="table-wrap table-standard-wrap reports-table-wrap"><table className="table-standard period-report-table"><thead><tr><th>Ngày đến hạn</th><th>Thiết bị</th><th>Công việc</th><th>Chu kỳ</th><th>Trạng thái</th><th>Ngày hoàn thành</th><th>Người thực hiện</th><th>Kết quả / ghi chú</th></tr></thead><tbody>
         {scheduledTasksInPeriod.map(row=>{const asset=assets.find(item=>item.id===row.assetId);const overdue=row.status!=='Hoàn thành'&&row.dueDate<todayKey;const completionEvent=maintenanceHistory.find(event=>event.recordType==='task'&&event.recordId===row.id&&event.eventType==='completed');return <tr key={row.id}><td>{dateLabel(row.dueDate)}</td><td><b>{asset?.code||'—'}</b><small>{asset?.name||'Thiết bị không còn trong danh mục'}</small></td><td>{row.title}</td><td>{row.frequency}</td><td>{overdue?'Quá hạn':row.status}</td><td>{dateTimeLabel(row.completedAt)}</td><td>{completionEvent?.actorLabel||'—'}</td><td>{row.readings||row.notes||'—'}</td></tr>})}
       </tbody></table>{scheduledTasksInPeriod.length===0&&<div className="empty">Không có công việc định kỳ đến hạn hoặc hoàn thành trong kỳ.</div>}</div>
     </section>}
@@ -363,7 +363,7 @@ export default function ReportsPanel({ organizationId, organizationName, assets,
     {canViewAssets && canViewMaintenance && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Tình trạng thiết bị</h2><p>{rangeLabel(period, range)} · chỉ hiển thị thiết bị có hoạt động bảo dưỡng, sửa chữa hoặc công việc định kỳ hoàn thành trong kỳ</p></div>{canExport && <button type="button" className="soft-btn" onClick={() => void exportDeviceActivities()}><Download size={16}/> Xuất Excel</button>}</div>
       <div className="report-summary"><span><b>{new Set(deviceActivities.map(row => row.assetId)).size}</b> thiết bị có hoạt động</span><span><b>{deviceActivities.filter(row => row.activityType === 'Bảo dưỡng').length}</b> lượt bảo dưỡng</span><span><b>{deviceActivities.filter(row => row.activityType === 'Sửa chữa').length}</b> lượt sửa chữa</span><span><b>{deviceActivities.filter(row => row.activityType === 'Bảo dưỡng định kỳ').length}</b> lượt công việc định kỳ</span></div>
-      <div className="table-wrap reports-table-wrap"><table className="period-report-table"><thead><tr><th>Ngày giờ</th><th>Thiết bị</th><th>Hoạt động</th><th>Nội dung / chi tiết</th><th>Người thực hiện</th><th>Kết quả</th></tr></thead><tbody>
+      <div className="table-wrap table-standard-wrap reports-table-wrap"><table className="table-standard period-report-table"><thead><tr><th>Ngày giờ</th><th>Thiết bị</th><th>Hoạt động</th><th>Nội dung / chi tiết</th><th>Người thực hiện</th><th>Kết quả</th></tr></thead><tbody>
         {deviceActivities.map(row => <tr key={row.id}><td>{dateTimeLabel(row.occurredAt)}</td><td><b>{row.assetCode}</b><small>{row.assetName}</small></td><td>{row.activityType}</td><td>{row.description}{row.detail && <small>{row.detail}</small>}</td><td>{row.performer}</td><td>{row.result}</td></tr>)}
       </tbody></table>{deviceActivities.length === 0 && <div className="empty">Không có hoạt động bảo dưỡng, sửa chữa hoặc công việc định kỳ hoàn thành trong kỳ báo cáo này.</div>}</div>
     </section>}

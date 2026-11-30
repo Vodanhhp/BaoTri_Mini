@@ -52,6 +52,8 @@ export default function InventoryPanel(props: Props) {
   const [groupFilter, setGroupFilter] = useState('')
   const [stockFilter, setStockFilter] = useState<'all'|'low'>('all')
   const [includeArchived, setIncludeArchived] = useState(false)
+  const [inventoryPage, setInventoryPage] = useState(1)
+  const [inventoryPageSize, setInventoryPageSize] = useState(10)
   const [selected, setSelected] = useState<InventoryItem | null>(null)
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [form, setForm] = useState<InventoryItemInput>(emptyForm())
@@ -118,6 +120,11 @@ export default function InventoryPanel(props: Props) {
       return matchesText && matchesGroup && matchesStock
     })
   }, [items, query, groupFilter, stockFilter])
+
+  const inventoryPageCount = Math.max(1, Math.ceil(visibleItems.length / inventoryPageSize))
+  const pagedItems = visibleItems.slice((inventoryPage - 1) * inventoryPageSize, inventoryPage * inventoryPageSize)
+  useEffect(() => { setInventoryPage(1) }, [query, groupFilter, stockFilter, includeArchived, inventoryPageSize])
+  useEffect(() => { if (inventoryPage > inventoryPageCount) setInventoryPage(inventoryPageCount) }, [inventoryPage, inventoryPageCount])
 
   const availableGroups = useMemo(() => [...new Set([...defaultGroups, ...customGroups, ...items.map(item => item.group)])].sort((a,b)=>a.localeCompare(b,'vi')), [customGroups, items])
 
@@ -282,9 +289,10 @@ export default function InventoryPanel(props: Props) {
       </div>
       <div className="asset-result-count">Hiển thị {visibleItems.length}/{items.length} vật tư</div>
       <div className="table-wrap table-standard-wrap inventory-desktop-table inventory-catalog-wrap">
-        <table className="table-standard inventory-catalog-table"><colgroup><col className="col-material"/><col className="col-group"/><col className="col-stock"/><col className="col-min-stock"/><col className="col-location"/><col className="col-status"/><col className="col-actions"/></colgroup><thead><tr><th>Mã / Tên vật tư</th><th>Nhóm</th><th>Tồn kho</th><th>Tồn tối thiểu</th><th>Vị trí</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <table className="table-standard inventory-catalog-table"><colgroup><col className="inventory-stt-column"/><col className="col-material"/><col className="col-group"/><col className="col-stock"/><col className="col-min-stock"/><col className="col-location"/><col className="col-status"/><col className="col-actions"/></colgroup><thead><tr><th className="inventory-stt-column">STT</th><th>Mã / Tên vật tư</th><th>Nhóm</th><th>Tồn kho</th><th>Tồn tối thiểu</th><th>Vị trí</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {visibleItems.map(item=><tr key={item.id} className={item.archivedAt?'inventory-archived-row':''}>
+            {pagedItems.map((item,index)=><tr key={item.id} className={item.archivedAt?'inventory-archived-row':''}>
+              <td className="inventory-stt-cell">{(inventoryPage - 1) * inventoryPageSize + index + 1}</td>
               <td><button type="button" className="inventory-name-link" onClick={()=>setSelected(item)}><b>{item.name}</b><small>{item.code}</small></button></td>
               <td>{item.group}</td>
               <td><b>{numberText(item.quantity)} {item.unit}</b></td>
@@ -304,12 +312,12 @@ export default function InventoryPanel(props: Props) {
                 </details>
               </td>
             </tr>)}
-            {visibleItems.length===0&&<tr><td colSpan={7}><div className="table-empty-state">Chưa có vật tư phù hợp. {canCreate?'Bạn có thể thêm vật tư mới.':''}</div></td></tr>}
+            {visibleItems.length===0&&<tr><td colSpan={8}><div className="table-empty-state">Chưa có vật tư phù hợp. {canCreate?'Bạn có thể thêm vật tư mới.':''}</div></td></tr>}
           </tbody>
         </table>
       </div>
       <div className="inventory-mobile-list" aria-label="Danh mục vật tư dạng thẻ">
-        {visibleItems.map(item=><article key={item.id} className={`inventory-mobile-card ${item.archivedAt?'inventory-archived-row':''}`}>
+        {pagedItems.map(item=><article key={item.id} className={`inventory-mobile-card ${item.archivedAt?'inventory-archived-row':''}`}>
           <div className="inventory-mobile-card-head">
             <button type="button" className="inventory-name-link" onClick={()=>setSelected(item)}><b>{item.name}</b><small>{item.code}</small></button>
             <span className={'status '+(item.archivedAt?'gray':item.quantity<=item.minQuantity?'red':'green')}>{item.archivedAt?'Đã lưu trữ':item.quantity<=item.minQuantity?'Sắp hết':'Đủ tồn'}</span>
@@ -327,6 +335,10 @@ export default function InventoryPanel(props: Props) {
           </div>
         </article>)}
         {visibleItems.length===0&&<div className="table-empty-state">Chưa có vật tư phù hợp. {canCreate?'Bạn có thể thêm vật tư mới.':''}</div>}
+      </div>
+      <div className="asset-pagination inventory-pagination" aria-label="Phân trang danh mục vật tư">
+        <span className="asset-pagination-summary">Hiển thị <b>{visibleItems.length===0?0:(inventoryPage-1)*inventoryPageSize+1}–{Math.min(inventoryPage*inventoryPageSize,visibleItems.length)}</b> / <b>{visibleItems.length}</b> vật tư</span>
+        <div className="asset-pagination-controls"><label>Số dòng <select value={inventoryPageSize} onChange={event=>setInventoryPageSize(Number(event.target.value))}><option value={10}>10</option><option value={25}>25</option><option value={50}>50</option></select></label><button type="button" className="asset-page-btn" aria-label="Trang trước" disabled={inventoryPage<=1} onClick={()=>setInventoryPage(page=>Math.max(1,page-1))}>‹</button><span className="asset-page-indicator">Trang {inventoryPage}/{inventoryPageCount}</span><button type="button" className="asset-page-btn" aria-label="Trang sau" disabled={inventoryPage>=inventoryPageCount} onClick={()=>setInventoryPage(page=>Math.min(inventoryPageCount,page+1))}>›</button></div>
       </div>
     </section>
 
