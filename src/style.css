@@ -3608,3 +3608,15 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
 #root .maintenance-error-notice{margin:10px 0;padding:10px 12px;border:1px solid #dc7777;border-radius:8px;color:#a52c2c;background:rgba(220,80,80,.08);font-size:13px}
 #root .maintenance-schedule-manager .maintenance-success-notice{margin:10px 0}
 @media(max-width:720px){#root .maintenance-schedule-manager{padding:12px}#root .maintenance-schedule-manager .panel-head,#root .maintenance-generate-row{align-items:stretch;flex-direction:column}#root .maintenance-generate-actions{width:100%;flex-wrap:wrap}#root .maintenance-generate-actions select,#root .maintenance-generate-actions button{flex:1;min-height:40px}}
+
+#root .maintenance-schedule-manager .maintenance-detail-table{width:100%;min-width:0;table-layout:fixed}
+#root .maintenance-schedule-manager .maintenance-detail-table th,#root .maintenance-schedule-manager .maintenance-detail-table td{padding:10px 9px;vertical-align:middle;white-space:nowrap}
+#root .maintenance-schedule-manager .maintenance-detail-table th{font-size:11px;line-height:1.25}
+#root .maintenance-schedule-manager .maintenance-detail-table td{font-size:12px}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(1){width:7%;text-align:center}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(2){width:18%}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(3){width:13%}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(4),#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(5){width:18%}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(6){width:16%}
+#root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(7){width:10%}
+@media(max-width:760px){#root .maintenance-schedule-manager .maintenance-detail-table th,#root .maintenance-schedule-manager .maintenance-detail-table td{padding:8px 6px;font-size:10px}}
