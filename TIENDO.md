@@ -2786,3 +2786,9 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Tab đang chọn có nền liền với vùng nội dung bên dưới, cạnh đáy được hòa vào vùng nội dung để tạo cảm giác một trang đang mở.
 - Vùng nội dung không có thêm nền/viền bao quanh gây cảm giác lồng khung; trên mobile vẫn cuộn ngang và giữ nhãn một dòng.
 - Chỉ thay đổi CSS và wrapper giao diện ở `src/App.tsx`, không thay đổi nghiệp vụ hoặc dữ liệu.
+
+
+### Nối tab Báo cáo với khung nội dung — 30/11/2026
+- Bỏ khoảng hở giữa hàng tab và khung báo cáo; tab đang chọn có cạnh dưới hòa vào cạnh trên của khung nội dung, tạo cảm giác tab mở liền xuống trang bên dưới.
+- Ẩn thanh cuộn hiển thị phụ của hàng tab; chức năng cuộn ngang trên màn hình hẹp vẫn được giữ.
+- Chỉ điều chỉnh CSS giao diện, không thay đổi nội dung báo cáo, dữ liệu, quyền hoặc nghiệp vụ.
