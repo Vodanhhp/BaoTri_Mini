@@ -329,7 +329,7 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
 
     {loadError && <section className="panel report-note"><ShieldAlert/><div><b>Không tải được dữ liệu báo cáo</b><p>{loadError}</p></div></section>}
 
-    {(reportTab === 'materials' || reportTab === 'general') && canViewInventory && <section className="panel report-data-panel">
+    {reportTab === 'materials' && canViewInventory && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Báo cáo nhập – xuất vật tư</h2><p>{rangeLabel(period, range)} · tổng hợp theo giao dịch kho đã ghi nhận tại Local của tổ chức đang chọn</p></div>{canExport && <button type="button" className="soft-btn" onClick={() => void exportMaterials()}><Download size={16}/> Xuất Excel</button>}</div>
       <div className="report-summary">
         <span><b>{materialTotals.inboundQuantity.toLocaleString('vi-VN')}</b> tổng số lượng nhập · {materialTotals.inboundTransactions} lượt</span>
@@ -348,7 +348,7 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
       </tbody></table>{materialUsage.length === 0 && <div className="empty">Không có giao dịch nhập, xuất hoặc điều chỉnh vật tư trong kỳ báo cáo này.</div>}</div>
     </section>}
 
-    {(reportTab === 'maintenance' || reportTab === 'general') && canViewMaintenance && <section className="panel report-data-panel">
+    {reportTab === 'maintenance' && canViewMaintenance && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Báo cáo bảo trì – sửa chữa</h2><p>{rangeLabel(period,range)} · phân biệt ngày phát sinh phiếu và ngày hoàn thành</p></div>{canExport&&<button type="button" className="soft-btn" onClick={exportMaintenanceReport}><Download size={16}/> Xuất Excel</button>}</div>
       <div className="report-summary">
         <span><b>{requestsCreatedInPeriod.length}</b> phiếu phát sinh trong kỳ</span>
@@ -368,7 +368,7 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
       </tbody></table>{scheduledTasksInPeriod.length===0&&<div className="empty">Không có công việc định kỳ đến hạn hoặc hoàn thành trong kỳ.</div>}</div>
     </section>}
 
-    {(reportTab === 'assets' || reportTab === 'general') && canViewAssets && canViewMaintenance && <section className="panel report-data-panel">
+    {reportTab === 'assets' && canViewAssets && canViewMaintenance && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Tình trạng thiết bị</h2><p>{rangeLabel(period, range)} · chỉ hiển thị thiết bị có hoạt động bảo dưỡng, sửa chữa hoặc công việc định kỳ hoàn thành trong kỳ</p></div>{canExport && <button type="button" className="soft-btn" onClick={() => void exportDeviceActivities()}><Download size={16}/> Xuất Excel</button>}</div>
       <div className="report-summary"><span><b>{new Set(deviceActivities.map(row => row.assetId)).size}</b> thiết bị có hoạt động</span><span><b>{deviceActivities.filter(row => row.activityType === 'Bảo dưỡng').length}</b> lượt bảo dưỡng</span><span><b>{deviceActivities.filter(row => row.activityType === 'Sửa chữa').length}</b> lượt sửa chữa</span><span><b>{deviceActivities.filter(row => row.activityType === 'Bảo dưỡng định kỳ').length}</b> lượt công việc định kỳ</span></div>
       <div className="table-wrap table-standard-wrap reports-table-wrap"><table className="table-standard period-report-table"><thead><tr><th>Ngày giờ</th><th>Thiết bị</th><th>Hoạt động</th><th>Nội dung / chi tiết</th><th>Người thực hiện</th><th>Kết quả</th></tr></thead><tbody>
