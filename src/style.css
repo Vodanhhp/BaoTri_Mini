@@ -3653,3 +3653,70 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
   max-width:100%;
   overflow-x:auto;
 }
+
+
+/* Cây kế hoạch bảo trì và biểu mẫu A4 ngang */
+#root .maintenance-plan-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+#root .maintenance-plan-toolbar>label{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+#root .maintenance-plan-toolbar select{padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text);font-size:11px}
+#root .maintenance-plan-toolbar>span{font-size:10px;color:var(--muted)}
+#root .maintenance-view-switch{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--soft)}
+#root .maintenance-view-switch button{border:0;border-radius:6px;background:transparent;padding:7px 10px;color:var(--muted);font-size:10px;font-weight:650;cursor:pointer}
+#root .maintenance-view-switch button.active{background:var(--panel);color:var(--primary);box-shadow:0 1px 4px #00000012}
+#root .maintenance-plan-view{display:grid;gap:12px;min-width:0}
+#root .maintenance-plan-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#root .maintenance-plan-heading h3{margin:3px 0;font-size:15px}
+#root .maintenance-plan-heading p{margin:0;color:var(--muted);font-size:10px}
+#root .maintenance-plan-tree{display:grid;gap:7px;padding:13px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+#root .maintenance-plan-node{display:grid;gap:5px;margin-left:calc(var(--plan-depth,0)*18px);min-width:0}
+#root .maintenance-plan-folder{display:flex;align-items:center;gap:8px;min-height:34px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--panel-alt);color:var(--text)}
+#root .maintenance-plan-folder svg{flex:0 0 auto;color:#c28b32}
+#root .maintenance-plan-folder b{font-size:11px}
+#root .maintenance-plan-folder span{margin-left:auto;color:var(--muted);font-size:9px}
+#root .maintenance-plan-empty{padding:3px 10px;color:var(--muted);font-size:10px}
+#root .maintenance-plan-task{display:flex;align-items:center;gap:9px;margin-left:calc(var(--plan-depth,0)*18px + 16px);padding:8px 10px;border-bottom:1px solid var(--border);min-width:0}
+#root .maintenance-plan-task>svg{flex:0 0 auto;color:var(--muted)}
+#root .maintenance-plan-task>div{display:grid;gap:2px;min-width:0;flex:1}
+#root .maintenance-plan-task>div b{font-size:10px;overflow-wrap:anywhere}
+#root .maintenance-plan-task>div small{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
+#root .maintenance-plan-task>.status{flex:0 0 auto;font-size:9px}
+#root .maintenance-plan-print-sheet{display:none}
+@media(max-width:760px){
+ #root .maintenance-plan-toolbar{align-items:flex-start;flex-direction:column}
+ #root .maintenance-plan-toolbar>label{width:100%;justify-content:space-between}
+ #root .maintenance-plan-toolbar select{max-width:55%}
+ #root .maintenance-plan-heading{align-items:flex-start;flex-direction:column}
+ #root .maintenance-view-switch{width:100%}
+ #root .maintenance-view-switch button{flex:1}
+ #root .maintenance-plan-node{margin-left:calc(var(--plan-depth,0)*9px)}
+ #root .maintenance-plan-task{margin-left:calc(var(--plan-depth,0)*9px + 8px)}
+}
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body *{visibility:hidden!important}
+ .maintenance-plan-print-sheet,.maintenance-plan-print-sheet *{visibility:visible!important}
+ .maintenance-plan-print-sheet{display:block!important;position:absolute!important;inset:0 auto auto 0!important;width:100%!important;background:#fff!important;color:#111!important;font:9pt/1.35 Arial,sans-serif!important}
+ .maintenance-plan-print-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #222;padding-bottom:7px;margin-bottom:10px}
+ .maintenance-plan-print-sheet header>div{display:grid;gap:3px}
+ .maintenance-plan-print-sheet header b{font-size:12pt}
+ .maintenance-plan-print-sheet header small,.maintenance-plan-print-sheet header>span{font-size:8pt}
+ .maintenance-plan-print-sheet h1{text-align:center;font-size:15pt;margin:10px 0 3px}
+ .maintenance-plan-print-range{text-align:center;margin:0 0 8px;font-size:9pt}
+ .maintenance-plan-print-summary{margin:0 0 9px;font-size:8.5pt}
+ .maintenance-plan-print-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8pt}
+ .maintenance-plan-print-sheet thead{display:table-header-group}
+ .maintenance-plan-print-sheet th,.maintenance-plan-print-sheet td{border:1px solid #777;padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+ .maintenance-plan-print-sheet thead th{background:#e9eeeb;font-weight:700}
+ .maintenance-plan-print-sheet th:nth-child(1){width:12%}
+ .maintenance-plan-print-sheet th:nth-child(2){width:23%}
+ .maintenance-plan-print-sheet th:nth-child(3){width:8%}
+ .maintenance-plan-print-sheet th:nth-child(4){width:32%}
+ .maintenance-plan-print-sheet th:nth-child(5){width:12%}
+ .maintenance-plan-print-sheet th:nth-child(6){width:13%}
+ .maintenance-plan-print-group th{background:#dfe9e4;font-weight:700;break-after:avoid}
+ .maintenance-plan-print-sheet tr{break-inside:avoid}
+ .maintenance-plan-print-sheet footer{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px;text-align:center;break-inside:avoid}
+ .maintenance-plan-print-sheet footer>div{display:grid;gap:4px;min-height:65px}
+ .maintenance-plan-print-sheet footer b{font-size:8pt}
+ .maintenance-plan-print-sheet footer span{font-size:8pt}
+}
