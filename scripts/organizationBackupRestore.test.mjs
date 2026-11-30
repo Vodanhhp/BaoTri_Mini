@@ -74,11 +74,11 @@ test('restore advances every tenant cache generation after the transaction repla
 test('restore rebuilds inventory feed and resets each device inventory cursor before pull', async () => {
   const sql = await read('../supabase/migrations/20261130120000_organization_data_backup_restore.sql')
   const reset = await read('../src/lib/assetReset.ts')
-  assert.match(sql, /delete from private\\.inventory_sync_events where organization_id=p_organization_id/)
-  assert.match(sql, /record_inventory_sync_event\\(/)
+  assert.match(sql, /delete from private\.inventory_sync_events where organization_id=p_organization_id/)
+  assert.match(sql, /record_inventory_sync_event\(/)
   assert.match(sql, /'movement_append'/)
   assert.match(sql, /'item_archive'/)
-  assert.match(reset, /db\\.inventorySyncCursors\\.where\\('organizationId'\\)\\.equals\\(organizationId\\)\\.delete\\(\\)/)
+  assert.match(reset, /db\.inventorySyncCursors\.where\('organizationId'\)\.equals\(organizationId\)\.delete\(\)/)
 })
 
 test('backup RPCs are callable only by service role after Edge Function authentication', async () => {
