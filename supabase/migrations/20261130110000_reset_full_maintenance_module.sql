@@ -58,6 +58,11 @@ begin
   if position(v_old in v_new)=0 then raise exception 'Reset patch: maintenance counters declaration not found'; end if;
   v_new := replace(v_new,v_old,v_replacement);
 
+  v_old := 'v_pending_devices bigint:=0; v_blocking_tasks bigint:=0; v_linked_definitions bigint:=0;';
+  v_replacement := 'v_pending_devices bigint:=0; v_blocking_tasks bigint:=0; v_blocking_configs bigint:=0; v_linked_definitions bigint:=0;';
+  if position(v_old in v_new)=0 then raise exception 'Reset patch: maintenance counters declaration not found'; end if;
+  v_new := replace(v_new,v_old,v_replacement);
+
   v_old := '''maintenance_requests_deleted'',v_old.maintenance_requests_deleted,
       ''maintenance_request_events_deleted'',v_old.maintenance_request_events_deleted';
   v_replacement := '''maintenance_requests_deleted'',v_old.maintenance_requests_deleted,
