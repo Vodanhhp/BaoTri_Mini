@@ -2656,3 +2656,15 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Các phiếu yêu cầu cũ có loại **Bảo dưỡng** vẫn được giữ nguyên trong dữ liệu và lịch sử thiết bị; không hiển thị như phiếu sửa chữa trong menu Sửa chữa.
 - Chưa triển khai cây kế hoạch năm/quý/tháng hoặc phân cấp cấp độ 1/2/3; đây là bước thiết kế nghiệp vụ tiếp theo, không giả lập bằng lịch đơn lẻ hiện tại.
 - Thay đổi đang ở nhánh `feature/separate-checklist-maintenance-repair`, chưa merge và chưa đưa lên Production. Cần kiểm tra CI/build và nghiệm thu giao diện trước khi phát hành.
+
+
+## 2026-11-30 – Cấu hình bảo trì nhiều cấp độ và sinh kế hoạch
+
+- Bổ sung bảng Cloud `maintenance_schedule_configs`, độc lập theo từng cấu hình/thiết bị, có cấp độ 1–3, chu kỳ tuần/tháng/quý/6 tháng/năm, ngày bắt đầu và ngày bảo trì đầu tiên do đơn vị tự chọn.
+- Bổ sung liên kết `schedule_config_id`, `schedule_level`, `occurrence_date` trên `maintenance_tasks`; mỗi cấu hình và ngày đến hạn chỉ sinh một công việc (unique index), không sinh trùng khi chạy lại.
+- Bổ sung RPC có kiểm tra quyền `maintenance.create` / `maintenance.update`, tenant scope và RLS; không cho client ghi trực tiếp bảng cấu hình. Các cấu hình thuộc từng doanh nghiệp.
+- Màn hình Bảo trì có phần quản lý cấu hình, lọc theo thiết bị, thêm/sửa/tạm dừng; sinh kế hoạch tuần/tháng/quý/năm; danh sách công việc có bộ lọc theo tuần/tháng/quý/năm/toàn bộ.
+- Cập nhật cấu hình không tự sửa các công việc đã sinh; tạm dừng cấu hình chỉ ngăn sinh thêm lịch mới. Công việc đã sinh và lịch sử hoàn thành được giữ lại. Công việc sinh tự động không cho sửa nội dung/ngày đến hạn trực tiếp; chỉ cập nhật trạng thái.
+- Migration đã áp dụng vào Supabase `BAOTRI Mini New` (ref `dskeaiyvldiwlsfqkboq`) và lưu trong `supabase/migrations/20261130103000_maintenance_multi_level_schedule_configs.sql`.
+- Giữ nguyên các trường chu kỳ cũ trên hồ sơ thiết bị để tương thích dữ liệu cũ; chưa tự động chuyển chúng thành cấu hình mới vì chưa có đủ thông tin về ngày bắt đầu/ngày bảo trì đầu tiên. Không xóa hay sửa lịch sử bảo trì hiện có.
+- Ghi chú triển khai: màn hình cấu hình hiện nằm trong phân hệ Bảo trì, chọn thiết bị trực tiếp trong cấu hình; chưa nhúng biểu mẫu cấu hình vào modal chi tiết hồ sơ thiết bị. Phần này cần được hoàn thiện sau khi xác minh giao diện và quy trình dữ liệu.
