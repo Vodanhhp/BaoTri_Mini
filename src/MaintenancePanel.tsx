@@ -13,6 +13,7 @@ type Props = {
   assets: Asset[]
   userId?: string
   userLabel: string
+  userRoleLabel: string
   canView: boolean
   canCreate: boolean
   canUpdate: boolean
@@ -33,7 +34,7 @@ const emptyTask = (organizationId: string): MaintenanceTask => ({
   status: 'Chờ thực hiện', checklist: '', readings: '', notes: '', createdAt: now(), updatedAt: now()
 })
 
-export default function MaintenancePanel({ organizationId, organizationName, assets, userId, userLabel, canView, canCreate, canUpdate, canManage, supabaseClient, mode }: Props) {
+export default function MaintenancePanel({ organizationId, organizationName, assets, userId, userLabel, userRoleLabel, canView, canCreate, canUpdate, canManage, supabaseClient, mode }: Props) {
   const tab=mode==='maintenance'?'schedule':'requests'
   const [requests, setRequests] = useState<MaintenanceRequest[]>([])
   const [tasks, setTasks] = useState<MaintenanceTask[]>([])
@@ -312,7 +313,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
           <span>{taskPeriod==='all'?'Toàn bộ lịch bảo trì':'Từ '+dateLabel(planRange.from)+' đến '+dateLabel(planRange.to)}</span>
         </div>
         {maintenanceView==='plan'
-          ? <MaintenancePlanTree organizationName={organizationName} assets={assets} tasks={visibleTasks} period={taskPeriod} rangeLabel={taskPeriod==='all'?'Toàn bộ lịch bảo trì':'Từ '+dateLabel(planRange.from)+' đến '+dateLabel(planRange.to)}/>
+          ? <MaintenancePlanTree organizationName={organizationName} userLabel={userLabel} userRoleLabel={userRoleLabel} assets={assets} tasks={visibleTasks} period={taskPeriod} rangeLabel={taskPeriod==='all'?'Toàn bộ lịch bảo trì':'Từ '+dateLabel(planRange.from)+' đến '+dateLabel(planRange.to)}/>
           : <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Ngày đến hạn</th><th>Thiết bị</th><th>Cấp độ</th><th>Công việc</th><th>Chu kỳ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
           {visibleTasks.map(row=><tr key={row.id}><td>{dateLabel(row.dueDate)}</td><td>{assetName(row.assetId)}</td><td>{row.scheduleLevel?'Cấp '+row.scheduleLevel:'—'}</td><td>{row.title}</td><td>{row.frequency}</td><td><span className={'status '+(row.status==='Hoàn thành'?'green':row.status==='Quá hạn'?'red':'orange')}>{row.status}</span></td><td className="actions">{canUpdate&&<>{!row.scheduleConfigId&&row.status!=='Hoàn thành'&&<button className="text-btn" onClick={()=>setTaskEditor(row)}>Sửa</button>}<select disabled={row.status==='Hoàn thành'} aria-label="Cập nhật trạng thái lịch bảo dưỡng" value={row.status} onChange={event=>void updateTaskStatus(row,event.target.value as MaintenanceTask['status'])}><option>Chờ thực hiện</option><option>Đang thực hiện</option><option>Hoàn thành</option><option>Quá hạn</option></select></>}<button className="text-btn" onClick={()=>setHistoryFor(historyFor===row.id?null:row.id)}><History size={13}/> Lịch sử</button></td></tr>)}
           {visibleTasks.length===0&&<tr><td colSpan={7}><div className="table-empty-state">Không có công việc trong kỳ đã chọn.</div></td></tr>}
