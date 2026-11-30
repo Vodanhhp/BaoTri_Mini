@@ -107,10 +107,6 @@ export default function App() {
   const [expandedNavGroups,setExpandedNavGroups]=useState<Record<'assets'|'work'|'plans',boolean>>({assets:false,work:false,plans:false})
   const [cloudLease,setCloudLease]=useState<ActiveCloudLease|null>(null)
   useEffect(()=>{
-    if(activeModule==='reports'&&!(localPreview||canView||canInventoryView||canViewMaintenance)&&(localPreview||canViewChecklist))setReportsTab('checklist')
-  },[activeModule,localPreview,canView,canInventoryView,canViewMaintenance,canViewChecklist])
-
-  useEffect(()=>{
     const group=activeModule==='assets'||activeModule==='inventory'?'assets':activeModule==='maintenance'||activeModule==='checklist'?'work':activeModule==='maintenancePlan'?'plans':null
     if(group)setExpandedNavGroups(current=>({...current,[group]:true}))
   },[activeModule])
