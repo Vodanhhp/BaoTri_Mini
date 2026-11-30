@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 
 // Read-only snapshot of BAOTRI Mini Production migration history on 2026-11-30.
-// The seven un-applied files are not automatically safe to apply: later migrations
+// The un-applied files are not automatically safe to apply: later migrations
 // may already provide equivalent functions/permissions. Review each before rollout.
 const appliedMigrationFiles = [
   "20261121022414_001_identity_and_organizations.sql",
@@ -112,6 +112,7 @@ const notAppliedToProductionMigrationFiles = [
   "20261126170844_preserve_legacy_maintenance_timestamps.sql",
   "20261127025051_maintenance_tasks_write_only_via_rpc.sql",
   "20261127025535_checklist_maintenance_fk_covering_indexes.sql",
+  "20261130110000_reset_full_maintenance_module.sql",
 ]
 test('source migration inventory matches Production-applied history plus explicitly un-applied source files', async () => {
   const files = (await readdir(new URL('../supabase/migrations/', import.meta.url)))
@@ -136,4 +137,31 @@ test('selective Reset can remove maintenance requests without deleting scheduled
   assert.match(resetBlock, /update public\.checklist_runs set maintenance_request_id=null/)
   assert.doesNotMatch(resetBlock, /delete from public\.maintenance_tasks/)
   assert.doesNotMatch(resetBlock, /delete from public\.checklist_runs/)
+})
+
+
+test('full maintenance Reset removes schedule configs, generated tasks, task history and request history', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261130110000_reset_full_maintenance_module.sql', import.meta.url), 'utf8')
+
+  assert.match(migration, /cloud_maintenance_schedule_configs_at_request/)
+  assert.match(migration, /cloud_maintenance_tasks_at_request/)
+  assert.match(migration, /cloud_maintenance_task_events_at_request/)
+  assert.match(migration, /delete from public\.maintenance_request_events/)
+  assert.match(migration, /delete from public\.maintenance_requests/)
+  assert.match(migration, /delete from public\.maintenance_task_events/)
+  assert.match(migration, /delete from public\.maintenance_tasks/)
+  assert.match(migration, /delete from public\.maintenance_schedule_configs/)
+  assert.match(migration, /acknowledged_maintenance_generation/)
+  assert.match(migration, /maintenance_schedule_configs_deleted/)
+  assert.match(migration, /maintenance_tasks_deleted/)
+  assert.match(migration, /maintenance_task_events_deleted/)
+})
+
+test('equipment-only Reset blocks when either maintenance tasks or schedule configurations remain', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261130110000_reset_full_maintenance_module.sql', import.meta.url), 'utf8')
+
+  assert.match(migration, /if v_req\.reset_assets and not v_req\.reset_maintenance_requests then/)
+  assert.match(migration, /from public\.maintenance_tasks/)
+  assert.match(migration, /from public\.maintenance_schedule_configs/)
+  assert.match(migration, /v_blocking_tasks>0 or v_blocking_configs>0/)
 })
