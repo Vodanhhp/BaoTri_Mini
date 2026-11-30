@@ -3,7 +3,7 @@ begin;
 -- Tenant-owned backup/restore audit. This table is intentionally not part of a tenant backup.
 create table if not exists public.organization_data_backup_history (
   id uuid primary key default gen_random_uuid(),
-  organization_id uuid not null references public.organizations(id) on delete restrict,
+  organization_id uuid not null references public.organizations(id) on delete cascade,
   action text not null check (action in ('backup','restore')),
   file_name text not null,
   file_size_bytes bigint not null default 0 check (file_size_bytes >= 0),
@@ -472,7 +472,7 @@ begin
      where organization_id=p_organization_id
   ) into v_has_reset_state;
 
-  insert into private.organization_asset_reset_state as current_reset_state(
+  insert into private.organization_asset_reset_state as current_reset_state (
     organization_id,generation,reset_at,updated_at,
     inventory_generation,checklist_generation,maintenance_generation
   ) values (
