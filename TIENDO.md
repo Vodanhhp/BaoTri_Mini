@@ -2755,3 +2755,11 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Migration `20261130083722_reset_full_maintenance_module.sql` đã được apply lên Supabase Production sau khi chạy thử toàn bộ DDL trong transaction rollback thành công. Migration chỉ cập nhật cấu trúc/RPC/trigger, không thực hiện Reset dữ liệu doanh nghiệp.
 - Kiểm tra sau cập nhật mã nguồn: GitHub Actions Build and test run `46382035348` và GitHub Pages deploy run `46382035097` đều Success. Migration vẫn chưa được áp dụng vào Supabase Production; chưa thực hiện xóa dữ liệu.
 - Sau khi đồng bộ tên file migration với version Supabase thực tế, đã chạy lại GitHub Actions trên main: Build and test `46383485157` Success; GitHub Pages deploy `46383485294` Success.
+
+
+## 30/11/2026 — Thu gọn menu điều hướng chính
+- Gom menu doanh nghiệp thành 5 nhóm: Tổng quan; Tài sản (Thiết bị, Kho vật tư); Công việc (Checklist, Sửa chữa); Kế hoạch (Bảo trì); Báo cáo.
+- Các nhóm Tài sản, Công việc và Kế hoạch có thể mở/thu gọn; tự mở nhóm chứa phân hệ đang xem để người dùng nhận biết vị trí hiện tại.
+- Giữ nguyên các phân hệ và activeModule; Checklist, Sửa chữa, Bảo trì vẫn độc lập. Giữ nguyên điều kiện quyền hiển thị từng mục; Cài đặt và Quản trị nền tảng tiếp tục ở khu vực riêng.
+- Tối ưu menu con cho sidebar desktop thu gọn và ngăn kéo menu trên điện thoại. Không thay đổi dữ liệu, schema, migration, Supabase hoặc nghiệp vụ.
+- Bổ sung kiểm thử hồi quy cho cấu trúc nhóm, trạng thái mở/đóng và điều kiện quyền.
