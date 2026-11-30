@@ -2799,3 +2799,9 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bổ sung thống kê Checklist theo cùng kỳ lọc Ngày/Tuần/Tháng/Quý/Năm: tổng lượt đã thực hiện, lượt Đạt, lượt Không đạt, lượt Bỏ qua và số lượt đến hạn nhưng không thực hiện (Không Checklist).
 - Lấy kết quả đã lưu từ Checklist Cloud theo tổ chức đang chọn; dữ liệu lịch Không Checklist được lọc theo ngày đến hạn trong kỳ. Local Preview dùng dữ liệu Checklist Local.
 - Chỉ bổ sung số liệu vào vùng tổng hợp; không thay đổi nghiệp vụ Checklist, dữ liệu, schema, migration, RPC hoặc quyền. Số liệu Checklist chỉ hiển thị với tài khoản có quyền xem Checklist.
+
+
+### Bỏ trường Chu kỳ bảo trì khỏi trang cập nhật thiết bị — 30/11/2026
+- Đã bỏ trường chọn “Chu kỳ bảo trì” khỏi form cập nhật thiết bị vì lịch bảo trì hiện được quản lý bằng các cấu hình độc lập nhiều cấp độ.
+- Chỉ thay đổi giao diện form cập nhật thiết bị; không xóa cột/dữ liệu chu kỳ cũ, không thay đổi dữ liệu thiết bị, lịch bảo trì, cấu hình chu kỳ hoặc database.
+- Các khu vực khác như dữ liệu xuất Excel và thông tin chi tiết thiết bị không nằm trong phạm vi yêu cầu này.
