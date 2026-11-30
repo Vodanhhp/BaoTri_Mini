@@ -2854,3 +2854,23 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Tách lịch sử đổi Plan và lịch sử yêu cầu Reset thành hai tab; chỉ hiển thị phần lịch sử đang chọn, tránh nhiều bảng dài xuất hiện cùng lúc.
 - Thẻ Sao lưu & Khôi phục vẫn chỉ là thẻ giới thiệu trạng thái đang hoàn thiện; không tạo lịch sử giả hoặc thay đổi nghiệp vụ backup/restore.
 - Chỉ thay đổi bố cục React/CSS; không thay đổi schema, migration, dữ liệu, quyền hoặc xử lý nghiệp vụ Reset/Plan.
+
+
+## Sao lưu & Khôi phục dữ liệu doanh nghiệp — đang xây dựng (30/11/2026)
+- Tạo nhánh riêng `feature/organization-backup-restore`; chưa merge vào `main`.
+- Bổ sung migration `20261130120000_organization_data_backup_restore.sql` để tạo lịch sử sao lưu/khôi phục và các RPC server-side. Migration mới **chưa apply vào Supabase Production**.
+- Bổ sung Edge Function `organization-data-backup` để xác thực JWT, kiểm tra membership Admin đang hoạt động, sau đó gọi RPC bằng service role. Function mới **chưa deploy lên Supabase Production**.
+- Giao diện Thuê bao doanh nghiệp đã có nút tải file JSON, chọn file khôi phục, kiểm tra định dạng/đúng tổ chức, tự tạo và tải file dự phòng hiện tại trước khi khôi phục, yêu cầu xác nhận lần hai; hai tab Sao lưu/Khôi phục đọc lịch sử thực tế khi backend hoạt động.
+- Phạm vi file gồm thiết bị và lịch sử, nhóm thiết bị đã thay đổi, biên nhận đồng bộ/nhập thiết bị, vật tư và giao dịch, Checklist (mẫu/phiên bản/lịch/kết quả/sự kiện), Bảo trì–Sửa chữa (cấu hình chu kỳ, kế hoạch/công việc/phiếu/sự kiện), Catalog tùy chỉnh và bộ đếm mã thiết bị.
+- Không sao lưu/ghi đè tên doanh nghiệp, ID doanh nghiệp, tài khoản đăng nhập, thành viên, vai trò/quyền, Plan, dữ liệu Super Admin, lịch sử yêu cầu thuê bao/Reset, các cursor/event feed đồng bộ nội bộ hoặc file ảnh/đính kèm. Bộ đếm mã thiết bị khi restore chỉ tăng theo giá trị lớn hơn, không lùi số.
+- Restore kiểm tra version, đúng organization_id và cấu trúc từng mảng; thay thế dữ liệu trong một transaction; xử lý riêng các liên kết vòng Checklist/Sửa chữa; lỗi FK/khóa trùng làm rollback toàn bộ. Sau restore tăng generation của Thiết bị/Vật tư/Checklist/Bảo trì để các thiết bị khác bỏ cache cũ và tải lại.
+- Backup đọc tất cả bảng nghiệp vụ trong một câu lệnh SQL duy nhất để dùng chung một MVCC snapshot, không khóa chặn các thao tác ghi của tổ chức trong thời gian xuất file; restore tạm ngăn event từng thiết bị và chỉ phát một reset barrier sau khi khôi phục xong.
+- Feed Thiết bị: restore phát reset barrier trước, sau đó phát upsert snapshot cho toàn bộ thiết bị (kể cả thiết bị xóa mềm) để incremental pull dựng lại cache Local; không phát event rời rạc trong lúc đang thay dữ liệu.
+- Riêng Vật tư: restore xóa feed sự kiện cũ rồi dựng lại item_upsert/item_archive và movement_append từ snapshot đã khôi phục; reset generation làm client xóa inventory cursor Local trước khi pull lại feed mới. `src/lib/assetReset.ts` hiện đã có thao tác xóa cursor này.
+- Lịch sử backup/restore được lưu ngoài gói backup nên không bị xóa khi restore.
+- Rà soát schema hiện tại chưa thấy bảng cài đặt bật/tắt tổng thể từng phân hệ; file hiện lưu các cấu hình nghiệp vụ thực tế đang có (đặc biệt Checklist category settings), không tự tạo trạng thái bật/tắt giả.
+- Giới hạn xử lý hiện đặt 50 MB cho request/file JSON. Cần đánh giá lại khi dữ liệu tổ chức lớn hơn; chưa kiểm thử khối lượng lớn.
+- Đã thêm test tĩnh `scripts/organizationBackupRestore.test.mjs`. GitHub Actions `Build and test` run `46456823075` và `Validate BAOTRI Mini` run `46456823071` đều Success tại commit `62b734727d67c5a3bdf9fc7d98d1b74b5ecf9a7a`.
+- Chưa kiểm thử migration trên DB độc lập: Supabase project hiện không có development branch; tạo branch cần xác nhận chi phí theo giờ nên chưa tạo. Edge Function chưa deploy, migration chưa apply Production, chưa chạy backup/restore dữ liệu thật.
+- Vercel preview check bị giới hạn 100 deployments/ngày (`build-rate-limit`); không ảnh hưởng kết quả GitHub Actions, chưa có deployment mới.
+- Không có thay đổi nào được áp dụng lên Supabase Production hoặc website Production trong giai đoạn này.
