@@ -1571,8 +1571,8 @@ export default function App() {
       {printAssetMode==='sticker'&&<div className="asset-sticker"><QRCodeSVG value={detailAsset.code} size={78} level="M"/><div className="asset-sticker-info"><strong>{detailAsset.code}</strong><strong>{displayAssetName(detailAsset)}</strong></div></div>}
       {printAssetMode==='detail'&&<div className="asset-print-report equipment-print-report">
         <header className="equipment-print-org">
-          <div className="equipment-print-org-name">{currentOrganization?.name||'Đơn vị sử dụng'}</div>
-          <div className="equipment-print-brand">BAOTRI MINI · BẢNG IN CHI TIẾT THIẾT BỊ</div>
+          <div className="equipment-print-org-name baotri-print-org-name">{currentOrganization?.name||'Đơn vị sử dụng'}</div>
+          <div className="equipment-print-brand baotri-print-brand">BAOTRI MINI · BẢNG IN CHI TIẾT THIẾT BỊ</div>
         </header>
         <div className="equipment-print-title-row">
           <div><h1 className="asset-print-form-title">BẢNG IN CHI TIẾT THIẾT BỊ</h1><h2 className="asset-print-device-name">{displayAssetName(detailAsset)}</h2><p className="equipment-print-code">Mã quản lý: <strong>{detailAsset.code||'—'}</strong></p></div>
