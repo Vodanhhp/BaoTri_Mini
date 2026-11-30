@@ -49,3 +49,13 @@ test('maintenance schedule manager displays structured Supabase errors instead o
   assert.match(manager, /value\.code/)
   assert.doesNotMatch(manager, /String\(e\)/)
 })
+
+test('maintenance schedule manager maps displayed equipment codes to Cloud UUIDs for save and existing config display', async () => {
+  const manager = await read('src/MaintenanceScheduleManager.tsx')
+  assert.match(manager, /client\.from\('assets'\)\.select\('id,code'\)/)
+  assert.match(manager, /codeById\.get\(config\.assetId\)/)
+  assert.match(manager, /client\.from\('assets'\)\.select\('id'\)/)
+  assert.match(manager, /\.eq\('code',assetCode\)/)
+  assert.match(manager, /asset_id:assetRow\.id/)
+  assert.match(manager, /x\.code===id/)
+})
