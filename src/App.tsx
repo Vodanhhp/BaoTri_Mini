@@ -103,7 +103,12 @@ export default function App() {
   const [settingsOpen,setSettingsOpen]=useState(false)
   const [aboutContactOpen,setAboutContactOpen]=useState(false)
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false)
+  const [expandedNavGroups,setExpandedNavGroups]=useState<Record<'assets'|'work'|'plans',boolean>>({assets:false,work:false,plans:false})
   const [cloudLease,setCloudLease]=useState<ActiveCloudLease|null>(null)
+  useEffect(()=>{
+    const group=activeModule==='assets'||activeModule==='inventory'?'assets':activeModule==='maintenance'||activeModule==='checklist'?'work':activeModule==='maintenancePlan'?'plans':null
+    if(group)setExpandedNavGroups(current=>({...current,[group]:true}))
+  },[activeModule])
   const [passwordRecovery,setPasswordRecovery]=useState(false)
   const [sessionReady, setSessionReady] = useState(!supabase)
   const [platformAccess,setPlatformAccess]=useState(false)
@@ -1362,15 +1367,28 @@ export default function App() {
       <button type="button" className="mobile-menu-close" aria-label="Đóng menu" onClick={()=>setMobileMenuOpen(false)}><X size={18}/><span>Đóng menu</span></button>
       <div className="brand"><span className="brand-icon"><Wrench size={21}/></span><div><b>BAOTRI</b><small>QUẢN LÝ BẢO TRÌ</small></div></div>
       <div className="nav-label">KHÔNG GIAN LÀM VIỆC</div>
-      <button className={"nav-item"+(activeModule==='dashboard'?' active':'')} onClick={()=>{setActiveModule('dashboard');setMobileMenuOpen(false)}}><LayoutDashboard size={17}/><span>Trang tổng quan</span></button>
-      <button className={'nav-item'+(activeModule==='assets'?' active':'')} onClick={()=>{setActiveModule('assets');setMobileMenuOpen(false)}}><Building2 size={17}/><span>Danh mục thiết bị</span></button>
-      {session&&canInventoryView&&<button className={'nav-item'+(activeModule==='inventory'?' active':'')} onClick={()=>{setActiveModule('inventory');setMobileMenuOpen(false)}}><Package size={17}/><span>Kho vật tư</span></button>}
-      {(session||localPreview)&&(localPreview||canViewMaintenance)&&<>
-        <button className={'nav-item'+(activeModule==='maintenance'?' active':'')} onClick={()=>{setActiveModule('maintenance');setMobileMenuOpen(false)}}><Wrench size={17}/><span>Sửa chữa</span></button>
-        <button className={'nav-item'+(activeModule==='maintenancePlan'?' active':'')} onClick={()=>{setActiveModule('maintenancePlan');setMobileMenuOpen(false)}}><CalendarDays size={17}/><span>Bảo trì</span></button>
-      </>}
-      {(session||localPreview)&&(localPreview||canViewChecklist)&&<button className={'nav-item'+(activeModule==='checklist'?' active':'')} onClick={()=>{setActiveModule('checklist');setMobileMenuOpen(false)}}><ClipboardCheck size={17}/><span>Checklist</span></button>}
-      {(session||localPreview)&&(localPreview||canView||canInventoryView||canViewMaintenance)&&<button className={'nav-item'+(activeModule==='reports'?' active':'')} onClick={()=>{setActiveModule('reports');setMobileMenuOpen(false)}}><BarChart3 size={17}/><span>Báo cáo</span></button>}
+      <button className={"nav-item"+(activeModule==='dashboard'?' active':'')} onClick={()=>{setActiveModule('dashboard');setMobileMenuOpen(false)}}><LayoutDashboard size={17}/><span>Tổng quan</span></button>
+      <div className="nav-group">
+        <button type="button" className={"nav-item nav-group-toggle"+((activeModule==='assets'||activeModule==='inventory')?' active':'')} aria-expanded={expandedNavGroups.assets} aria-controls="nav-assets-submenu" onClick={()=>setExpandedNavGroups(current=>({...current,assets:!current.assets}))}><Building2 size={17}/><span>Tài sản</span><span className="nav-chevron">{expandedNavGroups.assets?'−':'+'}</span></button>
+        {expandedNavGroups.assets&&<div className="nav-group-submenu" id="nav-assets-submenu">
+          <button type="button" className={"nav-subitem"+(activeModule==='assets'?' active':'')} aria-current={activeModule==='assets'?'page':undefined} onClick={()=>{setActiveModule('assets');setMobileMenuOpen(false)}}><Building2 size={15}/><span>Thiết bị</span></button>
+          {session&&canInventoryView&&<button type="button" className={"nav-subitem"+(activeModule==='inventory'?' active':'')} aria-current={activeModule==='inventory'?'page':undefined} onClick={()=>{setActiveModule('inventory');setMobileMenuOpen(false)}}><Package size={15}/><span>Kho vật tư</span></button>}
+        </div>}
+      </div>
+      {(session||localPreview)&&(localPreview||canViewMaintenance||canViewChecklist)&&<div className="nav-group">
+        <button type="button" className={"nav-item nav-group-toggle"+((activeModule==='maintenance'||activeModule==='checklist')?' active':'')} aria-expanded={expandedNavGroups.work} aria-controls="nav-work-submenu" onClick={()=>setExpandedNavGroups(current=>({...current,work:!current.work}))}><Wrench size={17}/><span>Công việc</span><span className="nav-chevron">{expandedNavGroups.work?'−':'+'}</span></button>
+        {expandedNavGroups.work&&<div className="nav-group-submenu" id="nav-work-submenu">
+          {(localPreview||canViewChecklist)&&<button type="button" className={"nav-subitem"+(activeModule==='checklist'?' active':'')} aria-current={activeModule==='checklist'?'page':undefined} onClick={()=>{setActiveModule('checklist');setMobileMenuOpen(false)}}><ClipboardCheck size={15}/><span>Checklist</span></button>}
+          {(localPreview||canViewMaintenance)&&<button type="button" className={"nav-subitem"+(activeModule==='maintenance'?' active':'')} aria-current={activeModule==='maintenance'?'page':undefined} onClick={()=>{setActiveModule('maintenance');setMobileMenuOpen(false)}}><Wrench size={15}/><span>Sửa chữa</span></button>}
+        </div>}
+      </div>}
+      {(session||localPreview)&&(localPreview||canViewMaintenance)&&<div className="nav-group">
+        <button type="button" className={"nav-item nav-group-toggle"+(activeModule==='maintenancePlan'?' active':'')} aria-expanded={expandedNavGroups.plans} aria-controls="nav-plans-submenu" onClick={()=>setExpandedNavGroups(current=>({...current,plans:!current.plans}))}><CalendarDays size={17}/><span>Kế hoạch</span><span className="nav-chevron">{expandedNavGroups.plans?'−':'+'}</span></button>
+        {expandedNavGroups.plans&&<div className="nav-group-submenu" id="nav-plans-submenu">
+          <button type="button" className={"nav-subitem"+(activeModule==='maintenancePlan'?' active':'')} aria-current={activeModule==='maintenancePlan'?'page':undefined} onClick={()=>{setActiveModule('maintenancePlan');setMobileMenuOpen(false)}}><CalendarDays size={15}/><span>Bảo trì</span></button>
+        </div>}
+      </div>}
+      {(session||localPreview)&&(localPreview||canView||canInventoryView||canViewMaintenance)&&<button className={"nav-item"+(activeModule==='reports'?' active':'')} onClick={()=>{setActiveModule('reports');setMobileMenuOpen(false)}}><BarChart3 size={17}/><span>Báo cáo</span></button>}
       {session&&<div className="sidebar-settings">
         <button className={'nav-item'+(settingsOpen?' active':'')} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(value=>!value)}><Settings size={17}/><span>Cài đặt</span><span className="nav-chevron">{settingsOpen?'−':'+'}</span></button>
         {settingsOpen&&<div className="sidebar-settings-submenu">
