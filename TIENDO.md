@@ -2705,3 +2705,5 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Danh sách tài khoản được lấy từ thành viên tổ chức, vai trò được xác định qua `member_roles` và `roles`; không cho chọn tài khoản đã ngừng hoạt động hoặc không còn đúng vai trò.
 - Lưu đồng thời vai trò và mã thành viên phụ trách vào cấu hình bảo trì. Khi sinh kế hoạch, công việc được tạo sẽ nhận đúng người phụ trách từ cấu hình; snapshot sự kiện tạo công việc giữ lại thông tin tại thời điểm phát sinh.
 - Migration production `20261130071702_maintenance_schedule_assignee_members` đã áp dụng và được bổ sung vào `supabase/migrations` để đồng bộ mã nguồn.
+
+- Chi tiết thiết bị – bảng cấu hình bảo trì theo cấp độ: đổi cột `Ngày kết thúc` thành `Ngày bảo trì đầu tiên`; hiển thị đúng `start_date` và `first_due_date` đã cấu hình, không lấy ngày đầu/cuối của chu kỳ đang hiển thị thay cho mốc cấu hình.
