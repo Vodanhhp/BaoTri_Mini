@@ -415,7 +415,7 @@ export default function InventoryPanel(props: Props) {
 
     {printItem&&<section className="inventory-print-sheet" aria-label="Phiếu thông tin vật tư">
       <header className="inventory-print-header">
-        <div className="inventory-print-brand"><strong>{organizationName||'ĐƠN VỊ / DOANH NGHIỆP'}</strong><span>BAOTRI MINI · PHIẾU THÔNG TIN VẬT TƯ</span></div>
+        <div className="inventory-print-brand"><strong className="baotri-print-org-name">{organizationName||'ĐƠN VỊ / DOANH NGHIỆP'}</strong><span className="baotri-print-brand">BAOTRI MINI · PHIẾU THÔNG TIN VẬT TƯ</span></div>
         <small>Ngày in: {formatDateTimeVN(new Date())}</small>
       </header>
       <h1>{printItem.name}</h1>
