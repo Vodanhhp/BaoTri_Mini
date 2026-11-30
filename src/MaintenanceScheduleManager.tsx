@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CalendarDays, Plus, RefreshCw, Save, X } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Asset } from './db'
+import { formatDateVN } from './lib/dateTime'
 
 type Config = {
   id: string; organizationId: string; assetId: string; level: number; name: string
@@ -28,6 +29,26 @@ const formatError=(error:unknown):string=>{
 const mapRow=(r:Record<string,any>):Config=>({id:String(r.id),organizationId:String(r.organization_id),assetId:String(r.asset_id),level:Number(r.level),name:String(r.name),frequency:r.frequency,startDate:String(r.start_date),firstDueDate:String(r.first_due_date),checklist:String(r.checklist||''),readings:String(r.readings||''),assigneeLabel:String(r.assignee_label||''),isActive:Boolean(r.is_active),createdAt:String(r.created_at),updatedAt:String(r.updated_at)})
 const blank=(organizationId:string,assetId:string):Config=>({id:'',organizationId,assetId,level:1,name:'',frequency:'Hàng tuần',startDate:today(),firstDueDate:today(),checklist:'',readings:'',assigneeLabel:'',isActive:true,createdAt:'',updatedAt:''})
 const addMonths=(value:string,months:number)=>{const d=new Date(value+'T00:00:00Z');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10)}
+const currentCycleRange=(config:Config)=>{
+ const now=new Date(today()+'T00:00:00Z')
+ const configured=new Date(config.startDate+'T00:00:00Z')
+ const d=configured>now?configured:now
+ const year=d.getUTCFullYear(),month=d.getUTCMonth(),day=d.getUTCDate()
+ let from:Date,to:Date
+ if(config.frequency==='Hàng tuần'){
+  const offset=(d.getUTCDay()+6)%7
+  from=new Date(Date.UTC(year,month,day-offset));to=new Date(from);to.setUTCDate(from.getUTCDate()+6)
+ }else if(config.frequency==='Hàng tháng'){
+  from=new Date(Date.UTC(year,month,1));to=new Date(Date.UTC(year,month+1,0))
+ }else if(config.frequency==='Hàng quý'){
+  const q=Math.floor(month/3)*3;from=new Date(Date.UTC(year,q,1));to=new Date(Date.UTC(year,q+3,0))
+ }else if(config.frequency==='6 tháng'){
+  const half=month<6?0:6;from=new Date(Date.UTC(year,half,1));to=new Date(Date.UTC(year,half+6,0))
+ }else{
+  from=new Date(Date.UTC(year,0,1));to=new Date(Date.UTC(year,12,0))
+ }
+ return {from:from.toISOString().slice(0,10),to:to.toISOString().slice(0,10)}
+}
 const rangeFor=(kind:string)=>{const d=new Date(today()+'T00:00:00Z');let from=new Date(d),to=new Date(d);if(kind==='week'){const day=(d.getUTCDay()+6)%7;from.setUTCDate(d.getUTCDate()-day);to=new Date(from);to.setUTCDate(from.getUTCDate()+6)}else if(kind==='month'){from.setUTCDate(1);to=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0))}else if(kind==='quarter'){const m=Math.floor(d.getUTCMonth()/3)*3;from=new Date(Date.UTC(d.getUTCFullYear(),m,1));to=new Date(Date.UTC(d.getUTCFullYear(),m+3,0))}else{from=new Date(Date.UTC(d.getUTCFullYear(),0,1));to=new Date(Date.UTC(d.getUTCFullYear(),11,31))}return {from:from.toISOString().slice(0,10),to:to.toISOString().slice(0,10)}}
 export default function MaintenanceScheduleManager({organizationId,assets,client,canCreate,canUpdate,onGenerated,fixedAssetId,onConfigsLoaded}:Props){
  const [rows,setRows]=useState<Config[]>([]);const [editor,setEditor]=useState<Config|null>(null)
@@ -48,9 +69,9 @@ export default function MaintenanceScheduleManager({organizationId,assets,client
   <div className="panel-head"><div><h3>Cấu hình bảo trì theo cấp độ</h3><p>Mỗi thiết bị có thể có nhiều cấu hình độc lập. Ngày bắt đầu và ngày bảo trì đầu tiên do đơn vị tự chọn.</p></div>{canCreate&&<button type="button" className="primary-btn" onClick={()=>{setError('');setEditor(blank(organizationId,fixedAssetId||activeAssets[0]?.id||''))}}><Plus size={15}/> Thêm cấu hình</button>}</div>
   {error&&<div className="maintenance-error-notice">{error}</div>}{notice&&<div className="maintenance-success-notice">{notice}</div>}
   {!fixedAssetId&&<div className="maintenance-toolbar"><label>Thiết bị <select value={assetFilter} onChange={e=>setAssetFilter(e.target.value)}><option value="all">Tất cả thiết bị</option>{activeAssets.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label></div>}
-  <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Thiết bị</th><th>Cấp độ</th><th>Tên cấu hình</th><th>Chu kỳ</th><th>Ngày bắt đầu</th><th>Bảo trì đầu tiên</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-   {visible.map(r=><tr key={r.id}><td>{assetName(r.assetId)}</td><td>Cấp {r.level}</td><td>{r.name}</td><td>{r.frequency}</td><td>{r.startDate}</td><td>{r.firstDueDate}</td><td><span className={'status '+(r.isActive?'green':'orange')}>{r.isActive?'Đang áp dụng':'Tạm dừng'}</span></td><td className="actions">{canUpdate&&<><button type="button" className="text-btn" onClick={()=>setEditor(r)}>Sửa</button></>}</td></tr>)}
-   {!visible.length&&<tr><td colSpan={8}><div className="table-empty-state">Chưa có cấu hình bảo trì. Hãy thêm cấu hình đầu tiên cho thiết bị.</div></td></tr>}
+  <div className="table-wrap table-standard-wrap"><table className={'table-standard maintenance-table'+(fixedAssetId?' maintenance-detail-table':'')}><thead><tr>{fixedAssetId?<><th>STT</th><th>Chu kỳ</th><th>Cấp độ</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Trạng thái</th><th>Thao tác</th></>:<><th>Thiết bị</th><th>Cấp độ</th><th>Tên cấu hình</th><th>Chu kỳ</th><th>Ngày bắt đầu</th><th>Bảo trì đầu tiên</th><th>Trạng thái</th><th>Thao tác</th></>}</tr></thead><tbody>
+   {visible.map((r,index)=>{const cycle=currentCycleRange(r);return <tr key={r.id}>{fixedAssetId?<><td>{index+1}</td><td>{r.frequency}</td><td>Cấp {r.level}</td><td>{formatDateVN(cycle.from)}</td><td>{formatDateVN(cycle.to)}</td><td><span className={'status '+(r.isActive?'green':'orange')}>{r.isActive?'Đang áp dụng':'Tạm dừng'}</span></td><td className="actions">{canUpdate&&<button type="button" className="text-btn" onClick={()=>setEditor(r)}>Sửa</button>}</td></>:<><td>{assetName(r.assetId)}</td><td>Cấp {r.level}</td><td>{r.name}</td><td>{r.frequency}</td><td>{formatDateVN(r.startDate)}</td><td>{formatDateVN(r.firstDueDate)}</td><td><span className={'status '+(r.isActive?'green':'orange')}>{r.isActive?'Đang áp dụng':'Tạm dừng'}</span></td><td className="actions">{canUpdate&&<button type="button" className="text-btn" onClick={()=>setEditor(r)}>Sửa</button>}</td></>}</tr>})}
+   {!visible.length&&<tr><td colSpan={fixedAssetId?7:8}><div className="table-empty-state">Chưa có cấu hình bảo trì. Hãy thêm cấu hình đầu tiên cho thiết bị.</div></td></tr>}
   </tbody></table></div>
   {!fixedAssetId&&<div className="maintenance-generate-row"><div><b>Lập kế hoạch theo thời gian</b><p>Sinh các công việc còn thiếu từ cấu hình đang kích hoạt. Có thể chạy lại mà không tạo trùng.</p></div><div className="maintenance-generate-actions"><select aria-label="Kỳ lập kế hoạch" value={period} onChange={e=>setPeriod(e.target.value)}><option value="week">Tuần hiện tại</option><option value="month">Tháng hiện tại</option><option value="quarter">Quý hiện tại</option><option value="year">Năm hiện tại</option></select><button type="button" className="soft-btn" disabled={busy||!canCreate||!rows.some(r=>r.isActive)} onClick={()=>void generate()}><CalendarDays size={15}/>{busy?'Đang xử lý…':'Sinh kế hoạch'}</button></div></div>}
   {editor&&<div className="modal-backdrop"><section className="modal maintenance-modal"><div className="modal-head"><div><h2>{editor.id?'Cập nhật cấu hình bảo trì':'Thêm cấu hình bảo trì'}</h2><p>Cấu hình mới không làm thay đổi các cấu hình khác hoặc lịch sử đã hoàn thành.</p></div><button type="button" className="icon-btn" disabled={busy} onClick={()=>setEditor(null)}><X size={17}/></button></div><form className="form-grid" onSubmit={save}>
