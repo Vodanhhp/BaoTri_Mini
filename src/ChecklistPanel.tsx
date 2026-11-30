@@ -808,7 +808,6 @@ export default function ChecklistPanel({reportOnly=false,organizationId,organiza
       <button className={tab==='builder'?'active':''} onClick={()=>setTab('builder')}><Settings2 size={15}/> Quản lý mẫu</button>
       <button className={tab==='history'?'active':''} onClick={()=>setTab('history')}><History size={15}/> Lịch sử</button>
       <button className={tab==='notifications'?'active':''} onClick={()=>setTab('notifications')}><ShieldCheck size={15}/> Thông báo</button>
-    </div>
     </div>}
     {loading&&tab!=='notifications'?<div className="panel">Đang tải dữ liệu Checklist…</div>:<>
       {tab==='notifications'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>Thông báo Checklist</h2><p>Tập trung các thông báo lỗi, trạng thái và thông tin của Checklist. Nội dung chỉ hiển thị, không tự thay đổi dữ liệu.</p></div></div>
