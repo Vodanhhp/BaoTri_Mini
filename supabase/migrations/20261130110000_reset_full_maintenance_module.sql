@@ -199,10 +199,7 @@ begin
     v_def := pg_get_functiondef(v_signature);
     v_new := v_def;
     v_old := '''cloud_maintenance_request_events_at_request'',r.cloud_maintenance_request_events_at_request,';
-    v_replacement := '''cloud_maintenance_request_events_at_request'',r.cloud_maintenance_request_events_at_request,
-    ''cloud_maintenance_schedule_configs_at_request'',r.cloud_maintenance_schedule_configs_at_request,
-    ''cloud_maintenance_tasks_at_request'',r.cloud_maintenance_tasks_at_request,
-    ''cloud_maintenance_task_events_at_request'',r.cloud_maintenance_task_events_at_request,';
+    v_replacement := v_old;
     if position(v_old in v_new)=0 then raise exception 'Reset patch: maintenance request snapshot JSON not found in %',v_signature; end if;
     v_new := replace(v_new,v_old,v_replacement);
 
@@ -210,6 +207,9 @@ begin
   ) order by r.requested_at desc';
     v_replacement := '''execution_error'',r.execution_error
   ) || jsonb_build_object(
+    ''cloud_maintenance_schedule_configs_at_request'',r.cloud_maintenance_schedule_configs_at_request,
+    ''cloud_maintenance_tasks_at_request'',r.cloud_maintenance_tasks_at_request,
+    ''cloud_maintenance_task_events_at_request'',r.cloud_maintenance_task_events_at_request,
     ''maintenance_schedule_configs_deleted'',r.maintenance_schedule_configs_deleted,
     ''maintenance_tasks_deleted'',r.maintenance_tasks_deleted,
     ''maintenance_task_events_deleted'',r.maintenance_task_events_deleted
