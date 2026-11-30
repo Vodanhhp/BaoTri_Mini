@@ -17,7 +17,7 @@ create index if not exists organization_data_backup_history_org_time_idx
   on public.organization_data_backup_history(organization_id, performed_at desc);
 
 alter table public.organization_data_backup_history enable row level security;
-revoke all on public.organization_data_backup_history from anon, authenticated;
+revoke all on public.organization_data_backup_history from public, anon, authenticated;
 
 create or replace function public.export_organization_data_backup(
   p_organization_id uuid,
