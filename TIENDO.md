@@ -2847,6 +2847,7 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Không thay đổi nghiệp vụ thuê bao, quyền, dữ liệu, schema, migration hoặc Production.
 
 ### Sắp xếp lại màn hình Thuê bao doanh nghiệp — 30/11/2026
+- Lịch sử được chia thành bốn tab: Thuê bao/Đổi Plan, Sao lưu, Khôi phục và Yêu cầu Reset. Hai tab Sao lưu/Khôi phục hiển thị trạng thái chưa triển khai, không tạo dữ liệu lịch sử giả.
 - Chốt bố cục theo ba khu vực: thông tin thuê bao ở đầu cửa sổ; các chức năng quản lý được gom thành thẻ đồng nhất; lịch sử được tách riêng ở cuối.
 - Đưa biểu mẫu yêu cầu Reset vào cùng lưới chức năng với đổi Plan, đổi tên doanh nghiệp và Sao lưu & Khôi phục; thu gọn biểu mẫu Reset để tránh chiếm toàn bộ chiều ngang.
 - Tách lịch sử đổi Plan và lịch sử yêu cầu Reset thành hai tab; chỉ hiển thị phần lịch sử đang chọn, tránh nhiều bảng dài xuất hiện cùng lúc.
