@@ -2740,3 +2740,17 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bổ sung nhận diện chung cho phiếu Checklist và phiếu Sửa chữa; phiếu Sửa chữa hiển thị thêm vai trò/tài khoản yêu cầu in ở cuối, đồng thời giữ nguyên các vùng chữ ký nghiệp vụ.
 - Các mẫu A4 đang được rà soát gồm: vật tư, chi tiết thiết bị, Checklist, phiếu Sửa chữa và kế hoạch Bảo trì. Không áp dụng thay đổi lên tem QR 50 × 30 mm vì đây không phải biểu mẫu A4.
 
+### Mở rộng Reset toàn bộ phân hệ Bảo trì — 30/11/2026
+
+- Phạm vi checkbox Reset Bảo trì được mở rộng từ riêng Phiếu yêu cầu bảo trì/sửa chữa thành toàn bộ phân hệ Bảo trì:
+  - Cấu hình bảo trì theo cấp độ và chu kỳ (`maintenance_schedule_configs`).
+  - Lịch/công việc đã sinh, gồm cả chờ thực hiện, đang thực hiện, quá hạn và hoàn thành (`maintenance_tasks`).
+  - Toàn bộ lịch sử/sự kiện công việc (`maintenance_task_events`).
+  - Phiếu yêu cầu bảo trì/bảo dưỡng/sửa chữa và lịch sử thao tác (`maintenance_requests`, `maintenance_request_events`).
+- Thực hiện theo một giao dịch Reset đã được Superadmin duyệt; xóa sự kiện trước bản ghi cha, gỡ liên kết Checklist–phiếu yêu cầu trước khi xóa, sau đó xóa cấu hình chu kỳ. Khi đồng thời Reset Thiết bị, dữ liệu bảo trì được xóa trước để không còn khóa ngoại trỏ tới thiết bị.
+- Nếu chỉ Reset Thiết bị mà không chọn Reset Bảo trì, hệ thống chặn khi còn công việc hoặc cấu hình chu kỳ gắn với thiết bị.
+- Tăng generation Bảo trì để các phiên/thiết bị Local cũ không thể đẩy lại lịch sử yêu cầu đã Reset; generation vẫn được đồng bộ/acknowledge qua cơ chế hiện có.
+- Lưu số lượng cấu hình, công việc và sự kiện tại thời điểm gửi yêu cầu, đồng thời ghi số lượng thực tế đã xóa trong lịch sử duyệt Reset.
+- Giao diện đổi nhãn thành “Reset toàn bộ Bảo trì”, nêu rõ cấu hình, lịch đã sinh, công việc, lịch sử, phiếu bảo trì/sửa chữa.
+- Đã tạo migration `20261130110000_reset_full_maintenance_module.sql`; đã kiểm tra tĩnh các điểm chèn vào RPC hiện tại. **Chưa apply migration lên Supabase production** và chưa thực hiện Reset dữ liệu doanh nghiệp.
+
