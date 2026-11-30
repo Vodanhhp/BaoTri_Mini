@@ -53,8 +53,8 @@ begin
   v_def := pg_get_functiondef('public.platform_reset_organization_assets(uuid,uuid,uuid)'::regprocedure);
   v_new := v_def;
 
-  v_old := 'v_maintenance_requests bigint:=0; v_maintenance_request_events bigint:=0; v_pending_devices bigint:=0; v_blocking_tasks bigint:=0; v_linked_definitions bigint:=0;';
-  v_replacement := 'v_maintenance_requests bigint:=0; v_maintenance_request_events bigint:=0; v_maintenance_configs bigint:=0; v_maintenance_tasks bigint:=0; v_maintenance_task_events bigint:=0; v_pending_devices bigint:=0; v_blocking_tasks bigint:=0; v_blocking_configs bigint:=0; v_linked_definitions bigint:=0;';
+  v_old := 'v_maintenance_requests bigint:=0; v_maintenance_request_events bigint:=0;';
+  v_replacement := 'v_maintenance_requests bigint:=0; v_maintenance_request_events bigint:=0; v_maintenance_configs bigint:=0; v_maintenance_tasks bigint:=0; v_maintenance_task_events bigint:=0;';
   if position(v_old in v_new)=0 then raise exception 'Reset patch: maintenance counters declaration not found'; end if;
   v_new := replace(v_new,v_old,v_replacement);
 
