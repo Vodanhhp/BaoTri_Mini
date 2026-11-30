@@ -3635,3 +3635,21 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
 #root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(5){width:21%;white-space:nowrap}
 #root .maintenance-schedule-manager .maintenance-detail-table th:nth-child(6),
 #root .maintenance-schedule-manager .maintenance-detail-table td:nth-child(6){width:12%;white-space:nowrap}
+
+/* Bảng cấu hình theo cấp độ trong hồ sơ thiết bị — ghi đè quy tắc min-width chung của maintenance-table */
+#root .app-shell .maintenance-schedule-manager .table-standard-wrap > table.maintenance-detail-table{
+  width:100%!important;
+  min-width:900px!important;
+  table-layout:fixed!important;
+}
+#root .app-shell .maintenance-schedule-manager .table-standard-wrap > table.maintenance-detail-table th,
+#root .app-shell .maintenance-schedule-manager .table-standard-wrap > table.maintenance-detail-table td{
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+}
+#root .app-shell .maintenance-schedule-manager .table-standard-wrap{
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+}
