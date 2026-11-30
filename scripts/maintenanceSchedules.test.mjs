@@ -38,3 +38,14 @@ test('completed maintenance tasks are immutable in Cloud and locked in the inter
   assert.match(migration, /old\.status='Hoàn thành' and new is distinct from old/)
   assert.match(migration, /maintenance_tasks_completed_immutable/)
 })
+
+
+test('maintenance schedule manager displays structured Supabase errors instead of [object Object]', async () => {
+  const manager = await read('src/MaintenanceScheduleManager.tsx')
+  assert.match(manager, /const formatError=\(error:unknown\):string=>/)
+  assert.match(manager, /value\.message/)
+  assert.match(manager, /value\.details/)
+  assert.match(manager, /value\.hint/)
+  assert.match(manager, /value\.code/)
+  assert.doesNotMatch(manager, /String\(e\)/)
+})
