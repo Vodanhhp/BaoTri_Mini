@@ -101,7 +101,8 @@ const appliedMigrationFiles = [
   "20261130035536_maintenance_multi_level_schedule_configs.sql",
   "20261130035744_maintenance_completed_task_immutability.sql",
   "20261130035901_maintenance_schedule_config_asset_cleanup.sql",
-  "20261130071702_maintenance_schedule_assignee_members.sql"
+  "20261130071702_maintenance_schedule_assignee_members.sql",
+  "20261130083722_reset_full_maintenance_module.sql"
 ]
 
 const notAppliedToProductionMigrationFiles = [
@@ -112,7 +113,6 @@ const notAppliedToProductionMigrationFiles = [
   "20261126170844_preserve_legacy_maintenance_timestamps.sql",
   "20261127025051_maintenance_tasks_write_only_via_rpc.sql",
   "20261127025535_checklist_maintenance_fk_covering_indexes.sql",
-  "20261130110000_reset_full_maintenance_module.sql",
 ]
 test('source migration inventory matches Production-applied history plus explicitly un-applied source files', async () => {
   const files = (await readdir(new URL('../supabase/migrations/', import.meta.url)))
@@ -141,7 +141,7 @@ test('selective Reset can remove maintenance requests without deleting scheduled
 
 
 test('full maintenance Reset removes schedule configs, generated tasks, task history and request history', async () => {
-  const migration = await readFile(new URL('../supabase/migrations/20261130110000_reset_full_maintenance_module.sql', import.meta.url), 'utf8')
+  const migration = await readFile(new URL('../supabase/migrations/20261130083722_reset_full_maintenance_module.sql', import.meta.url), 'utf8')
 
   assert.match(migration, /cloud_maintenance_schedule_configs_at_request/)
   assert.match(migration, /cloud_maintenance_tasks_at_request/)
