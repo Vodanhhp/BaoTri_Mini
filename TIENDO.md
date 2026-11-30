@@ -2637,3 +2637,12 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - GitHub Actions trên merge commit: Build and test run `46338915078` — success; Deploy to GitHub Pages run `46338915210` — success.
 - Vercel project `baotri-mini-new`, Production deployment `dpl_DLcLac2bt9LNFmM8qb7rqdsNvoHw` — READY; commit đúng merge SHA; domain `https://baotri.vieclamhp247.com` đã được gắn vào deployment.
 - Việc merge/deploy đã hoàn tất. Còn nghiệm thu giao diện thực tế ở desktop/tablet/mobile; nếu phát hiện điểm chưa hợp lý, sửa tiếp theo yêu cầu.
+
+
+## Gộp thao tác danh mục vật tư trên mobile — 30/11/2026
+- Theo yêu cầu người dùng, giao diện thẻ vật tư trên điện thoại đã gom In phiếu, Nhập kho, Xuất kho, Kiểm kê/điều chỉnh, Sửa thông tin và Lưu trữ vật tư vào một menu “Thao tác”, thống nhất với bảng desktop.
+- Giữ nguyên điều kiện quyền hiện có: giao dịch kho theo `canAdjust`, sửa theo `canUpdate`, lưu trữ theo `canDelete && isAdmin`; vật tư đã lưu trữ không hiện các thao tác thay đổi kho/sửa/lưu trữ. In phiếu vẫn giữ nguyên hành vi.
+- Không tạo thêm chức năng xóa cứng; “Lưu trữ” tiếp tục dùng hàm lưu trữ hiện tại và giữ lịch sử giao dịch.
+- Bổ sung CSS menu mobile và test UI consistency. Không thay đổi dữ liệu, schema, Supabase hoặc khu vực Superadmin.
+- Commits: App `7cd13f7251b724651744a88d13ca0267432e9270`; CSS `5ae3d8ddafabec6bb31c6440615a9fbc51127fcc`; test `1ec2919758c7a4b428bec5550a9b1c780dea4636`.
+- Chờ CI và Production deployment hoàn tất trước khi xác nhận phát hành.
