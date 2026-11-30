@@ -293,6 +293,9 @@ begin
   v_file_name := left(coalesce(nullif(btrim(p_file_name),''),'BAOTRI_Backup_imported.json'),255);
   v_file_bytes := octet_length(p_backup::text);
 
+  -- Suppress one event per asset; the generation barrier below emits a single reset event.
+  perform set_config('app.asset_sync_suppress_asset_events','on',true);
+
   -- Break the existing nullable cycles before replacing the tenant snapshot.
   update public.checklist_tasks set run_id=null where organization_id=p_organization_id;
   update public.checklist_runs set task_id=null,maintenance_request_id=null where organization_id=p_organization_id;
@@ -387,6 +390,9 @@ begin
   do update set
     last_value=greatest(current_sequence.last_value,excluded.last_value),
     updated_at=greatest(current_sequence.updated_at,excluded.updated_at);
+
+  -- Re-enable the asset feed before the reset-state trigger appends one reset barrier.
+  perform set_config('app.asset_sync_suppress_asset_events','off',true);
 
   -- Force every connected device to discard stale local snapshots and reload this restored state.
   insert into private.organization_asset_reset_state(
