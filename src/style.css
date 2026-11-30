@@ -3861,3 +3861,34 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
  .subscription-modal .plan-history-table{min-width:570px}
  .subscription-modal .reset-history-table{min-width:760px}
 }
+
+/* 30/11/2026 — Tổ chức lại màn hình Thuê bao doanh nghiệp theo nhóm chức năng và tab lịch sử. */
+#root .subscription-modal .subscription-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
+#root .subscription-modal .subscription-history-card{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:11px;background:var(--panel)}
+#root .subscription-modal .subscription-history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#root .subscription-modal .subscription-history-head h3{margin:0;font-size:14px}
+#root .subscription-modal .subscription-history-head p{margin:4px 0 0;color:var(--muted);font-size:10px}
+#root .subscription-modal .subscription-history-tabs{display:flex;gap:5px;flex-wrap:wrap;padding-bottom:9px;border-bottom:1px solid var(--border)}
+#root .subscription-modal .subscription-history-tabs button{border:1px solid transparent;border-radius:7px 7px 0 0;background:transparent;color:var(--muted);padding:7px 12px;font-size:10px;font-weight:650;cursor:pointer}
+#root .subscription-modal .subscription-history-tabs button.active{background:var(--card);border-color:var(--border);border-bottom-color:var(--card);color:var(--primary)}
+#root .subscription-modal .subscription-history-panel{padding-top:10px;min-width:0}
+#root .subscription-modal .subscription-history-panel .organization-reset-request-section{margin:0;padding:0;border:0}
+#root .subscription-modal .subscription-history-panel .reset-history-heading{margin:0 0 8px}
+#root .subscription-modal .subscription-reset-form-card{min-width:0;margin:0!important;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+#root .subscription-modal .subscription-reset-form-card .reset-request-head{display:block;margin:0 0 8px}
+#root .subscription-modal .subscription-reset-form-card .reset-request-head h3{font-size:13px;margin:0}
+#root .subscription-modal .subscription-reset-form-card .reset-request-head p{font-size:10px;line-height:1.5;margin:4px 0 0}
+#root .subscription-modal .subscription-reset-form-card .reset-request-head button{margin-top:7px}
+#root .subscription-modal .subscription-reset-form-card .form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#root .subscription-modal .subscription-reset-form-card .form-grid .field{font-size:10px}
+#root .subscription-modal .subscription-reset-form-card .form-grid .full-field{grid-column:1}
+#root .subscription-modal .subscription-reset-form-card .form-grid textarea{min-height:54px}
+#root .subscription-modal .subscription-reset-form-card .form-grid .modal-actions{justify-content:flex-start;margin:0}
+#root .subscription-modal .subscription-history-card .table-standard th,#root .subscription-modal .subscription-history-card .table-standard td{padding:8px 9px}
+@media(max-width:680px){
+ #root .subscription-modal .subscription-action-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #root .subscription-modal .subscription-history-card{padding:10px}
+ #root .subscription-modal .subscription-history-tabs{gap:3px}
+ #root .subscription-modal .subscription-history-tabs button{padding:7px 9px}
+ #root .subscription-modal .subscription-reset-form-card{padding:9px}
+}
