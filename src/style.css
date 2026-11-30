@@ -3557,6 +3557,10 @@ html[data-theme='dark'] #root .app-shell .checklist-open-scanner{background:var(
 #root .app-shell .asset-list-table .asset-stt-cell{width:58px;min-width:58px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
 #root .app-shell .asset-list-table .asset-stt-cell{font-size:11px;font-weight:650}
 #root .app-shell .asset-edit-icon-btn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--primary);cursor:pointer;vertical-align:middle;transition:background .15s ease,border-color .15s ease}
+
+#root .app-shell .asset-delete-icon-btn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--danger,var(--red));cursor:pointer;vertical-align:middle;transition:background .15s ease,border-color .15s ease}
+#root .app-shell .asset-delete-icon-btn:hover{background:var(--danger-bg,var(--panel));border-color:var(--danger,var(--red))}
+#root .app-shell .asset-delete-icon-btn:focus-visible{outline:2px solid var(--danger,var(--red));outline-offset:2px}
 #root .app-shell .asset-edit-icon-btn:hover{background:var(--success-bg);border-color:var(--primary)}
 #root .app-shell .asset-edit-icon-btn:focus-visible,#root .app-shell .asset-page-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 #root .app-shell .asset-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 2px 2px;color:var(--muted);font-size:11px}
