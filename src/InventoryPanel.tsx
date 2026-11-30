@@ -291,7 +291,7 @@ export default function InventoryPanel(props: Props) {
       <div className="table-wrap table-standard-wrap inventory-desktop-table inventory-catalog-wrap">
         <table className="table-standard inventory-catalog-table"><colgroup><col className="inventory-stt-column"/><col className="col-material"/><col className="col-group"/><col className="col-stock"/><col className="col-min-stock"/><col className="col-location"/><col className="col-status"/><col className="col-actions"/></colgroup><thead><tr><th className="inventory-stt-column">STT</th><th>Mã / Tên vật tư</th><th>Nhóm</th><th>Tồn kho</th><th>Tồn tối thiểu</th><th>Vị trí</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {pagedItems.map((item,index)=><tr key={item.id className={item.archivedAt?'inventory-archived-row':''}>
+            {pagedItems.map((item,index)=><tr key={item.id} className={item.archivedAt?'inventory-archived-row':''}>
               <td className="inventory-stt-cell">{(inventoryPage - 1) * inventoryPageSize + index + 1}</td>
               <td><button type="button" className="inventory-name-link" onClick={()=>setSelected(item)}><b>{item.name}</b><small>{item.code}</small></button></td>
               <td>{item.group}</td>
