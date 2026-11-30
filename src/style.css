@@ -3576,3 +3576,10 @@ html[data-theme='dark'] #root .app-shell .checklist-open-scanner{background:var(
  #root .app-shell .asset-pagination-controls{width:100%;justify-content:space-between}
 }
 html[data-theme='dark'] #root .app-shell .asset-list-table tbody tr:not(.asset-deleted-row):nth-child(even) td{background:color-mix(in srgb,var(--primary) 8%,var(--panel))}
+
+
+/* Chuẩn bảng nghiệp vụ doanh nghiệp; không áp dụng khu vực Superadmin hoặc bảng in. */
+#root .app-shell .table-standard-wrap > table.table-standard tbody tr:nth-child(odd) td{background:var(--panel)}
+#root .app-shell .table-standard-wrap > table.table-standard tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--primary) 3.5%,var(--panel))}
+#root .app-shell .table-standard-wrap > table.table-standard tbody tr:hover td{background:color-mix(in srgb,var(--primary) 7%,var(--panel-alt))}
+html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-standard tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--primary) 7%,var(--panel))}
