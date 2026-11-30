@@ -2610,3 +2610,12 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Lần CI đầu sau thay đổi UI phát hiện một test giao diện cũ đang cố định `colSpan={6}`; bảng hiện có thêm cột STT nên trạng thái rỗng hợp lệ cần `colSpan={7}`. Không phải lỗi nghiệp vụ; đã cập nhật assertion và thêm test kiểm tra STT/phân trang/icon Pencil trong `scripts/equipment-menu-ui.test.mjs`.
 - Commit test: `ffeceb4d6fae785a56c1a1a8f9e8ce967bfcfabd`.
 - CI rerun Build and test: `46336746603`; GitHub Pages: `46336746643`. Lần kiểm tra gần nhất cả hai còn đang chạy; không được coi là đã pass hoặc đã deploy cho đến khi kiểm tra kết quả cuối.
+
+
+### Bổ sung icon xóa trong danh mục thiết bị — 30/11/2026
+- Theo yêu cầu bổ sung, thay nút chữ **Xóa** bằng icon thùng rác, đặt ngay cạnh icon cây bút trong cột thao tác.
+- Giữ nguyên điều kiện `canDelete`, chỉ hiện với thiết bị chưa xóa; giữ nguyên hàm `deleteAsset(asset)` nên không thay đổi nghiệp vụ xóa mềm và xác nhận hiện có. Nút có `aria-label` và tooltip để vẫn rõ nghĩa khi dùng icon.
+- CSS dùng cùng kích thước/hình dạng với nút sửa, màu cảnh báo nhẹ; không thay đổi bố cục hoặc quyền sửa/xóa.
+- Đã bổ sung test xác nhận icon Trash2, class nút xóa và nhãn trợ năng.
+- Commit App: `7765ca535ee2990b496f228067e65e277594878f`; CSS: `9b8a8a82fa416a90e6bc8746e1e3ed96c7294adb`; test: `a8d900a27e5cfc1c3e1e169ee9278825ee5d42c2`.
+- GitHub Actions sau các commit này cần được kiểm tra trạng thái cuối trước khi xác nhận build/deploy thành công; chưa kiểm thử trực tiếp giao diện trình duyệt.
