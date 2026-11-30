@@ -2726,3 +2726,14 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Điều tra việc người dùng không thấy giao diện mới: file `MaintenancePlanTree.tsx` đã được tạo nhưng nội dung bị ghi thiếu phần JSX kết thúc component; một số ký tự xuống dòng bị ghi thành chuỗi literal `\\n`, khiến TypeScript build thất bại. Vì build thất bại nên GitHub Pages không thể triển khai giao diện mới, dẫn đến mục Bảo trì vẫn hiển thị như cũ.
 - Viết lại hoàn chỉnh component Cây kế hoạch, gồm phân cấp tuần/tháng/quý/năm, tổng số công việc theo nhánh, bảng in A4 ngang, tiêu đề đơn vị/kỳ kế hoạch, thống kê và khu vực ký xác nhận.
 - Không thay đổi luồng dữ liệu, schema, migration, RPC, quyền hoặc cấu hình hosting. Chỉ sửa frontend và cập nhật tài liệu tiến độ.
+
+### Chuẩn hóa nhận diện biểu mẫu in A4 toàn ứng dụng — 30/11/2026
+
+- Giữ phiếu vật tư A4 dọc làm mẫu chuẩn gốc: tên đơn vị ở đầu trang, nhận diện BAOTRI MINI và tiêu đề biểu mẫu rõ ràng, nội dung có bảng kẻ gọn, lịch sử lặp tiêu đề khi qua trang và dòng người yêu cầu in ở cuối.
+- Phiếu chi tiết thiết bị tiếp tục giữ A4 dọc, lề 14 mm, QR, thông tin hồ sơ và lịch sử; chỉ bổ sung class nhận diện chung cho tên đơn vị và dòng BAOTRI MINI, không đổi nội dung hay bố cục đã duyệt.
+- Phiếu Checklist tiếp tục dùng cùng cấu trúc nhận diện đầu phiếu của biểu mẫu thiết bị; giữ nguyên bố cục kết quả, nội dung kiểm tra và chữ ký đã được người dùng duyệt, không làm thay đổi quy cách lề riêng hiện tại.
+- Phiếu kế hoạch Bảo trì được chuẩn hóa đầu trang theo nhận diện chung (tên đơn vị → BAOTRI MINI → tên phân hệ), dùng lề 14 mm và bổ sung **Người yêu cầu in: [vai trò] — [tên tài khoản]**. Giữ A4 ngang riêng cho kế hoạch vì bảng tổng hợp có sáu cột; đây là ngoại lệ về hướng giấy, không phải ngoại lệ về nhận diện biểu mẫu.
+- Truyền vai trò và tên người dùng từ phiên đăng nhập xuống phân hệ kế hoạch; không suy đoán vai trò từ quyền thao tác. Không thay đổi dữ liệu, nghiệp vụ, quyền, schema, Supabase hoặc đồng bộ.
+- Đã cập nhật các file: `src/App.tsx`, `src/InventoryPanel.tsx`, `src/MaintenancePanel.tsx`, `src/MaintenancePlanTree.tsx`, `src/style.css`.
+- Cần xác minh TypeScript/build, regression và GitHub Pages deploy; chưa coi là đã kiểm tra trực quan trên bản in/PDF cho tới khi người dùng thử in thực tế.
+
