@@ -2652,7 +2652,7 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Theo yêu cầu người dùng, đổi tên menu **Kiểm tra định kỳ** thành **Checklist**; đổi menu nghiệp vụ hiện tại thành **Sửa chữa** và bổ sung menu **Bảo trì** riêng.
 - Menu Sửa chữa chỉ tạo/hiển thị phiếu phát sinh có loại nghiệp vụ **Sửa chữa**; không có lịch định kỳ.
 - Menu Bảo trì hiển thị lịch/công việc bảo dưỡng định kỳ hiện có, cho phép thêm lịch, cập nhật trạng thái và xuất Excel. Dữ liệu lịch bảo dưỡng cũ được giữ nguyên, không migrate/xóa.
-- Cả hai màn hình dùng lại kho dữ liệu bảo trì hiện có và cùng liên kết với lịch sử tổng hợp của thiết bị; không thay đổi Supabase schema, migration, RLS, quyền hoặc dữ liệu.
+- Ba nghiệp vụ có lịch sử riêng; trong chi tiết thiết bị, lịch sử tổng hợp hiển thị các phiếu sửa chữa/bảo dưỡng cũ, công việc bảo trì định kỳ và kết quả Checklist gắn với thiết bị. Không thay đổi Supabase schema, migration, RLS, quyền hoặc dữ liệu.
 - Các phiếu yêu cầu cũ có loại **Bảo dưỡng** vẫn được giữ nguyên trong dữ liệu và lịch sử thiết bị; không hiển thị như phiếu sửa chữa trong menu Sửa chữa.
 - Chưa triển khai cây kế hoạch năm/quý/tháng hoặc phân cấp cấp độ 1/2/3; đây là bước thiết kế nghiệp vụ tiếp theo, không giả lập bằng lịch đơn lẻ hiện tại.
 - Thay đổi đang ở nhánh `feature/separate-checklist-maintenance-repair`, chưa merge và chưa đưa lên Production. Cần kiểm tra CI/build và nghiệm thu giao diện trước khi phát hành.
