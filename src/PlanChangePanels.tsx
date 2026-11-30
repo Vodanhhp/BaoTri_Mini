@@ -13,6 +13,30 @@ type PlanRequest={
  requested_by_user_id:string;requested_by_email?:string;requested_by_name?:string;
  reviewed_at?:string;review_note?:string;applied_catalog_version?:string
 }
+
+type OrganizationBackupPayload={
+ formatVersion:number;backupType:string;organizationId:string;
+ organizationName?:string;createdAt?:string;data:Record<string,unknown>
+}
+type OrganizationBackupHistoryItem={
+ id:string;action:'backup'|'restore';fileName:string;fileSizeBytes:number;
+ recordCounts:Record<string,number>;performedByLabel:string;performedAt:string
+}
+const formatBackupBytes=(value:number)=>{
+ const bytes=Math.max(0,Number(value)||0)
+ if(bytes<1024)return bytes+' B'
+ if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB'
+ return (bytes/(1024*1024)).toFixed(2)+' MB'
+}
+const backupRecordTotal=(counts?:Record<string,number>)=>
+ Object.values(counts??{}).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0)
+const saveOrganizationBackupFile=(fileName:string,backup:OrganizationBackupPayload)=>{
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'})
+ const url=URL.createObjectURL(blob)
+ const link=document.createElement('a')
+ link.href=url;link.download=fileName;document.body.appendChild(link);link.click();link.remove()
+ window.setTimeout(()=>URL.revokeObjectURL(url),1500)
+}
 const number=(value:number)=>new Intl.NumberFormat('vi-VN').format(value)
 const dateTime=(value:string)=>value?formatDateTimeVN(value):'—'
 const invokeErrorMessage=async(error:unknown)=>{
@@ -51,6 +75,89 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
  const [error,setError]=useState('')
  const [message,setMessage]=useState('')
  const [historyTab,setHistoryTab]=useState<'plan'|'backup'|'restore'|'reset'>('plan')
+
+ const [backupHistory,setBackupHistory]=useState<OrganizationBackupHistoryItem[]>([])
+ const [backupHistoryLoading,setBackupHistoryLoading]=useState(false)
+ const [backupHistoryError,setBackupHistoryError]=useState('')
+ const [backupBusy,setBackupBusy]=useState(false)
+ const [backupError,setBackupError]=useState('')
+ const [backupMessage,setBackupMessage]=useState('')
+ const [restoreFile,setRestoreFile]=useState<File|null>(null)
+ const [restorePayload,setRestorePayload]=useState<OrganizationBackupPayload|null>(null)
+ const [restoreReady,setRestoreReady]=useState(false)
+ const [restoreAcknowledged,setRestoreAcknowledged]=useState(false)
+ const [restoreCompleted,setRestoreCompleted]=useState(false)
+ const loadBackupHistory=useCallback(async()=>{
+  setBackupHistoryLoading(true);setBackupHistoryError('')
+  try{
+   const {data,error}=await client.functions.invoke('organization-data-backup',{body:{action:'list',organizationId}})
+   if(error)throw new Error(await invokeErrorMessage(error))
+   if(data?.error)throw new Error(String(data.error))
+   setBackupHistory((Array.isArray(data?.history)?data.history:[]) as OrganizationBackupHistoryItem[])
+  }catch(e){setBackupHistoryError(e instanceof Error?e.message:String(e))}
+  finally{setBackupHistoryLoading(false)}
+ },[client,organizationId])
+ const requestAndDownloadBackup=async()=>{
+  const {data,error}=await client.functions.invoke('organization-data-backup',{body:{action:'export',organizationId}})
+  if(error)throw new Error(await invokeErrorMessage(error))
+  if(data?.error)throw new Error(String(data.error))
+  if(!data?.backup||typeof data.fileName!=='string')throw new Error('Cloud không trả về file sao lưu hợp lệ.')
+  saveOrganizationBackupFile(data.fileName,data.backup as OrganizationBackupPayload)
+  await loadBackupHistory()
+  return data as {fileName:string;backup:OrganizationBackupPayload}
+ }
+ const createOrganizationBackup=async()=>{
+  if(backupBusy)return
+  setBackupBusy(true);setBackupError('');setBackupMessage('')
+  try{
+   const result=await requestAndDownloadBackup()
+   setBackupMessage('Đã tạo file '+result.fileName+'. Kiểm tra thư mục Tải xuống trên máy tính.')
+  }catch(e){setBackupError(e instanceof Error?e.message:String(e))}
+  finally{setBackupBusy(false)}
+ }
+ const selectRestoreFile=async(file:File|null)=>{
+  setRestoreFile(file);setRestorePayload(null);setRestoreReady(false);setRestoreAcknowledged(false)
+  setBackupError('');setBackupMessage('')
+  if(!file)return
+  try{
+   if(file.size>50*1024*1024)throw new Error('File vượt giới hạn xử lý 50 MB.')
+   const parsed=JSON.parse(await file.text()) as OrganizationBackupPayload
+   if(!parsed||parsed.formatVersion!==1||parsed.backupType!=='organization-data'||parsed.organizationId!==organizationId||!parsed.data||typeof parsed.data!=='object')
+    throw new Error('File không đúng định dạng hoặc không thuộc doanh nghiệp đang đăng nhập.')
+   const required=['assets','asset_activity_history','asset_import_receipts','asset_mutation_receipts','inventory_items','inventory_movements','checklist_category_settings','checklist_definitions','checklist_definition_versions','checklist_tasks','checklist_runs','checklist_task_events','maintenance_requests','maintenance_request_events','maintenance_schedule_configs','maintenance_tasks','maintenance_task_events','organization_equipment_catalog','organization_equipment_catalog_history','asset_group_change_history','asset_id_sequence_reservations','asset_id_sequences','inventory_mutation_receipts']
+   if(required.some(key=>!Array.isArray(parsed.data[key])))
+    throw new Error('File sao lưu thiếu dữ liệu bắt buộc hoặc đã bị chỉnh sửa không đúng cấu trúc.')
+   setRestorePayload(parsed)
+   setBackupMessage('File hợp lệ: '+file.name+' · '+formatBackupBytes(file.size)+'. Trước khi khôi phục, hệ thống sẽ tạo một bản dự phòng dữ liệu hiện tại.')
+  }catch(e){setBackupError(e instanceof Error?e.message:'Không đọc được file sao lưu.');}
+ }
+ const prepareOrganizationRestore=async()=>{
+  if(!restorePayload||backupBusy||restoreCompleted)return
+  setBackupBusy(true);setBackupError('');setBackupMessage('')
+  try{
+   const result=await requestAndDownloadBackup()
+   setRestoreReady(true);setRestoreAcknowledged(false)
+   setBackupMessage('Đã tạo file dự phòng hiện tại: '+result.fileName+'. Hãy kiểm tra thư mục Tải xuống trước khi xác nhận khôi phục.')
+  }catch(e){setBackupError(e instanceof Error?e.message:String(e))}
+  finally{setBackupBusy(false)}
+ }
+ const confirmOrganizationRestore=async()=>{
+  if(!restorePayload||!restoreFile||!restoreReady||!restoreAcknowledged||backupBusy||restoreCompleted)return
+  setBackupBusy(true);setBackupError('');setBackupMessage('')
+  try{
+   const {data,error}=await client.functions.invoke('organization-data-backup',{body:{
+    action:'restore',organizationId,fileName:restoreFile.name,backup:restorePayload
+   }})
+   if(error)throw new Error(await invokeErrorMessage(error))
+   if(data?.error)throw new Error(String(data.error))
+   setRestoreCompleted(true);setBackupMessage(data?.message||'Đã khôi phục dữ liệu. Hãy tải lại ứng dụng để đồng bộ dữ liệu mới.')
+   await loadBackupHistory()
+  }catch(e){setBackupError(e instanceof Error?e.message:String(e))}
+  finally{setBackupBusy(false)}
+ }
+ useEffect(()=>{
+  if(historyTab==='backup'||historyTab==='restore')void loadBackupHistory()
+ },[historyTab,loadBackupHistory])
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
@@ -141,10 +248,27 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
       </form>}
      </div>}
      <section className="organization-change-card subscription-backup-card">
-      <div className="organization-change-card-head"><div><span className="organization-change-kicker">DỮ LIỆU DOANH NGHIỆP</span><h3>Sao lưu &amp; Khôi phục</h3></div><span className="status gray">Đang hoàn thiện</span></div>
-      <p className="subscription-card-description">Doanh nghiệp sẽ chủ động tải bản sao lưu toàn bộ dữ liệu về máy tính và khôi phục toàn bộ từ file đã lưu.</p>
-      <ul className="subscription-backup-scope"><li>Thiết bị và toàn bộ lịch sử</li><li>Checklist, vật tư, bảo trì và sửa chữa</li><li>Cấu hình nghiệp vụ và lịch sử liên quan</li></ul>
-      <small className="subscription-backup-note">Chưa bao gồm ảnh. Chức năng chỉ được mở sau khi hoàn thiện kiểm tra an toàn sao lưu và khôi phục.</small>
+      <div className="organization-change-card-head"><div><span className="organization-change-kicker">DỮ LIỆU DOANH NGHIỆP</span><h3>Sao lưu &amp; Khôi phục</h3></div><span className="status green">Sẵn sàng thử nghiệm</span></div>
+      <p className="subscription-card-description">Sao lưu toàn bộ dữ liệu nghiệp vụ thành file JSON và lưu trực tiếp về máy tính. Chỉ Admin được thao tác.</p>
+      <div className="subscription-backup-actions">
+       <button type="button" className="primary-btn small" onClick={()=>void createOrganizationBackup()} disabled={backupBusy||restoreCompleted}>{backupBusy?'Đang xử lý…':'Tải bản sao lưu'}</button>
+       <label className="soft-btn small subscription-backup-file-label">Chọn file khôi phục
+        <input type="file" accept=".json,application/json" disabled={backupBusy||restoreCompleted} onChange={event=>{void selectRestoreFile(event.target.files?.[0]??null);event.currentTarget.value=''}}/>
+       </label>
+      </div>
+      {restoreFile&&<div className="subscription-backup-selected"><b>{restoreFile.name}</b><small>{formatBackupBytes(restoreFile.size)} · {restorePayload?'Đã kiểm tra định dạng và doanh nghiệp':'Chưa hợp lệ hoặc chưa đọc được'}</small></div>}
+      {restorePayload&&!restoreReady&&<button type="button" className="soft-btn small" onClick={()=>void prepareOrganizationRestore()} disabled={backupBusy||restoreCompleted}>{backupBusy?'Đang tạo bản dự phòng…':'Tạo bản dự phòng hiện tại trước khi khôi phục'}</button>}
+      {restoreReady&&!restoreCompleted&&<div className="subscription-restore-confirm">
+       <b>Đã tạo bản dự phòng hiện tại</b>
+       <p>Hãy kiểm tra file trong thư mục Tải xuống. Khôi phục sẽ thay thế toàn bộ dữ liệu nghiệp vụ hiện tại bằng dữ liệu trong file đã chọn.</p>
+       <label><input type="checkbox" checked={restoreAcknowledged} onChange={event=>setRestoreAcknowledged(event.target.checked)}/> Tôi đã lưu file dự phòng và hiểu dữ liệu hiện tại sẽ được thay thế.</label>
+       <button type="button" className="primary-btn small" onClick={()=>void confirmOrganizationRestore()} disabled={backupBusy||!restoreAcknowledged}>{backupBusy?'Đang khôi phục…':'Xác nhận khôi phục toàn bộ dữ liệu'}</button>
+      </div>}
+      {restoreCompleted&&<button type="button" className="primary-btn small" onClick={()=>window.location.reload()}>Tải lại ứng dụng sau khôi phục</button>}
+      {backupError&&<div className="auth-error">{backupError}</div>}
+      {backupMessage&&<div className="cloud-message">{backupMessage}</div>}
+      <ul className="subscription-backup-scope"><li>Thiết bị, vật tư, Checklist, bảo trì và sửa chữa</li><li>Toàn bộ lịch sử, giao dịch và liên kết dữ liệu</li><li>Giữ nguyên tài khoản, quyền, doanh nghiệp và Plan</li></ul>
+      <small className="subscription-backup-note">File JSON có ngày giờ Việt Nam. Chưa bao gồm ảnh và file đính kèm. Khôi phục chỉ áp dụng cho đúng doanh nghiệp hiện tại.</small>
      </section>
      <OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="form"/>
     </div>
@@ -164,7 +288,11 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
        <td className="table-note-cell">{request.request_note&&<small>Lý do: {request.request_note}</small>}{request.review_note&&<small>Phản hồi: {request.review_note}</small>}{!request.request_note&&!request.review_note?'—':null}</td>
        <td><span className={'status '+(request.status==='approved'?'green':request.status==='rejected'?'red':'orange')}>{request.status==='approved'?'Đã duyệt':request.status==='rejected'?'Từ chối':'Chờ duyệt'}</span></td>
       </tr>)}</tbody></table></div>}
-     </div>:historyTab==='reset'?<div role="tabpanel" className="subscription-history-panel"><OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="history"/></div>:<div role="tabpanel" className="subscription-history-panel"><div className="subscription-history-placeholder"><b>{historyTab==='backup'?'Lịch sử sao lưu':'Lịch sử khôi phục'}</b><p>Chức năng sao lưu và khôi phục chưa được triển khai nên hiện chưa có bản ghi để hiển thị. Khi chức năng hoạt động, lịch sử sẽ được lưu tại đây.</p></div></div>}
+     </div>:historyTab==='reset'?<div role="tabpanel" className="subscription-history-panel"><OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="history"/></div>:<div role="tabpanel" className="subscription-history-panel">
+      {backupHistoryError&&<div className="auth-error">{backupHistoryError}</div>}
+      {backupHistoryLoading?<div className="auth-note">Đang tải lịch sử…</div>:backupHistory.filter(item=>item.action===historyTab).length===0?<div className="table-empty-state">{historyTab==='backup'?'Chưa có bản sao lưu nào được tạo.':'Chưa có lần khôi phục nào được ghi nhận.'}</div>:<div className="table-wrap table-standard-wrap"><table className="table-standard subscription-backup-history-table"><thead><tr><th>File</th><th>Thời gian</th><th>Dung lượng</th><th>Số bản ghi</th><th>Người thực hiện</th></tr></thead><tbody>{backupHistory.filter(item=>item.action===historyTab).map(item=><tr key={item.id}><td><b>{item.fileName}</b></td><td className="table-date-cell">{dateTime(item.performedAt)}</td><td>{formatBackupBytes(item.fileSizeBytes)}</td><td>{number(backupRecordTotal(item.recordCounts))}</td><td>{item.performedByLabel||'Admin doanh nghiệp'}</td></tr>)}</tbody></table></div>}
+      <div className="subscription-backup-history-refresh"><button type="button" className="soft-btn small" onClick={()=>void loadBackupHistory()} disabled={backupHistoryLoading}>Làm mới lịch sử</button></div>
+     </div>}
     </section>
    </>}
    <div className="modal-actions"><button className="soft-btn" onClick={()=>void load()} disabled={loading||busy}>Làm mới</button><button className="soft-btn" onClick={onClose}>Đóng</button></div>
