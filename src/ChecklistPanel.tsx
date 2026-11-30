@@ -10,6 +10,7 @@ import ChecklistQrScanner from './ChecklistQrScanner'
 import { canShowChecklistTaskForAsset, checklistTaskMatchesAsset, checklistTaskRequiresQr } from './lib/checklistQrAccess'
 
 type Props = {
+  reportOnly?: boolean
   organizationId: string
   organizationName: string
   userLabel: string
@@ -243,7 +244,7 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
   const [savingRun,setSavingRun]=useState(false)
   const [legacyLocalCounts,setLegacyLocalCounts]=useState<{settings:number;definitions:number;runs:number;tasks:number}|null>(null)
   const [legacyLocalScopes,setLegacyLocalScopes]=useState<Array<{organizationId:string;settings:number;definitions:number;runs:number;tasks:number}>>([])
-  const [tab,setTab]=useState<'overview'|'builder'|'history'|'reports'|'notifications'>('overview')
+  const [tab,setTab]=useState<'overview'|'builder'|'history'|'reports'|'notifications'>(reportOnly?'reports':'overview')
   const [workPeriod,setWorkPeriod]=useState<'day'|'week'|'month'|'quarter'|'year'>('day')
   const [showSuggestions,setShowSuggestions]=useState(false)
   const [showStarterGroups,setShowStarterGroups]=useState(false)
@@ -801,14 +802,14 @@ export default function ChecklistPanel({organizationId,organizationName,userLabe
 
   if(!canView)return <div className="panel"><p>Tài khoản chưa được cấp quyền xem Checklist.</p></div>
   return <div className="checklist-workspace">
-    <section className="welcome checklist-welcome"><div><div className="eyebrow">BAOTRI MINI · KIỂM TRA ĐỊNH KỲ</div><h2>Checklist</h2><p>Thiết lập nội dung kiểm tra và lưu kết quả độc lập với lịch sử thiết bị.</p><small>{organizationName}</small></div><div className="welcome-icon"><ClipboardCheck size={40}/></div></section>
-    <div className="checklist-tabs">
+    {!reportOnly&&<section className="welcome checklist-welcome"><div><div className="eyebrow">BAOTRI MINI · KIỂM TRA ĐỊNH KỲ</div><h2>Checklist</h2><p>Thiết lập nội dung kiểm tra và lưu kết quả độc lập với lịch sử thiết bị.</p><small>{organizationName}</small></div><div className="welcome-icon"><ClipboardCheck size={40}/></div></section>}
+    {!reportOnly&&<div className="checklist-tabs">
       <button className={tab==='overview'?'active':''} onClick={()=>setTab('overview')}><ClipboardCheck size={15}/> Tổng quan</button>
       <button className={tab==='builder'?'active':''} onClick={()=>setTab('builder')}><Settings2 size={15}/> Quản lý mẫu</button>
       <button className={tab==='history'?'active':''} onClick={()=>setTab('history')}><History size={15}/> Lịch sử</button>
-      <button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}><BarChart3 size={15}/> Báo cáo</button>
       <button className={tab==='notifications'?'active':''} onClick={()=>setTab('notifications')}><ShieldCheck size={15}/> Thông báo</button>
     </div>
+    </div>}
     {loading&&tab!=='notifications'?<div className="panel">Đang tải dữ liệu Checklist…</div>:<>
       {tab==='notifications'&&<section className="panel checklist-section"><div className="panel-head"><div><h2>Thông báo Checklist</h2><p>Tập trung các thông báo lỗi, trạng thái và thông tin của Checklist. Nội dung chỉ hiển thị, không tự thay đổi dữ liệu.</p></div></div>
         {error&&<div className="checklist-alert error">{error}</div>}
