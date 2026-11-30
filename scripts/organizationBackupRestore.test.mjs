@@ -36,7 +36,7 @@ test('restore validates file version, tenant identity, required arrays and row o
   assert.match(sql, /p_backup->>'formatVersion' is distinct from '1'/)
   assert.match(sql, /p_backup->>'organizationId' is distinct from p_organization_id::text/)
   assert.match(sql, /jsonb_typeof\(v_data->v_key\) is distinct from 'array'/)
-  assert.match(sql, /e->>'organization_id' is distinct from \$2/)
+  assert.match(sql, /e->>''organization_id'' is distinct from \\$2/)
   assert.ok(sql.indexOf('p_backup->>\'organizationId\'') < sql.indexOf('delete from public.assets'))
 })
 
