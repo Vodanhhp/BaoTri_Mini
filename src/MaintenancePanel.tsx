@@ -31,7 +31,7 @@ const emptyTask = (organizationId: string): MaintenanceTask => ({
 })
 
 export default function MaintenancePanel({ organizationId, organizationName, assets, userId, userLabel, canView, canCreate, canUpdate, canManage, supabaseClient, mode }: Props) {
-  const [tab, setTab] = useState<'requests'|'schedule'>(mode==='maintenance'?'schedule':'requests')
+  const tab=mode==='maintenance'?'schedule':'requests'
   const [requests, setRequests] = useState<MaintenanceRequest[]>([])
   const [tasks, setTasks] = useState<MaintenanceTask[]>([])
   const [history, setHistory] = useState<MaintenanceHistory[]>([])
@@ -151,7 +151,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
     if(!requestEditor||busy)return
     const existingRequest=requests.some(row=>row.id===requestEditor.id)
     if(existingRequest?!canUpdate:!canCreate)return
-    if(((requestEditor.targetKind||'equipment')==='equipment'&&!requestEditor.assetId)||((requestEditor.targetKind||'equipment')!=='equipment'&&!requestEditor.targetLabel?.trim())||!requestEditor.description.trim()||!requestEditor.requestedBy.trim()){setError('Chọn thiết bị hoặc nhập đối tượng kiểm tra, nội dung và người yêu cầu.');return}
+    if(((requestEditor.targetKind||'equipment')==='equipment'&&!requestEditor.assetId)||((requestEditor.targetKind||'equipment')!=='equipment'&&!requestEditor.targetLabel?.trim())||!requestEditor.description.trim()||!requestEditor.requestedBy.trim()){setError('Chọn thiết bị hoặc nhập đối tượng cần sửa chữa, nội dung và người yêu cầu.');return}
     if((requestEditor.targetKind||'equipment')==='equipment'&&!selectableAssets.some(asset=>asset.id===requestEditor.assetId)){setError('Thiết bị đã lưu trữ hoặc đã xóa khỏi danh sách quản lý. Hãy chọn thiết bị đang được quản lý.');return}
     setBusy(true);setError('')
     try{
@@ -162,7 +162,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
         const previous=await db.maintenanceRequests.get(requestEditor.id)
         await db.transaction('rw',[db.maintenanceRequests,db.maintenanceHistory],async()=>{
           await db.maintenanceRequests.put(value)
-          await addHistory('request',value.id,previous?(previous.status!==value.status?'status_changed':'updated'):'created',previous?'Cập nhật Phiếu YC Bảo dưỡng – Sửa chữa':'Tạo Phiếu YC Bảo dưỡng – Sửa chữa',previous,value)
+          await addHistory('request',value.id,previous?(previous.status!==value.status?'status_changed':'updated'):'created',previous?'Cập nhật Phiếu sửa chữa':'Tạo phiếu sửa chữa',previous,value)
         })
       }
       setRequestEditor(null);await reload();window.dispatchEvent(new Event('baotri:maintenance-updated'))
@@ -253,7 +253,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       const {downloadExcelReport}=await import('./lib/excelExport')
       const headers=['Ngày yêu cầu','Hạn hoàn thành','Loại đối tượng','Đối tượng','Vị trí','Mã thiết bị','Tên thiết bị','Loại yêu cầu','Nội dung','Thông số ban đầu','Thông số sau xử lý','Tình trạng sau xử lý','Vật tư / phụ tùng','Trạng thái','Kết quả','Người yêu cầu','Người hoàn thành']
       const rows=visibleRequests.map(row=>{const asset=assets.find(item=>item.id===row.assetId);return {'Ngày yêu cầu':dateLabel(row.requestDate),'Hạn hoàn thành':dateLabel(row.dueDate),'Loại đối tượng':row.targetKind||'equipment','Đối tượng':row.targetLabel||'','Vị trí':row.targetLocation||'','Mã thiết bị':asset?.code||'','Tên thiết bị':asset?.name||'','Loại yêu cầu':row.kind,'Nội dung':row.description,'Thông số ban đầu':row.readings||'','Thông số sau xử lý':row.completionReadings||'','Tình trạng sau xử lý':row.conditionAfterRepair||'','Vật tư / phụ tùng':row.parts||'','Trạng thái':row.status,'Kết quả':row.result||'','Người yêu cầu':row.requestedBy,'Người hoàn thành':row.performedBy||''}})
-      await downloadExcelReport(rows,'phieu-bao-duong-sua-chua.xlsx','PHIẾU YÊU CẦU BẢO DƯỠNG – SỬA CHỮA','Phiếu yêu cầu',headers,'landscape',organizationName)
+      await downloadExcelReport(rows,'phieu-sua-chua.xlsx','PHIẾU YÊU CẦU SỬA CHỮA','Phiếu yêu cầu',headers,'landscape',organizationName)
     }catch(cause){setError('Xuất Excel Phiếu YC thất bại: '+(cause instanceof Error?cause.message:String(cause)))}
   }
 
