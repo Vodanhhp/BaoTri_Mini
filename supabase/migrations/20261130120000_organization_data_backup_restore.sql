@@ -185,6 +185,9 @@ declare
   v_item jsonb;
   v_movement jsonb;
   v_item_id uuid;
+  v_asset jsonb;
+  v_asset_generation bigint;
+  v_has_reset_state boolean;
   v_tables text[] := array[
     'assets',
     'asset_activity_history',
@@ -464,6 +467,11 @@ begin
   perform set_config('app.asset_sync_suppress_asset_events','off',true);
 
   -- Force every connected device to discard stale local snapshots and reload this restored state.
+  select exists(
+    select 1 from private.organization_asset_reset_state
+     where organization_id=p_organization_id
+  ) into v_has_reset_state;
+
   insert into private.organization_asset_reset_state(
     organization_id,generation,reset_at,updated_at,
     inventory_generation,checklist_generation,maintenance_generation
@@ -477,6 +485,34 @@ begin
     inventory_generation=private.organization_asset_reset_state.inventory_generation+1,
     checklist_generation=private.organization_asset_reset_state.checklist_generation+1,
     maintenance_generation=private.organization_asset_reset_state.maintenance_generation+1;
+
+  select generation into v_asset_generation
+    from private.organization_asset_reset_state
+   where organization_id=p_organization_id;
+
+  -- A pre-existing state row fires the reset trigger. For a first-time restore,
+  -- append the same durable reset barrier explicitly because INSERT has no UPDATE trigger.
+  if not v_has_reset_state then
+    perform private.append_asset_sync_event(
+      p_organization_id,'reset',null,null,null,v_asset_generation,null
+    );
+  end if;
+
+  -- The reset barrier must precede the restored asset snapshots in the incremental feed.
+  for v_asset in
+    select to_jsonb(a) from public.assets a
+     where a.organization_id=p_organization_id order by a.code
+  loop
+    perform private.append_asset_sync_event(
+      p_organization_id,
+      case when v_asset->>'deleted_at' is null then 'upsert' else 'soft_delete' end,
+      (v_asset->>'id')::uuid,
+      v_asset->>'code',
+      (v_asset->>'updated_at')::timestamptz,
+      v_asset_generation,
+      (v_asset-'id')||jsonb_build_object('asset_key',v_asset->>'code')
+    );
+  end loop;
 
   insert into public.organization_data_backup_history(
     organization_id,action,file_name,file_size_bytes,record_counts,
