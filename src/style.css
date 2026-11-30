@@ -924,6 +924,16 @@ button:disabled{opacity:.42!important;filter:grayscale(.35);cursor:not-allowed!i
 
 
 /* Settings navigation group in the desktop sidebar */
+.nav-group{display:flex;flex-direction:column;gap:2px}
+.nav-group-toggle .nav-chevron{margin-left:auto;font-size:16px;line-height:1;color:#9ab8af}
+.nav-group-submenu{display:flex;flex-direction:column;gap:2px;padding:2px 0 6px 18px}
+.nav-group-submenu .nav-subitem{min-height:36px;padding:8px 11px;font-size:11px}
+.nav-group-submenu .nav-subitem svg{width:15px;height:15px;flex:0 0 15px}
+.nav-group-submenu .nav-subitem.active{background:var(--sidebar-soft);color:#fff;box-shadow:inset 3px 0 #56c4a8}
+@media(max-width:680px){
+  .sidebar .nav-group-submenu .nav-subitem{justify-content:center;padding:9px 0}
+  .sidebar .nav-group-submenu .nav-subitem span{display:none}
+}
 .sidebar-settings{display:flex;flex-direction:column;gap:3px;margin-top:3px}
 .sidebar-settings .nav-item{margin:0}
 .nav-chevron{margin-left:auto;font-size:17px;line-height:1;color:#9ab8af}
@@ -961,6 +971,8 @@ button:disabled{opacity:.42!important;filter:grayscale(.35);cursor:not-allowed!i
   .sidebar .sidebar-bottom{display:flex;align-items:center;gap:8px}
   .sidebar .sidebar-settings-submenu{display:flex;padding-left:18px}
   .sidebar .nav-subitem{min-height:42px;font-size:12px}
+  .sidebar .nav-group-submenu .nav-subitem{justify-content:flex-start;padding:9px 12px}
+  .sidebar .nav-group-submenu .nav-subitem span{display:inline}
   .main{margin-left:0;width:100%}
   .topbar{gap:9px;padding:10px 12px}
   .page-heading{min-width:0;flex:1}
