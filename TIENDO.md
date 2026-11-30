@@ -2646,3 +2646,13 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bổ sung CSS menu mobile và test UI consistency. Không thay đổi dữ liệu, schema, Supabase hoặc khu vực Superadmin.
 - Commits: App `7cd13f7251b724651744a88d13ca0267432e9270`; CSS `5ae3d8ddafabec6bb31c6440615a9fbc51127fcc`; test `1ec2919758c7a4b428bec5550a9b1c780dea4636`.
 - Chờ CI và Production deployment hoàn tất trước khi xác nhận phát hành.
+
+
+## Tách riêng Checklist, Bảo trì và Sửa chữa — 30/11/2026
+- Theo yêu cầu người dùng, đổi tên menu **Kiểm tra định kỳ** thành **Checklist**; đổi menu nghiệp vụ hiện tại thành **Sửa chữa** và bổ sung menu **Bảo trì** riêng.
+- Menu Sửa chữa chỉ tạo/hiển thị phiếu phát sinh có loại nghiệp vụ **Sửa chữa**; không có lịch định kỳ.
+- Menu Bảo trì hiển thị lịch/công việc bảo dưỡng định kỳ hiện có, cho phép thêm lịch, cập nhật trạng thái và xuất Excel. Dữ liệu lịch bảo dưỡng cũ được giữ nguyên, không migrate/xóa.
+- Cả hai màn hình dùng lại kho dữ liệu bảo trì hiện có và cùng liên kết với lịch sử tổng hợp của thiết bị; không thay đổi Supabase schema, migration, RLS, quyền hoặc dữ liệu.
+- Các phiếu yêu cầu cũ có loại **Bảo dưỡng** vẫn được giữ nguyên trong dữ liệu và lịch sử thiết bị; không hiển thị như phiếu sửa chữa trong menu Sửa chữa.
+- Chưa triển khai cây kế hoạch năm/quý/tháng hoặc phân cấp cấp độ 1/2/3; đây là bước thiết kế nghiệp vụ tiếp theo, không giả lập bằng lịch đơn lẻ hiện tại.
+- Thay đổi đang ở nhánh `feature/separate-checklist-maintenance-repair`, chưa merge và chưa đưa lên Production. Cần kiểm tra CI/build và nghiệm thu giao diện trước khi phát hành.
