@@ -35,4 +35,7 @@ test('equipment catalog includes sequential STT, pagination controls and icon-on
   assert.match(app, /\(safeAssetPage-1\)\*assetPageSize\+index\+1/)
   assert.match(app, /aria-label="Phân trang danh mục thiết bị"/)
   assert.match(app, /<Pencil size=\{15\}\/>/)
+  assert.match(app, /className="asset-delete-icon-btn"/)
+  assert.match(app, /<Trash2 size=\{15\}\/>/)
+  assert.match(app, /aria-label=\{'Xóa thiết bị '\+asset\.code\}/)
 })
