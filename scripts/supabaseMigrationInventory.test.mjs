@@ -98,7 +98,8 @@ const appliedMigrationFiles = [
   "20261128170718_maintenance_request_reset_generation.sql",
   "20261128170720_maintenance_history_reset_generation.sql",
   "20261129151527_checklist_admin_technician_access.sql",
-  "20261130103000_maintenance_multi_level_schedule_configs.sql"
+  "20261130103000_maintenance_multi_level_schedule_configs.sql",
+  "20261130104000_maintenance_completed_task_immutability.sql"
 ]
 
 const notAppliedToProductionMigrationFiles = [
