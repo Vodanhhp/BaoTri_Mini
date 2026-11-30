@@ -2690,5 +2690,5 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 
 ### Hiển thị cấu hình bảo trì trong chi tiết và bản in thiết bị (30/11/2026)
 - Sửa bộ lọc của màn hình cấu hình nhúng trong chi tiết thiết bị: truyền mã quản lý (detailAsset.code) thay vì ID giao diện (detailAsset.id), đồng nhất với mã mà MaintenanceScheduleManager dùng sau khi ánh xạ UUID Cloud sang mã quản lý. Nhờ đó cấu hình của đúng thiết bị được tải và hiển thị ngay trong hồ sơ chi tiết.
-- Bổ sung mục “Cấu hình bảo trì theo cấp độ” vào bản in chi tiết thiết bị; dữ liệu được truy vấn trực tiếp từ Cloud theo organization + mã quản lý, ánh xạ sang UUID Cloud rồi tải toàn bộ cấu hình, gồm cấp độ, tên, chu kỳ, ngày bắt đầu, ngày bảo trì đầu tiên, trạng thái, checklist, thông số và người phụ trách.
+- Bổ sung mục “Cấu hình bảo trì theo cấp độ” vào bản in chi tiết thiết bị; tái sử dụng danh sách cấu hình đã tải trong MaintenanceScheduleManager (nơi ánh xạ UUID Cloud sang mã quản lý), không đọc trực tiếp bảng assets từ App. Bản in gồm cấp độ, tên, chu kỳ, ngày bắt đầu, ngày bảo trì đầu tiên, trạng thái, checklist, thông số và người phụ trách.
 - Không thay đổi dữ liệu, schema, migration, RPC, quyền hoặc QR thiết bị.
