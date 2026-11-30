@@ -146,8 +146,8 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
       <ul className="subscription-backup-scope"><li>Thiết bị và toàn bộ lịch sử</li><li>Checklist, vật tư, bảo trì và sửa chữa</li><li>Cấu hình nghiệp vụ và lịch sử liên quan</li></ul>
       <small className="subscription-backup-note">Chưa bao gồm ảnh. Chức năng chỉ được mở sau khi hoàn thiện kiểm tra an toàn sao lưu và khôi phục.</small>
      </section>
+     <OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="form"/>
     </div>
-    <OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="form"/>
     <section className="subscription-history-card">
      <div className="subscription-history-head"><div><h3>Lịch sử hoạt động</h3><p>Theo dõi các yêu cầu đã gửi và kết quả xử lý.</p></div></div>
      <div className="subscription-history-tabs" role="tablist" aria-label="Lịch sử thuê bao">
