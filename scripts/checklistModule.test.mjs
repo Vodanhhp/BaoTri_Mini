@@ -289,8 +289,8 @@ test('Checklist Builder offers extensive target-specific suggestions and custom 
 
 
 test('Checklist print action is available in both Reports and History',()=>{
-  const history=panel.split("{tab==='history'&&")[1]?.split("{tab==='dashboard'\\|'assets'\\|'inventory'\\|'maintenance'\\|'maintenancePlan'\\|'checklist'\\|'reports'&&")[0]||''
-  const reports=panel.split("{tab==='dashboard'\\|'assets'\\|'inventory'\\|'maintenance'\\|'maintenancePlan'\\|'checklist'\\|'reports'&&")[1]||''
+  const history=panel.split("{tab==='history'&&")[1]?.split("{tab==='reports'&&")[0]||''
+  const reports=panel.split("{tab==='reports'&&")[1]||''
   assert.match(history,/In phiếu A4/)
   assert.match(history,/setPrintingRun\(row\)/)
   assert.match(reports,/Phiếu Checklist/)
