@@ -141,3 +141,5 @@ Dùng các mức 4 / 8 / 12 / 16 / 24px. Các vùng cùng cấp phải dùng cù
 - Danh mục có bộ lọc và danh sách dài có thể dùng STT liên tục theo kết quả lọc và phân trang mặc định 10 dòng, tùy chọn 10/25/50.
 - Lịch sử, nhật ký, báo cáo theo kỳ và bảng kết quả cần đọc toàn bộ dữ liệu hiện tại không tự động phân trang hoặc thêm STT nếu làm sai ngữ cảnh. Không thêm nút sửa/xóa vào bảng chỉ đọc.
 - Bảng in/biểu mẫu không nhận style bảng màn hình.
+
+- Danh mục vật tư có STT liên tục theo kết quả lọc và phân trang mặc định 10 dòng, tùy chọn 10/25/50; phân trang đồng bộ giữa bảng desktop và thẻ mobile. Xuất Excel vẫn xuất toàn bộ kết quả lọc.
