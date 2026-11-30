@@ -285,8 +285,48 @@ begin
      where e->>'status' is distinct from 'confirmed'
         or e->>'asset_id' is null
         or e->>'equipment_id' is null
+        or not exists (
+          select 1 from jsonb_array_elements(v_data->'assets') a
+           where a->>'id'=e->>'asset_id' and a->>'code'=e->>'equipment_id'
+        )
   ) then
-    raise exception 'File sao lưu có dữ liệu cấp mã thiết bị chưa xác nhận; không thể khôi phục an toàn.'
+    raise exception 'File sao lưu có dữ liệu cấp mã thiết bị chưa xác nhận hoặc không khớp hồ sơ thiết bị.'
+      using errcode='22023';
+  end if;
+
+  -- Validate logical links that are not protected by a composite tenant foreign key.
+  if exists (
+    select 1 from jsonb_array_elements(v_data->'asset_activity_history') h
+     where h->>'asset_id' is not null
+       and not exists (
+         select 1 from jsonb_array_elements(v_data->'assets') a
+          where a->>'id'=h->>'asset_id' and a->>'organization_id'=p_organization_id::text
+       )
+  ) then
+    raise exception 'Lịch sử thiết bị trong file có liên kết tới thiết bị ngoài doanh nghiệp hoặc không tồn tại.'
+      using errcode='22023';
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(v_data->'inventory_movements') m
+     where m->>'linked_asset_id' is not null
+       and not exists (
+         select 1 from jsonb_array_elements(v_data->'assets') a
+          where a->>'id'=m->>'linked_asset_id' and a->>'organization_id'=p_organization_id::text
+       )
+  ) then
+    raise exception 'Giao dịch vật tư trong file có liên kết tới thiết bị ngoài doanh nghiệp hoặc không tồn tại.'
+      using errcode='22023';
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(v_data->'inventory_mutation_receipts') r
+     where not exists (
+       select 1 from jsonb_array_elements(v_data->'inventory_items') i
+        where i->>'id'=r->>'item_id' and i->>'organization_id'=p_organization_id::text
+     )
+  ) then
+    raise exception 'Biên nhận đồng bộ vật tư trong file không khớp danh mục vật tư của doanh nghiệp.'
       using errcode='22023';
   end if;
 
