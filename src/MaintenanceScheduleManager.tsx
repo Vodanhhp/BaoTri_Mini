@@ -9,7 +9,7 @@ type Config = {
   startDate: string; firstDueDate: string; checklist: string; readings: string
   assigneeLabel: string; isActive: boolean; createdAt: string; updatedAt: string
 }
-type Props = { organizationId: string; assets: Asset[]; client: SupabaseClient; canCreate: boolean; canUpdate: boolean; onGenerated: () => void; fixedAssetId?: string }
+type Props = { organizationId: string; assets: Asset[]; client: SupabaseClient; canCreate: boolean; canUpdate: boolean; onGenerated: () => void; fixedAssetId?: string; onConfigsLoaded?: (configs: Config[]) => void }
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const formatError=(error:unknown):string=>{
  if(error instanceof Error)return error.message
@@ -29,13 +29,13 @@ const mapRow=(r:Record<string,any>):Config=>({id:String(r.id),organizationId:Str
 const blank=(organizationId:string,assetId:string):Config=>({id:'',organizationId,assetId,level:1,name:'',frequency:'Hàng tuần',startDate:today(),firstDueDate:today(),checklist:'',readings:'',assigneeLabel:'',isActive:true,createdAt:'',updatedAt:''})
 const addMonths=(value:string,months:number)=>{const d=new Date(value+'T00:00:00Z');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10)}
 const rangeFor=(kind:string)=>{const d=new Date(today()+'T00:00:00Z');let from=new Date(d),to=new Date(d);if(kind==='week'){const day=(d.getUTCDay()+6)%7;from.setUTCDate(d.getUTCDate()-day);to=new Date(from);to.setUTCDate(from.getUTCDate()+6)}else if(kind==='month'){from.setUTCDate(1);to=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0))}else if(kind==='quarter'){const m=Math.floor(d.getUTCMonth()/3)*3;from=new Date(Date.UTC(d.getUTCFullYear(),m,1));to=new Date(Date.UTC(d.getUTCFullYear(),m+3,0))}else{from=new Date(Date.UTC(d.getUTCFullYear(),0,1));to=new Date(Date.UTC(d.getUTCFullYear(),11,31))}return {from:from.toISOString().slice(0,10),to:to.toISOString().slice(0,10)}}
-export default function MaintenanceScheduleManager({organizationId,assets,client,canCreate,canUpdate,onGenerated,fixedAssetId}:Props){
+export default function MaintenanceScheduleManager({organizationId,assets,client,canCreate,canUpdate,onGenerated,fixedAssetId,onConfigsLoaded}:Props){
  const [rows,setRows]=useState<Config[]>([]);const [editor,setEditor]=useState<Config|null>(null)
  const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('')
  const [period,setPeriod]=useState('month');const [assetFilter,setAssetFilter]=useState('all')
  const activeAssets=assets.filter(a=>!a.archivedAt&&!a.deletedAt)
- const load=async()=>{const [{data,error},{data:assetRows,error:assetError}]=await Promise.all([client.from('maintenance_schedule_configs').select('*').eq('organization_id',organizationId).order('asset_id').order('level'),client.from('assets').select('id,code').eq('organization_id',organizationId)]);if(error)throw error;if(assetError)throw assetError;const codeById=new Map((assetRows||[]).map(row=>[String(row.id),String(row.code)]));setRows((data||[]).map(row=>{const config=mapRow(row as Record<string,any>);return {...config,assetId:codeById.get(config.assetId)||config.assetId}}))}
- useEffect(()=>{let active=true;void load().catch(e=>{if(active)setError(formatError(e))});return()=>{active=false}},[organizationId,client])
+ const load=async()=>{const [{data,error},{data:assetRows,error:assetError}]=await Promise.all([client.from('maintenance_schedule_configs').select('*').eq('organization_id',organizationId).order('asset_id').order('level'),client.from('assets').select('id,code').eq('organization_id',organizationId)]);if(error)throw error;if(assetError)throw assetError;const codeById=new Map((assetRows||[]).map(row=>[String(row.id),String(row.code)]));const mapped=(data||[]).map(row=>{const config=mapRow(row as Record<string,any>);return {...config,assetId:codeById.get(config.assetId)||config.assetId}});setRows(mapped);if(fixedAssetId)onConfigsLoaded?.(mapped.filter(config=>config.assetId===fixedAssetId))}
+ useEffect(()=>{let active=true;void load().catch(e=>{if(active)setError(formatError(e))});return()=>{active=false}},[organizationId,client,fixedAssetId,onConfigsLoaded])
  const visible=useMemo(()=>rows.filter(r=>fixedAssetId?r.assetId===fixedAssetId:assetFilter==='all'||r.assetId===assetFilter),[rows,assetFilter,fixedAssetId])
  const assetName=(id:string)=>{const a=assets.find(x=>x.id===id||x.code===id);return a?a.code+' · '+a.name:'Thiết bị không còn trong danh sách'}
  const save=async(e:FormEvent)=>{e.preventDefault();if(!editor||busy)return;if(!editor.assetId||!editor.name.trim()||!editor.startDate||!editor.firstDueDate||editor.firstDueDate<editor.startDate){setError('Chọn thiết bị, nhập tên cấu hình và chọn ngày hợp lệ. Ngày bảo trì đầu tiên không được trước ngày bắt đầu.');return}
