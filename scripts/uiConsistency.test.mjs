@@ -75,3 +75,20 @@ test('inventory desktop and mobile expose one compact action menu with permissio
   assert.match(mobile, /archiveInventoryItem|archiveItem\(item\)/)
   assert.doesNotMatch(mobile, /className="soft-btn" onClick=\{\(\)=>openMovement/)
 })
+
+
+test('checklist, repair and maintenance have separate business navigation and views', async () => {
+  const [app, maintenance] = await Promise.all([read('../src/App.tsx'), read('../src/MaintenancePanel.tsx')])
+  assert.match(app, /<span>Checklist/)
+  assert.match(app, /<span>Sửa chữa/)
+  assert.match(app, /<span>Bảo trì/)
+  assert.ok(app.includes("mode={activeModule==='maintenance'?'repair':'maintenance'}"))
+  assert.ok(maintenance.includes("mode: 'repair' | 'maintenance'"))
+  assert.match(maintenance, /row.kind==='Sửa chữa'/)
+  assert.match(maintenance, /Kế hoạch và lịch bảo trì/)
+  assert.match(maintenance, /Phiếu sửa chữa/)
+  assert.match(maintenance, /loadChecklistCloud\(supabaseClient,organizationId,false\)/)
+  assert.match(maintenance, /kind:'Bảo trì định kỳ'/)
+  assert.match(maintenance, /kind:'Checklist'/)
+  assert.match(maintenance, /<h3>Lịch sử thiết bị/)
+})

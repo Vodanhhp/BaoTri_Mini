@@ -12,10 +12,10 @@ const [app, panel, db, css, schedule, scanner] = await Promise.all([
 ])
 
 test('Checklist is a first-class module reachable from navigation and overview', () => {
-  assert.match(app, /'dashboard'\|'assets'\|'inventory'\|'maintenance'\|'checklist'\|'reports'/)
+  assert.ok(app.includes("useState<'dashboard'|'assets'|'inventory'|'maintenance'|'maintenancePlan'|'checklist'|'reports'>"))
   assert.match(app, /activeModule==='checklist'/)
   assert.match(app, /<ChecklistPanel/)
-  assert.match(app, /Kiểm tra định kỳ/)
+  assert.match(app, /<span>Checklist/)
   assert.match(panel, /Mở Checklist/)
 })
 

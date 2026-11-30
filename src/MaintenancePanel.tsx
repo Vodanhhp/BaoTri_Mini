@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CalendarDays, Check, ClipboardList, Download, History, Plus, Printer, Wrench, X } from 'lucide-react'
-import { db, now, uid, type Asset, type MaintenanceRequest, type MaintenanceTask, type MaintenanceHistory } from './db'
+import { db, now, uid, type Asset, type MaintenanceRequest, type MaintenanceTask, type MaintenanceHistory, type ChecklistRun } from './db'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadMaintenanceRequests, saveMaintenanceRequest, completeMaintenanceRequest, saveMaintenanceTask, updateMaintenanceTaskStatus, importLegacyMaintenanceData } from './lib/maintenanceCloud'
+import { loadChecklistCloud } from './lib/checklistCloud'
 
 type Props = {
   organizationId: string
@@ -15,6 +16,7 @@ type Props = {
   canUpdate: boolean
   canManage: boolean
   supabaseClient?: SupabaseClient | null
+  mode: 'repair' | 'maintenance'
 }
 
 const today = () => { const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()); const part=(type:string)=>parts.find(item=>item.type===type)?.value||''; return part('year')+'-'+part('month')+'-'+part('day') }
@@ -29,8 +31,8 @@ const emptyTask = (organizationId: string): MaintenanceTask => ({
   status: 'Chờ thực hiện', checklist: '', readings: '', notes: '', createdAt: now(), updatedAt: now()
 })
 
-export default function MaintenancePanel({ organizationId, organizationName, assets, userId, userLabel, canView, canCreate, canUpdate, canManage, supabaseClient }: Props) {
-  const [tab, setTab] = useState<'requests'|'schedule'>('requests')
+export default function MaintenancePanel({ organizationId, organizationName, assets, userId, userLabel, canView, canCreate, canUpdate, canManage, supabaseClient, mode }: Props) {
+  const tab=mode==='maintenance'?'schedule':'requests'
   const [requests, setRequests] = useState<MaintenanceRequest[]>([])
   const [tasks, setTasks] = useState<MaintenanceTask[]>([])
   const [history, setHistory] = useState<MaintenanceHistory[]>([])
@@ -129,10 +131,13 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
   const selectableAssets = assets.filter(asset => !asset.deletedAt && !asset.archivedAt)
   const assetName = (id:string) => { const asset=assets.find(item=>item.id===id); return asset ? asset.code+' · '+asset.name : 'Thiết bị không còn trong danh sách' }
   const requestTargetName = (row:MaintenanceRequest) => row.assetId ? assetName(row.assetId) : [row.targetLabel||'Đối tượng chưa xác định',row.targetLocation].filter(Boolean).join(' · ')
-  const visibleRequests = useMemo(()=>requests.filter(row=>filter==='all'||(filter==='open'?row.status!=='Hoàn thành':row.status==='Hoàn thành')),[requests,filter])
-  const openRequests = requests.filter(row=>row.status!=='Hoàn thành')
+  const visibleRequests = useMemo(()=>requests.filter(row=>row.kind==='Sửa chữa'&&(filter==='all'||(filter==='open'?row.status!=='Hoàn thành':row.status==='Hoàn thành'))),[requests,filter])
+  const openRequests = requests.filter(row=>row.kind==='Sửa chữa'&&row.status!=='Hoàn thành')
   const dueToday = openRequests.filter(row=>row.dueDate===today())
   const overdue = openRequests.filter(row=>row.dueDate!==undefined&&row.dueDate<today())
+  const openTasks = tasks.filter(row=>row.status!=='Hoàn thành')
+  const tasksDueToday = openTasks.filter(row=>row.dueDate===today())
+  const tasksOverdue = openTasks.filter(row=>row.status==='Quá hạn'||row.dueDate<today())
 
   const addHistory = async (recordType:'request'|'task', recordId:string, eventType:MaintenanceHistory['eventType'], summary:string, before?:unknown, after?:unknown) => {
     await db.maintenanceHistory.add({
@@ -147,7 +152,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
     if(!requestEditor||busy)return
     const existingRequest=requests.some(row=>row.id===requestEditor.id)
     if(existingRequest?!canUpdate:!canCreate)return
-    if(((requestEditor.targetKind||'equipment')==='equipment'&&!requestEditor.assetId)||((requestEditor.targetKind||'equipment')!=='equipment'&&!requestEditor.targetLabel?.trim())||!requestEditor.description.trim()||!requestEditor.requestedBy.trim()){setError('Chọn thiết bị hoặc nhập đối tượng kiểm tra, nội dung và người yêu cầu.');return}
+    if(((requestEditor.targetKind||'equipment')==='equipment'&&!requestEditor.assetId)||((requestEditor.targetKind||'equipment')!=='equipment'&&!requestEditor.targetLabel?.trim())||!requestEditor.description.trim()||!requestEditor.requestedBy.trim()){setError('Chọn thiết bị hoặc nhập đối tượng cần sửa chữa, nội dung và người yêu cầu.');return}
     if((requestEditor.targetKind||'equipment')==='equipment'&&!selectableAssets.some(asset=>asset.id===requestEditor.assetId)){setError('Thiết bị đã lưu trữ hoặc đã xóa khỏi danh sách quản lý. Hãy chọn thiết bị đang được quản lý.');return}
     setBusy(true);setError('')
     try{
@@ -158,7 +163,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
         const previous=await db.maintenanceRequests.get(requestEditor.id)
         await db.transaction('rw',[db.maintenanceRequests,db.maintenanceHistory],async()=>{
           await db.maintenanceRequests.put(value)
-          await addHistory('request',value.id,previous?(previous.status!==value.status?'status_changed':'updated'):'created',previous?'Cập nhật Phiếu YC Bảo dưỡng – Sửa chữa':'Tạo Phiếu YC Bảo dưỡng – Sửa chữa',previous,value)
+          await addHistory('request',value.id,previous?(previous.status!==value.status?'status_changed':'updated'):'created',previous?'Cập nhật Phiếu sửa chữa':'Tạo phiếu sửa chữa',previous,value)
         })
       }
       setRequestEditor(null);await reload();window.dispatchEvent(new Event('baotri:maintenance-updated'))
@@ -249,22 +254,28 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       const {downloadExcelReport}=await import('./lib/excelExport')
       const headers=['Ngày yêu cầu','Hạn hoàn thành','Loại đối tượng','Đối tượng','Vị trí','Mã thiết bị','Tên thiết bị','Loại yêu cầu','Nội dung','Thông số ban đầu','Thông số sau xử lý','Tình trạng sau xử lý','Vật tư / phụ tùng','Trạng thái','Kết quả','Người yêu cầu','Người hoàn thành']
       const rows=visibleRequests.map(row=>{const asset=assets.find(item=>item.id===row.assetId);return {'Ngày yêu cầu':dateLabel(row.requestDate),'Hạn hoàn thành':dateLabel(row.dueDate),'Loại đối tượng':row.targetKind||'equipment','Đối tượng':row.targetLabel||'','Vị trí':row.targetLocation||'','Mã thiết bị':asset?.code||'','Tên thiết bị':asset?.name||'','Loại yêu cầu':row.kind,'Nội dung':row.description,'Thông số ban đầu':row.readings||'','Thông số sau xử lý':row.completionReadings||'','Tình trạng sau xử lý':row.conditionAfterRepair||'','Vật tư / phụ tùng':row.parts||'','Trạng thái':row.status,'Kết quả':row.result||'','Người yêu cầu':row.requestedBy,'Người hoàn thành':row.performedBy||''}})
-      await downloadExcelReport(rows,'phieu-bao-duong-sua-chua.xlsx','PHIẾU YÊU CẦU BẢO DƯỠNG – SỬA CHỮA','Phiếu yêu cầu',headers,'landscape',organizationName)
+      await downloadExcelReport(rows,'phieu-bao-duong-sua-chua.xlsx','PHIẾU YÊU CẦU SỬA CHỮA','Phiếu yêu cầu',headers,'landscape',organizationName)
     }catch(cause){setError('Xuất Excel Phiếu YC thất bại: '+(cause instanceof Error?cause.message:String(cause)))}
   }
 
-  if(!canView)return <section className="panel"><h2>Không có quyền xem phân hệ Bảo dưỡng – Sửa chữa</h2></section>
+  if(!canView)return <section className="panel"><h2>Không có quyền xem phân hệ {mode==='repair'?'Sửa chữa':'Bảo trì'}</h2></section>
   return <div className="maintenance-workspace">
-    <section className="welcome"><div><div className="eyebrow">BAOTRI MINI · BẢO TRÌ</div><h2>Bảo dưỡng – Sửa chữa</h2><p>Quản lý yêu cầu sửa chữa cho thiết bị, hệ thống và hạ tầng; theo dõi lịch bảo dưỡng định kỳ.</p><small className="maintenance-local-note">Phiếu yêu cầu và lịch bảo dưỡng định kỳ được lưu trên Cloud, dùng chung trong tổ chức.</small></div><div className="welcome-icon"><Wrench size={40}/></div></section>
+    <section className="welcome"><div><div className="eyebrow">BAOTRI MINI · {mode==='repair'?'SỬA CHỮA':'BẢO TRÌ'}</div><h2>{mode==='repair'?'Sửa chữa':'Bảo trì – Bảo dưỡng'}</h2><p>{mode==='repair'?'Tiếp nhận, xử lý và theo dõi các yêu cầu sửa chữa phát sinh.':'Lập và theo dõi lịch bảo trì, bảo dưỡng định kỳ theo từng thiết bị.'}</p><small className="maintenance-local-note">Dữ liệu được lưu trên Cloud và liên kết với lịch sử chung của thiết bị.</small></div><div className="welcome-icon"><Wrench size={40}/></div></section>
     <div className="maintenance-alert-grid">
-      <div className="stat-card"><div className="stat-icon red"><ClipboardList size={19}/></div><div><small>Phiếu chưa hoàn thành</small><strong>{openRequests.length}</strong><span>Luôn cần theo dõi đến khi xác nhận</span></div></div>
-      <div className="stat-card"><div className="stat-icon orange"><CalendarDays size={19}/></div><div><small>Đến hạn hôm nay</small><strong>{dueToday.length}</strong><span>{dateLabel(today())}</span></div></div>
-      <div className="stat-card"><div className="stat-icon red"><Wrench size={19}/></div><div><small>Quá hạn</small><strong>{overdue.length}</strong><span>Cần ưu tiên xử lý</span></div></div>
+      {mode==='repair'?<>
+        <div className="stat-card"><div className="stat-icon red"><ClipboardList size={19}/></div><div><small>Phiếu sửa chữa chưa hoàn thành</small><strong>{openRequests.length}</strong><span>Theo dõi đến khi xác nhận kết quả</span></div></div>
+        <div className="stat-card"><div className="stat-icon orange"><CalendarDays size={19}/></div><div><small>Phiếu đến hạn hôm nay</small><strong>{dueToday.length}</strong><span>{dateLabel(today())}</span></div></div>
+        <div className="stat-card"><div className="stat-icon red"><Wrench size={19}/></div><div><small>Phiếu quá hạn</small><strong>{overdue.length}</strong><span>Cần ưu tiên xử lý</span></div></div>
+      </>:<>
+        <div className="stat-card"><div className="stat-icon blue"><CalendarDays size={19}/></div><div><small>Công việc bảo trì chưa hoàn thành</small><strong>{openTasks.length}</strong><span>Trong các lịch đã lập</span></div></div>
+        <div className="stat-card"><div className="stat-icon orange"><CalendarDays size={19}/></div><div><small>Đến hạn hôm nay</small><strong>{tasksDueToday.length}</strong><span>{dateLabel(today())}</span></div></div>
+        <div className="stat-card"><div className="stat-icon red"><Wrench size={19}/></div><div><small>Quá hạn</small><strong>{tasksOverdue.length}</strong><span>Cần ưu tiên thực hiện</span></div></div>
+      </>}
     </div>
     <div className="panel maintenance-panel">
-      <div className="panel-head"><div><h2>{tab==='requests'?'Phiếu YC Bảo dưỡng – Sửa chữa':'Lịch bảo dưỡng định kỳ'}</h2><p>{tab==='requests'?'Phiếu có thể gắn với thiết bị hoặc đối tượng hệ thống / khu vực.':'Theo dõi công việc lặp lại và ngày đến hạn theo từng thiết bị.'}</p></div><div className="top-actions">
-        <button type="button" className="soft-btn" onClick={()=>void (tab==='requests'?exportRequests():exportTasks())}><Download size={15}/> Xuất Excel</button>
-        {canCreate&&<button type="button" className="primary-btn" onClick={()=>{setError('');tab==='requests'?setRequestEditor(emptyRequest(organizationId,userLabel)):setTaskEditor(emptyTask(organizationId))}}><Plus size={15}/> {tab==='requests'?'Tạo Phiếu YC':'Thêm lịch bảo dưỡng'}</button>}
+      <div className="panel-head"><div><h2>{mode==='repair'?'Phiếu sửa chữa':'Kế hoạch và lịch bảo trì'}</h2><p>{mode==='repair'?'Ghi nhận các sự cố phát sinh, không phụ thuộc kế hoạch định kỳ.':'Theo dõi công việc theo thiết bị, chu kỳ và ngày đến hạn.'}</p></div><div className="top-actions">
+        <button type="button" className="soft-btn" onClick={()=>void (mode==='repair'?exportRequests():exportTasks())}><Download size={15}/> Xuất Excel</button>
+        {canCreate&&<button type="button" className="primary-btn" onClick={()=>{setError('');mode==='repair'?setRequestEditor(emptyRequest(organizationId,userLabel)):setTaskEditor(emptyTask(organizationId))}}><Plus size={15}/> {mode==='repair'?'Tạo phiếu sửa chữa':'Thêm công việc bảo trì'}</button>}
       </div></div>
       {legacyLocalCounts&&(legacyLocalCounts.requests+legacyLocalCounts.tasks+legacyLocalCounts.history)>0&&<section className="panel maintenance-legacy-warning">
       <b>Phát hiện dữ liệu bảo trì cũ chỉ lưu trên trình duyệt này</b>
@@ -272,7 +283,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       {canManage&&<button type="button" className="primary-btn" onClick={()=>void importLegacyData()} disabled={importingLegacy}>{importingLegacy?'Đang chuyển dữ liệu…':'Chuyển dữ liệu cũ lên Cloud'}</button>}
     </section>}
     {notice&&<div className="maintenance-success-notice">{notice}</div>}
-    <div className="maintenance-tabs"><button className={tab==='requests'?'active':''} onClick={()=>setTab('requests')}><ClipboardList size={15}/> Phiếu YC ({requests.length})</button><button className={tab==='schedule'?'active':''} onClick={()=>setTab('schedule')}><CalendarDays size={15}/> Lịch định kỳ ({tasks.length})</button></div>
+
       {tab==='requests'?<>
         <div className="maintenance-toolbar"><label>Trạng thái <select value={filter} onChange={event=>setFilter(event.target.value as typeof filter)}><option value="all">Tất cả</option><option value="open">Chưa hoàn thành</option><option value="done">Hoàn thành</option></select></label></div>
         <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Ngày YC</th><th>Hạn hoàn thành</th><th>Đối tượng</th><th>Loại</th><th>Nội dung yêu cầu</th><th>Trạng thái</th><th>Kết quả</th><th>Người yêu cầu</th><th>Người hoàn thành</th><th>Thao tác</th></tr></thead><tbody>
@@ -290,9 +301,9 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       {error&&<div className="auth-error">{error}</div>}
       <div className="footnote"><History size={14}/> Mọi lần tạo, sửa và đổi trạng thái được ghi vào lịch sử riêng của phân hệ. Viewer chỉ được xem.</div>
     </div>
-    {printRequest&&<section className="maintenance-print-sheet" aria-label="Phiếu Bảo dưỡng – Sửa chữa">
-      <header className="maintenance-print-header"><div><strong>{organizationName||'ĐƠN VỊ / DOANH NGHIỆP'}</strong><span>BAOTRI MINI · PHIẾU BẢO DƯỠNG – SỬA CHỮA</span></div><small>Ngày in: {new Date().toLocaleString('vi-VN')}</small></header>
-      <h1>PHIẾU YÊU CẦU BẢO DƯỠNG – SỬA CHỮA</h1>
+    {printRequest&&<section className="maintenance-print-sheet" aria-label="Phiếu sửa chữa">
+      <header className="maintenance-print-header"><div><strong>{organizationName||'ĐƠN VỊ / DOANH NGHIỆP'}</strong><span>BAOTRI MINI · PHIẾU SỬA CHỮA</span></div><small>Ngày in: {new Date().toLocaleString('vi-VN')}</small></header>
+      <h1>PHIẾU YÊU CẦU SỬA CHỮA</h1>
       <p className="maintenance-print-number">Mã phiếu: <b>{printRequest.id.slice(0,8).toUpperCase()}</b> · Ngày yêu cầu: <b>{dateLabel(printRequest.requestDate)}</b></p>
       <h2>1. Thông tin thiết bị và yêu cầu</h2>
       <table><tbody><tr><th>Loại đối tượng</th><td>{printRequest.targetKind==='system'?'Hệ thống / hạ tầng / khu vực':'Thiết bị'}</td><th>Đối tượng</th><td>{requestTargetName(printRequest)}</td></tr><tr><th>Loại yêu cầu</th><td>{printRequest.kind}</td><th>Hạn hoàn thành</th><td>{dateLabel(printRequest.dueDate)}</td></tr><tr><th>Người yêu cầu</th><td>{printRequest.requestedBy||'—'}</td><th>Trạng thái</th><td>{printRequest.status}</td></tr></tbody></table>
@@ -301,7 +312,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       <h2>4. Vật tư / phụ tùng đề xuất hoặc đã sử dụng</h2><div className="maintenance-print-text">{printRequest.parts||'Không ghi nhận.'}</div>
       <h2>5. Kết quả sau xử lý</h2><div className="maintenance-print-text"><b>Thông số sau sửa chữa / bảo dưỡng:</b><br/>{printRequest.completionReadings||'Chưa ghi nhận.'}<br/><b>Tình trạng thiết bị sau sửa chữa / bảo dưỡng:</b><br/>{printRequest.conditionAfterRepair||'Chưa ghi nhận.'}</div><table><tbody><tr><th>Người thực hiện</th><td>{printRequest.performedBy||'—'}</td><th>Kết quả</th><td>{printRequest.result||'Chưa xác nhận'}</td></tr><tr><th>Thời điểm hoàn thành</th><td colSpan={3}>{printRequest.completedAt?new Date(printRequest.completedAt).toLocaleString('vi-VN'):'—'}</td></tr></tbody></table>
       <div className="maintenance-print-signatures"><div><b>NGƯỜI YÊU CẦU</b><span>(Ký, ghi rõ họ tên)</span></div><div><b>NGƯỜI TIẾP NHẬN</b><span>(Ký, ghi rõ họ tên)</span></div><div><b>NGƯỜI THỰC HIỆN</b><span>(Ký, ghi rõ họ tên)</span></div><div><b>XÁC NHẬN / NGHIỆM THU</b><span>(Ký, ghi rõ họ tên)</span></div></div>
-      <footer>Phiếu được trích xuất từ dữ liệu Bảo dưỡng – Sửa chữa BAOTRI MINI.</footer>
+      <footer>Phiếu được trích xuất từ dữ liệu Sửa chữa BAOTRI MINI.</footer>
     </section>}
     {completionEditor&&<div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setCompletionEditor(null)}}><section className="modal maintenance-modal"><div className="modal-head"><div><h2>Ghi nhận kết quả sau sửa chữa / bảo dưỡng</h2><p>{requestTargetName(completionEditor.row)} · {completionEditor.row.description}</p></div><button type="button" className="icon-btn" disabled={busy} onClick={()=>setCompletionEditor(null)}><X size={17}/></button></div><form className="form-grid" onSubmit={saveCompletion}>
       <label className="field full-field">Người thực hiện *<input required value={completionEditor.performedBy} onChange={event=>setCompletionEditor({...completionEditor,performedBy:event.target.value})}/></label>
@@ -314,7 +325,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       <label className="field">Loại đối tượng *<select value={requestEditor.targetKind||"equipment"} onChange={event=>setRequestEditor({...requestEditor,targetKind:event.target.value as "equipment"|"system",assetId:event.target.value==="equipment"?requestEditor.assetId:""})}><option value="equipment">Thiết bị</option><option value="system">Hệ thống / hạ tầng / khu vực</option></select></label>{(requestEditor.targetKind||"equipment")==="equipment"?<label className="field full-field">Thiết bị *<select required value={requestEditor.assetId} onChange={event=>setRequestEditor({...requestEditor,assetId:event.target.value})}><option value="">-- Chọn thiết bị --</option>{selectableAssets.map(asset=><option key={asset.id} value={asset.id}>{asset.code} · {asset.name}</option>)}</select></label>:<><label className="field full-field">Tên hệ thống / hạng mục *</label><input className="field-input" required value={requestEditor.targetLabel||""} onChange={event=>setRequestEditor({...requestEditor,targetLabel:event.target.value})} placeholder="Ví dụ: Hệ thống điện tầng 2"/><label className="field full-field">Vị trí<input value={requestEditor.targetLocation||""} onChange={event=>setRequestEditor({...requestEditor,targetLocation:event.target.value})} placeholder="Ví dụ: Tầng 2, khu văn phòng"/></label></>}
       <label className="field">Ngày yêu cầu *<input required type="date" value={requestEditor.requestDate} onChange={event=>setRequestEditor({...requestEditor,requestDate:event.target.value})}/></label>
       <label className="field">Hạn hoàn thành<input type="date" value={requestEditor.dueDate||''} onChange={event=>setRequestEditor({...requestEditor,dueDate:event.target.value})}/></label>
-      <label className="field">Loại yêu cầu<select value={requestEditor.kind} onChange={event=>setRequestEditor({...requestEditor,kind:event.target.value as MaintenanceRequest['kind']})}><option>Sửa chữa</option><option>Bảo dưỡng</option></select></label>
+      <div className="field"><span>Loại nghiệp vụ</span><strong>Sửa chữa</strong></div>
       <label className="field full-field">Nội dung yêu cầu *<textarea required rows={3} value={requestEditor.description} onChange={event=>setRequestEditor({...requestEditor,description:event.target.value})} placeholder="Mô tả hiện tượng, lỗi hoặc công việc cần thực hiện"/></label>
       <label className="field">Người yêu cầu *<input required value={requestEditor.requestedBy} onChange={event=>setRequestEditor({...requestEditor,requestedBy:event.target.value})}/></label>
       <label className="field">Thông số ghi nhận<input value={requestEditor.readings} onChange={event=>setRequestEditor({...requestEditor,readings:event.target.value})}/></label>
@@ -382,19 +393,48 @@ export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supaba
 
 export function MaintenanceAssetHistory({organizationId,assetId,supabaseClient}:{organizationId:string;assetId:string;supabaseClient?:SupabaseClient|null}) {
   const [rows,setRows]=useState<MaintenanceRequest[]>([])
+  const [tasks,setTasks]=useState<MaintenanceTask[]>([])
+  const [checklistRuns,setChecklistRuns]=useState<ChecklistRun[]>([])
   useEffect(()=>{
-    let active=true;
-    (supabaseClient&&organizationId!=='local-preview'
-      ? loadMaintenanceRequests(supabaseClient,organizationId).then(bundle=>bundle.requests.filter(row=>row.assetId===assetId))
-      : db.maintenanceRequests.where('[organizationId+assetId]').equals([organizationId,assetId]).toArray())
-      .then(items=>{if(active)setRows(items.sort((a,b)=>b.requestDate.localeCompare(a.requestDate)))})
-      .catch(()=>{if(active)setRows([])})
+    let active=true
+    const load=async()=>{
+      try{
+        if(supabaseClient&&organizationId!=='local-preview'){
+          const [maintenanceBundle,checklistBundle]=await Promise.all([
+            loadMaintenanceRequests(supabaseClient,organizationId).catch(()=>null),
+            loadChecklistCloud(supabaseClient,organizationId,false).catch(()=>null)
+          ])
+          if(!active)return
+          setRows((maintenanceBundle?.requests||[]).filter(row=>row.assetId===assetId).sort((a,b)=>b.requestDate.localeCompare(a.requestDate)))
+          setTasks((maintenanceBundle?.tasks||[]).filter(row=>row.assetId===assetId).sort((a,b)=>(b.completedAt||b.dueDate).localeCompare(a.completedAt||a.dueDate)))
+          setChecklistRuns((checklistBundle?.runs||[]).filter(row=>row.targetAssetId===assetId).sort((a,b)=>b.completedAt.localeCompare(a.completedAt)))
+        }else{
+          const [requestRows,taskRows,runRows]=await Promise.all([
+            db.maintenanceRequests.where('[organizationId+assetId]').equals([organizationId,assetId]).toArray(),
+            db.maintenanceTasks.where('[organizationId+assetId]').equals([organizationId,assetId]).toArray(),
+            db.checklistRuns.where('organizationId').equals(organizationId).toArray()
+          ])
+          if(!active)return
+          setRows(requestRows.sort((a,b)=>b.requestDate.localeCompare(a.requestDate)))
+          setTasks(taskRows.sort((a,b)=>(b.completedAt||b.dueDate).localeCompare(a.completedAt||a.dueDate)))
+          setChecklistRuns(runRows.filter(row=>row.targetAssetId===assetId).sort((a,b)=>b.completedAt.localeCompare(a.completedAt)))
+        }
+      }catch{
+        if(active){setRows([]);setTasks([]);setChecklistRuns([])}
+      }
+    }
+    void load()
     return()=>{active=false}
   },[organizationId,assetId,supabaseClient])
+  const entries=[
+    ...rows.map(row=>({id:'request-'+row.id,date:row.completedAt||row.requestDate,kind:row.kind,title:row.description,status:row.status,detail:'Người yêu cầu: '+(row.requestedBy||'—')+' · Người thực hiện: '+(row.performedBy||'—')+' · Kết quả: '+(row.result||'Chưa xác nhận')})),
+    ...tasks.map(row=>({id:'task-'+row.id,date:row.completedAt||row.dueDate,kind:'Bảo trì định kỳ',title:row.title,status:row.status,detail:'Chu kỳ: '+row.frequency+' · '+[row.checklist,row.readings,row.notes].filter(Boolean).join(' · ')})),
+    ...checklistRuns.map(row=>({id:'checklist-'+row.id,date:row.completedAt,kind:'Checklist',title:row.checklistTitle,status:row.outcome,detail:'Người kiểm tra: '+row.inspector+' · '+row.categoryLabel+' · '+row.frequency}))
+  ].sort((a,b)=>b.date.localeCompare(a.date))
   return <section className="maintenance-asset-history">
-    <h3>Lịch sử Bảo dưỡng – Sửa chữa ({rows.length})</h3>
-    {rows.length===0?<p>Chưa có Phiếu YC Bảo dưỡng – Sửa chữa cho thiết bị này.</p>:<div className="maintenance-asset-history-list">
-      {rows.map(row=><article key={row.id}><div><b>{dateLabel(row.requestDate)} · {row.kind}</b><span className={'status '+(row.status==='Hoàn thành'?'green':'red')}>{row.status}</span></div><p>{row.description}</p><small>Người yêu cầu: {row.requestedBy||'—'} · Người hoàn thành: {row.performedBy||'—'} · Kết quả: {row.result||'Chưa xác nhận'}</small></article>)}
+    <h3>Lịch sử thiết bị ({entries.length})</h3>
+    {entries.length===0?<p>Chưa có lịch sử Checklist, bảo trì hoặc sửa chữa cho thiết bị này.</p>:<div className="maintenance-asset-history-list">
+      {entries.map(row=><article key={row.id}><div><b>{dateLabel(row.date)} · {row.kind}</b><span className={'status '+(row.status==='Hoàn thành'||row.status==='Đạt'?'green':row.status==='Không đạt'||row.status==='Quá hạn'?'red':'orange')}>{row.status}</span></div><p>{row.title}</p><small>{row.detail||'Chưa có ghi chú bổ sung.'}</small></article>)}
     </div>}
   </section>
 }
