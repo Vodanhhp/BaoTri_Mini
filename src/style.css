@@ -3588,3 +3588,12 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
 #root .app-shell .inventory-catalog-table .inventory-stt-cell{font-size:11px;font-weight:650}
 #root .app-shell .inventory-pagination{margin-top:10px}
 @media(max-width:600px){#root .app-shell .inventory-pagination{align-items:flex-start;flex-direction:column}#root .app-shell .inventory-pagination .asset-pagination-controls{width:100%;justify-content:space-between}}
+
+
+/* Inventory mobile: gom các thao tác của từng vật tư vào một menu giống desktop. */
+#root .app-shell .inventory-mobile-card:has(.inventory-mobile-action-menu[open]){position:relative;z-index:5;overflow:visible}
+#root .app-shell .inventory-mobile-actions{display:block}
+#root .app-shell .inventory-mobile-action-menu{display:block;width:100%}
+#root .app-shell .inventory-mobile-action-menu>summary{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font-size:12px;font-weight:650}
+#root .app-shell .inventory-mobile-action-menu>div{right:0;left:0;min-width:0;width:100%}
+#root .app-shell .inventory-mobile-action-menu>div button{min-height:40px;font-size:12px}
