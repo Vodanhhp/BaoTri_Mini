@@ -248,7 +248,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
       </form>}
      </div>}
      <section className="organization-change-card subscription-backup-card">
-      <div className="organization-change-card-head"><div><span className="organization-change-kicker">DỮ LIỆU DOANH NGHIỆP</span><h3>Sao lưu &amp; Khôi phục</h3></div><span className="status green">Sẵn sàng thử nghiệm</span></div>
+      <div className="organization-change-card-head"><div><span className="organization-change-kicker">DỮ LIỆU DOANH NGHIỆP</span><h3>Sao lưu &amp; Khôi phục</h3></div><span className="status gray">Chờ kích hoạt backend</span></div>
       <p className="subscription-card-description">Sao lưu toàn bộ dữ liệu nghiệp vụ thành file JSON và lưu trực tiếp về máy tính. Chỉ Admin được thao tác.</p>
       <div className="subscription-backup-actions">
        <button type="button" className="primary-btn small" onClick={()=>void createOrganizationBackup()} disabled={backupBusy||restoreCompleted}>{backupBusy?'Đang xử lý…':'Tải bản sao lưu'}</button>
