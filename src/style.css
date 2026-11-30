@@ -2957,7 +2957,8 @@ html,body,#root,.app-shell{
   .maintenance-print-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt}.maintenance-print-sheet th,.maintenance-print-sheet td{border:1px solid #777;padding:6px;vertical-align:top;overflow-wrap:anywhere;text-align:left}.maintenance-print-sheet th{width:19%;background:#f0f0f0;font-weight:700}.maintenance-print-sheet td{width:31%}
   .maintenance-print-text{min-height:36px;border:1px solid #777;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
   .maintenance-print-signatures{display:grid;grid-template-columns:1fr 1fr;gap:28px 18px;margin-top:30px;text-align:center;break-inside:avoid}.maintenance-print-signatures>div{display:grid;gap:3px;min-height:82px}.maintenance-print-signatures b{font-size:9pt}.maintenance-print-signatures span{font-size:8pt;font-style:italic}
-  .maintenance-print-sheet footer{border-top:1px solid #aaa;margin-top:18px;padding-top:7px;font-size:8pt;color:#444}
+  .maintenance-print-sheet footer{display:flex;flex-direction:column;gap:8px;border-top:1px solid #aaa;margin-top:18px;padding-top:7px;font-size:8pt;color:#444}
+  .maintenance-print-sheet footer strong{align-self:flex-end;max-width:75%;text-align:right;font-size:9pt;line-height:1.5;color:#111}
 }
 
 
