@@ -1315,15 +1315,7 @@ export default function App() {
       ])
       setPrintMaintenanceRequests(requestRows.sort((a,b)=>b.requestDate.localeCompare(a.requestDate)||b.updatedAt.localeCompare(a.updatedAt)))
       setPrintMaintenanceTasks(taskRows.filter(row=>row.status==='Hoàn thành').sort((a,b)=>(b.completedAt||b.dueDate).localeCompare(a.completedAt||a.dueDate)))
-      if(supabase&&!localPreview&&organizationId&&detailAsset.code){
-        const {data:assetRow,error:assetError}=await supabase.from('assets').select('id').eq('organization_id',organizationId).eq('code',detailAsset.code).maybeSingle()
-        if(assetError)throw assetError
-        if(assetRow?.id){
-          const {data:configs,error:configError}=await supabase.from('maintenance_schedule_configs').select('*').eq('organization_id',organizationId).eq('asset_id',assetRow.id).order('level')
-          if(configError)throw configError
-          setPrintMaintenanceConfigs((configs||[]) as Record<string,any>[])
-        }else setPrintMaintenanceConfigs([])
-      }else setPrintMaintenanceConfigs([])
+      // Configurations are supplied by the detail's schedule manager, which maps Cloud UUIDs to business codes.
     }
     setPrintAssetMode(mode)
     window.setTimeout(() => window.print(), 220)
@@ -1568,7 +1560,7 @@ export default function App() {
       {statusPickerOpen&&detailAsset&&canChangeStatus&&<div className="asset-status-editor"><label className="field">Trạng thái mới<select value={selectedAssetStatus} onChange={event=>setSelectedAssetStatus(event.target.value as AssetStatus)}>{STATUSES.map(item=><option key={item} value={item}>{item}</option>)}</select></label><button type="button" className="primary-btn" onClick={async()=>{const selected=detailAsset;const next=selectedAssetStatus;const opened=await openAssetEditor(selected,next);if(opened){setDetailAsset(null);setStatusPickerOpen(false)}}}>Tiếp tục cập nhật</button><small>Hệ thống mở phiên chỉnh sửa có khóa để lưu trạng thái và ghi lịch sử.</small></div>}
       <div className="detail-grid">{[['Mã quản lý',detailAsset.code],['Người thêm',detailAsset.createdByLabel || ''],['Nhóm thiết bị',detailAsset.category],['Vị trí lắp đặt',detailAsset.location],['Hãng sản xuất',detailAsset.brand],['Model',detailAsset.model],['Số serial',detailAsset.serial],['Công suất / thông số',detailAsset.power],['Ngày đưa vào sử dụng',dateText(detailAsset.commissionedAt)],['Chu kỳ bảo trì',detailAsset.cycle],['Chuyển từ cơ sở khác',detailAsset.transferredFromOtherFacility?'Có':'Không'],['Ngày lưu kho',detailAsset.archivedAt?dateText(detailAsset.archivedAt):'—']].map(([label,value])=><div className="detail-field" key={label}><small>{label}</small><b>{value || '—'}</b></div>)}</div>
       <div className="detail-notes"><small>Ghi chú</small><p>{detailAsset.notes || 'Chưa có ghi chú.'}</p></div>
-      {supabase&&canViewMaintenance&&!detailAsset.deletedAt&&!detailAsset.archivedAt&&<MaintenanceScheduleManager organizationId={organizationId} assets={assets} client={supabase} canCreate={canCreateMaintenance} canUpdate={canUpdateMaintenance} fixedAssetId={detailAsset.code} onGenerated={()=>window.dispatchEvent(new Event('baotri:maintenance-updated'))}/>}
+      {supabase&&canViewMaintenance&&!detailAsset.deletedAt&&!detailAsset.archivedAt&&<MaintenanceScheduleManager organizationId={organizationId} assets={assets} client={supabase} canCreate={canCreateMaintenance} canUpdate={canUpdateMaintenance} fixedAssetId={detailAsset.code} onConfigsLoaded={setPrintMaintenanceConfigs} onGenerated={()=>window.dispatchEvent(new Event('baotri:maintenance-updated'))}/>}
       {(localPreview||canViewMaintenance)&&<MaintenanceAssetHistory organizationId={localPreview?'local-preview':organizationId} assetId={detailAsset.id} supabaseClient={supabase}/>}
       <div className="detail-photos"><h3>Hình ảnh thiết bị ({detailAsset.images?.length || 0})</h3>{detailAsset.images?.length?<div className="detail-photo-grid">{detailAsset.images.map((src,index)=><button type="button" className="detail-photo-open" key={index} title="Xem ảnh phóng to" onClick={()=>setImageViewer({images:detailAsset.images || [],index})}><img src={src} alt={'Ảnh thiết bị '+(index+1)}/></button>)}</div>:<p className="muted">{detailAsset.deletedAt?'Thiết bị đã xóa; không thể bổ sung ảnh.':'Chưa có hình ảnh. Chọn Sửa để bổ sung ảnh.'}</p>}</div>
       <div className="asset-qr-panel"><div><small>MÃ QR THIẾT BỊ</small><b>{detailAsset.code || 'Chưa có mã quản lý'}</b><span>QR hiện mã hóa trực tiếp mã quản lý thiết bị</span></div>{detailAsset.code&&<QRCodeSVG value={detailAsset.code} size={104} level="M" includeMargin/>}</div>
@@ -1611,7 +1603,7 @@ export default function App() {
         </tbody></table>
         <h3 className="equipment-print-section">III. CẤU HÌNH BẢO TRÌ THEO CẤP ĐỘ</h3>
         <table className="equipment-print-maintenance"><thead><tr><th>Cấp độ</th><th>Tên cấu hình</th><th>Chu kỳ</th><th>Ngày bắt đầu</th><th>Bảo trì đầu tiên</th><th>Trạng thái</th><th>Nội dung / thông số</th></tr></thead><tbody>
-          {printMaintenanceConfigs.map(config=><tr key={String(config.id)}><td>Cấp {config.level}</td><td>{config.name||'—'}</td><td>{config.frequency||'—'}</td><td>{config.start_date||'—'}</td><td>{config.first_due_date||'—'}</td><td>{config.is_active?'Đang áp dụng':'Tạm dừng'}</td><td>{[config.checklist,config.readings,config.assignee_label?'Phụ trách: '+config.assignee_label:''].filter(Boolean).join(' · ')||'—'}</td></tr>)}
+          {printMaintenanceConfigs.map(config=><tr key={String(config.id)}><td>Cấp {config.level}</td><td>{config.name||'—'}</td><td>{config.frequency||'—'}</td><td>{config.startDate||'—'}</td><td>{config.firstDueDate||'—'}</td><td>{config.isActive?'Đang áp dụng':'Tạm dừng'}</td><td>{[config.checklist,config.readings,config.assigneeLabel?'Phụ trách: '+config.assignee_label:''].filter(Boolean).join(' · ')||'—'}</td></tr>)}
           {printMaintenanceConfigs.length===0&&<tr><td colSpan={7}>Chưa thiết lập cấu hình bảo trì cho thiết bị này.</td></tr>}
         </tbody></table>
         <h3 className="equipment-print-section">IV. LỊCH SỬ BẢO TRÌ, BẢO DƯỠNG – SỬA CHỮA</h3>
