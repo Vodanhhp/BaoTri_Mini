@@ -328,10 +328,16 @@ export default function InventoryPanel(props: Props) {
             <div><small>Tồn tối thiểu</small><strong>{numberText(item.minQuantity)} {item.unit}</strong></div>
           </div>
           <div className="inventory-mobile-actions">
-            <button type="button" className="soft-btn" onClick={()=>setPrintItem(item)}>In phiếu</button>
-            {canAdjust&&!item.archivedAt&&<><button type="button" className="soft-btn" onClick={()=>openMovement(item,'Nhập')}>Nhập</button><button type="button" className="soft-btn" onClick={()=>openMovement(item,'Xuất')}>Xuất</button><button type="button" className="soft-btn" onClick={()=>openMovement(item,'Điều chỉnh')}>Kiểm kê</button></>}
-            {canUpdate&&!item.archivedAt&&<button type="button" className="soft-btn" onClick={()=>openEdit(item)}>Sửa</button>}
-            {canDelete&&isAdmin&&!item.archivedAt&&<button type="button" className="soft-btn danger" onClick={()=>void archiveItem(item)}>Lưu trữ</button>}
+            <details className="inventory-action-menu inventory-mobile-action-menu">
+              <summary>Thao tác <span aria-hidden="true">⌄</span></summary>
+              <div>
+                <button type="button" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');setPrintItem(item)}}>In phiếu</button>
+                {canAdjust&&!item.archivedAt&&<><button type="button" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');openMovement(item,'Nhập')}}>Nhập kho</button><button type="button" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');openMovement(item,'Xuất')}}>Xuất kho</button><button type="button" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');openMovement(item,'Điều chỉnh')}}>Kiểm kê / điều chỉnh</button></>}
+                {canUpdate&&!item.archivedAt&&<button type="button" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');openEdit(item)}}>Sửa thông tin</button>}
+                {canDelete&&isAdmin&&!item.archivedAt&&<button type="button" className="danger" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');void archiveItem(item)}}>Lưu trữ vật tư</button>}
+                {item.archivedAt&&<span className="inventory-action-muted">Vật tư đã lưu trữ</span>}
+              </div>
+            </details>
           </div>
         </article>)}
         {visibleItems.length===0&&<div className="table-empty-state">Chưa có vật tư phù hợp. {canCreate?'Bạn có thể thêm vật tư mới.':''}</div>}
