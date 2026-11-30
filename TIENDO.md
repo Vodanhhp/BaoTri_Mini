@@ -2737,3 +2737,6 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Đã cập nhật các file: `src/App.tsx`, `src/InventoryPanel.tsx`, `src/MaintenancePanel.tsx`, `src/MaintenancePlanTree.tsx`, `src/style.css`.
 - Cần xác minh TypeScript/build, regression và GitHub Pages deploy; chưa coi là đã kiểm tra trực quan trên bản in/PDF cho tới khi người dùng thử in thực tế.
 
+- Bổ sung nhận diện chung cho phiếu Checklist và phiếu Sửa chữa; phiếu Sửa chữa hiển thị thêm vai trò/tài khoản yêu cầu in ở cuối, đồng thời giữ nguyên các vùng chữ ký nghiệp vụ.
+- Các mẫu A4 đang được rà soát gồm: vật tư, chi tiết thiết bị, Checklist, phiếu Sửa chữa và kế hoạch Bảo trì. Không áp dụng thay đổi lên tem QR 50 × 30 mm vì đây không phải biểu mẫu A4.
+
