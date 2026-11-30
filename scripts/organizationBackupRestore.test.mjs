@@ -9,7 +9,7 @@ test('backup audit is tenant-scoped, private to the server and survives tenant r
   assert.match(sql, /create table if not exists public\.organization_data_backup_history/)
   assert.match(sql, /enable row level security/)
   assert.match(sql, /references public\.organizations\(id\) on delete cascade/)
-  assert.match(sql, /revoke all on public\.organization_data_backup_history from anon, authenticated/)
+  assert.match(sql, /revoke all on public\.organization_data_backup_history from public, anon, authenticated/)
   assert.match(sql, /organization_data_backup_history/)
   assert.match(sql, /One SQL statement gives every table the same MVCC snapshot/)
   assert.doesNotMatch(sql, /delete from public\.organization_data_backup_history/)
