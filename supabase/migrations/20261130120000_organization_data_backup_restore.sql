@@ -182,6 +182,9 @@ declare
   v_counts jsonb := '{}'::jsonb;
   v_file_name text;
   v_file_bytes bigint;
+  v_item jsonb;
+  v_movement jsonb;
+  v_item_id uuid;
   v_tables text[] := array[
     'assets',
     'asset_activity_history',
@@ -362,6 +365,8 @@ begin
   delete from public.organization_equipment_catalog_history where organization_id=p_organization_id;
   delete from private.asset_id_sequence_reservations where organization_id=p_organization_id;
   delete from private.inventory_mutation_receipts where organization_id=p_organization_id;
+  -- Old inventory feed events describe the pre-restore snapshot and must not be replayed.
+  delete from private.inventory_sync_events where organization_id=p_organization_id;
 
   foreach v_table in array v_insert_order loop
     v_key := split_part(v_table,'.',2);
@@ -430,6 +435,30 @@ begin
   do update set
     last_value=greatest(current_sequence.last_value,excluded.last_value),
     updated_at=greatest(current_sequence.updated_at,excluded.updated_at);
+
+  -- Rebuild inventory's append-only event feed from the restored item and movement snapshots.
+  -- Local inventory cursors are cleared when the inventory generation changes below.
+  for v_item in
+    select to_jsonb(i) from public.inventory_items i
+     where i.organization_id=p_organization_id order by i.id
+  loop
+    v_item_id := (v_item->>'id')::uuid;
+    perform private.record_inventory_sync_event(
+      p_organization_id,gen_random_uuid(),
+      case when v_item->>'archived_at' is null then 'item_upsert' else 'item_archive' end,
+      v_item_id,v_item,null
+    );
+    for v_movement in
+      select to_jsonb(m) from public.inventory_movements m
+       where m.organization_id=p_organization_id and m.item_id=v_item_id
+       order by m.movement_date,m.created_at,m.id
+    loop
+      perform private.record_inventory_sync_event(
+        p_organization_id,gen_random_uuid(),'movement_append',
+        v_item_id,v_item,v_movement
+      );
+    end loop;
+  end loop;
 
   -- Re-enable the asset feed before the reset-state trigger appends one reset barrier.
   perform set_config('app.asset_sync_suppress_asset_events','off',true);
