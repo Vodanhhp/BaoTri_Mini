@@ -1,0 +1,56 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { CalendarDays, Plus, RefreshCw, Save, X } from 'lucide-react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Asset } from './db'
+
+type Config = {
+  id: string; organizationId: string; assetId: string; level: number; name: string
+  frequency: 'Hàng tuần'|'Hàng tháng'|'Hàng quý'|'6 tháng'|'Hàng năm'
+  startDate: string; firstDueDate: string; checklist: string; readings: string
+  assigneeLabel: string; isActive: boolean; createdAt: string; updatedAt: string
+}
+type Props = { organizationId: string; assets: Asset[]; client: SupabaseClient; canCreate: boolean; canUpdate: boolean; onGenerated: () => void }
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+const mapRow=(r:Record<string,any>):Config=>({id:String(r.id),organizationId:String(r.organization_id),assetId:String(r.asset_id),level:Number(r.level),name:String(r.name),frequency:r.frequency,startDate:String(r.start_date),firstDueDate:String(r.first_due_date),checklist:String(r.checklist||''),readings:String(r.readings||''),assigneeLabel:String(r.assignee_label||''),isActive:Boolean(r.is_active),createdAt:String(r.created_at),updatedAt:String(r.updated_at)})
+const blank=(organizationId:string,assetId:string):Config=>({id:'',organizationId,assetId,level:1,name:'',frequency:'Hàng tuần',startDate:today(),firstDueDate:today(),checklist:'',readings:'',assigneeLabel:'',isActive:true,createdAt:'',updatedAt:''})
+const addMonths=(value:string,months:number)=>{const d=new Date(value+'T00:00:00Z');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10)}
+const rangeFor=(kind:string)=>{const d=new Date(today()+'T00:00:00Z');let from=new Date(d),to=new Date(d);if(kind==='week'){const day=(d.getUTCDay()+6)%7;from.setUTCDate(d.getUTCDate()-day);to=new Date(from);to.setUTCDate(from.getUTCDate()+6)}else if(kind==='month'){from.setUTCDate(1);to=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0))}else if(kind==='quarter'){const m=Math.floor(d.getUTCMonth()/3)*3;from=new Date(Date.UTC(d.getUTCFullYear(),m,1));to=new Date(Date.UTC(d.getUTCFullYear(),m+3,0))}else{from=new Date(Date.UTC(d.getUTCFullYear(),0,1));to=new Date(Date.UTC(d.getUTCFullYear(),11,31))}return {from:from.toISOString().slice(0,10),to:to.toISOString().slice(0,10)}}
+export default function MaintenanceScheduleManager({organizationId,assets,client,canCreate,canUpdate,onGenerated}:Props){
+ const [rows,setRows]=useState<Config[]>([]);const [editor,setEditor]=useState<Config|null>(null)
+ const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('')
+ const [period,setPeriod]=useState('month');const [assetFilter,setAssetFilter]=useState('all')
+ const activeAssets=assets.filter(a=>!a.archivedAt&&!a.deletedAt)
+ const load=async()=>{const {data,error}=await client.from('maintenance_schedule_configs').select('*').eq('organization_id',organizationId).order('asset_id').order('level');if(error)throw error;setRows((data||[]).map(row=>mapRow(row as Record<string,any>)))}
+ useEffect(()=>{let active=true;void load().catch(e=>{if(active)setError(e instanceof Error?e.message:String(e))});return()=>{active=false}},[organizationId,client])
+ const visible=useMemo(()=>rows.filter(r=>assetFilter==='all'||r.assetId===assetFilter),[rows,assetFilter])
+ const assetName=(id:string)=>{const a=assets.find(x=>x.id===id);return a?a.code+' · '+a.name:'Thiết bị không còn trong danh sách'}
+ const save=async(e:FormEvent)=>{e.preventDefault();if(!editor||busy)return;if(!editor.assetId||!editor.name.trim()||!editor.startDate||!editor.firstDueDate||editor.firstDueDate<editor.startDate){setError('Chọn thiết bị, nhập tên cấu hình và chọn ngày hợp lệ. Ngày bảo trì đầu tiên không được trước ngày bắt đầu.');return}
+  setBusy(true);setError('');setNotice('')
+  try{const {data,error}=await client.rpc('maintenance_save_schedule_config',{p_organization_id:organizationId,p_config_id:editor.id||null,p_payload:{asset_id:editor.assetId,level:editor.level,name:editor.name.trim(),frequency:editor.frequency,start_date:editor.startDate,first_due_date:editor.firstDueDate,checklist:editor.checklist,readings:editor.readings,assignee_label:editor.assigneeLabel,is_active:editor.isActive}});if(error)throw error;if(!data)throw new Error('Cloud không trả cấu hình đã lưu.');setEditor(null);await load();setNotice('Đã lưu cấu hình. Các lịch đã sinh trước đó được giữ nguyên.')}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
+ }
+ const generate=async()=>{if(busy)return;const {from,to}=rangeFor(period);setBusy(true);setError('');setNotice('');try{const {data,error}=await client.rpc('maintenance_generate_schedule_tasks',{p_organization_id:organizationId,p_from:from,p_to:to});if(error)throw error;setNotice('Đã tạo '+Number(data||0)+' công việc mới trong khoảng '+from+' đến '+to+'. Công việc trùng lịch hoặc lịch sử đã có không bị tạo lại.');onGenerated()}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}}
+ const toggle=(row:Config)=>{if(!canUpdate)return;setEditor({...row,isActive:!row.isActive})}
+ return <section className="maintenance-schedule-manager">
+  <div className="panel-head"><div><h3>Cấu hình bảo trì theo cấp độ</h3><p>Mỗi thiết bị có thể có nhiều cấu hình độc lập. Ngày bắt đầu và ngày bảo trì đầu tiên do đơn vị tự chọn.</p></div>{canCreate&&<button type="button" className="primary-btn" onClick={()=>{setError('');setEditor(blank(organizationId,activeAssets[0]?.id||''))}}><Plus size={15}/> Thêm cấu hình</button>}</div>
+  {error&&<div className="maintenance-error-notice">{error}</div>}{notice&&<div className="maintenance-success-notice">{notice}</div>}
+  <div className="maintenance-toolbar"><label>Thiết bị <select value={assetFilter} onChange={e=>setAssetFilter(e.target.value)}><option value="all">Tất cả thiết bị</option>{activeAssets.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label></div>
+  <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Thiết bị</th><th>Cấp độ</th><th>Tên cấu hình</th><th>Chu kỳ</th><th>Ngày bắt đầu</th><th>Bảo trì đầu tiên</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+   {visible.map(r=><tr key={r.id}><td>{assetName(r.assetId)}</td><td>Cấp {r.level}</td><td>{r.name}</td><td>{r.frequency}</td><td>{r.startDate}</td><td>{r.firstDueDate}</td><td><span className={'status '+(r.isActive?'green':'orange')}>{r.isActive?'Đang áp dụng':'Tạm dừng'}</span></td><td className="actions">{canUpdate&&<><button type="button" className="text-btn" onClick={()=>setEditor(r)}>Sửa</button><button type="button" className="text-btn" onClick={()=>toggle(r)}>{r.isActive?'Tạm dừng':'Kích hoạt'}</button></>}</td></tr>)}
+   {!visible.length&&<tr><td colSpan={8}><div className="table-empty-state">Chưa có cấu hình bảo trì. Hãy thêm cấu hình đầu tiên cho thiết bị.</div></td></tr>}
+  </tbody></table></div>
+  <div className="maintenance-generate-row"><div><b>Lập kế hoạch theo thời gian</b><p>Sinh các công việc còn thiếu từ cấu hình đang kích hoạt. Có thể chạy lại mà không tạo trùng.</p></div><div className="maintenance-generate-actions"><select aria-label="Kỳ lập kế hoạch" value={period} onChange={e=>setPeriod(e.target.value)}><option value="week">Tuần hiện tại</option><option value="month">Tháng hiện tại</option><option value="quarter">Quý hiện tại</option><option value="year">Năm hiện tại</option></select><button type="button" className="soft-btn" disabled={busy||!canCreate||!rows.some(r=>r.isActive)} onClick={()=>void generate()}><CalendarDays size={15}/>{busy?'Đang xử lý…':'Sinh kế hoạch'}</button></div></div>
+  {editor&&<div className="modal-backdrop"><section className="modal maintenance-modal"><div className="modal-head"><div><h2>{editor.id?'Cập nhật cấu hình bảo trì':'Thêm cấu hình bảo trì'}</h2><p>Cấu hình mới không làm thay đổi các cấu hình khác hoặc lịch sử đã hoàn thành.</p></div><button type="button" className="icon-btn" disabled={busy} onClick={()=>setEditor(null)}><X size={17}/></button></div><form className="form-grid" onSubmit={save}>
+   <label className="field full-field">Thiết bị *<select required value={editor.assetId} onChange={e=>setEditor({...editor,assetId:e.target.value})}><option value="">-- Chọn thiết bị --</option>{activeAssets.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+   <label className="field">Cấp độ *<select value={editor.level} onChange={e=>setEditor({...editor,level:Number(e.target.value)})}><option value={1}>Cấp 1</option><option value={2}>Cấp 2</option><option value={3}>Cấp 3</option></select></label>
+   <label className="field">Chu kỳ *<select value={editor.frequency} onChange={e=>setEditor({...editor,frequency:e.target.value as Config['frequency']})}>{['Hàng tuần','Hàng tháng','Hàng quý','6 tháng','Hàng năm'].map(x=><option key={x}>{x}</option>)}</select></label>
+   <label className="field full-field">Tên cấu hình / công việc *<input required value={editor.name} onChange={e=>setEditor({...editor,name:e.target.value})} placeholder="Ví dụ: Bảo trì cấp 1 – kiểm tra, vệ sinh"/></label>
+   <label className="field">Ngày bắt đầu *<input type="date" required value={editor.startDate} onChange={e=>setEditor({...editor,startDate:e.target.value})}/></label>
+   <label className="field">Ngày bảo trì đầu tiên *<input type="date" required min={editor.startDate} value={editor.firstDueDate} onChange={e=>setEditor({...editor,firstDueDate:e.target.value})}/></label>
+   <label className="field">Người phụ trách<input value={editor.assigneeLabel} onChange={e=>setEditor({...editor,assigneeLabel:e.target.value})}/></label>
+   <label className="field">Thông số cần ghi nhận<input value={editor.readings} onChange={e=>setEditor({...editor,readings:e.target.value})}/></label>
+   <label className="field full-field">Nội dung các bước công việc<textarea rows={4} value={editor.checklist} onChange={e=>setEditor({...editor,checklist:e.target.value})} placeholder="Mỗi dòng một hạng mục"/></label>
+   <label className="field"><input type="checkbox" checked={editor.isActive} onChange={e=>setEditor({...editor,isActive:e.target.checked})}/> Đang kích hoạt</label>
+   <div className="modal-actions"><button type="button" className="soft-btn" disabled={busy} onClick={()=>setEditor(null)}>Hủy</button><button className="primary-btn" disabled={busy}><Save size={15}/> Lưu cấu hình</button></div>
+  </form></section></div>}
+ </section>
+}
