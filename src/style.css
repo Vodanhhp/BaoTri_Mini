@@ -3892,3 +3892,7 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
  #root .subscription-modal .subscription-history-tabs button{padding:7px 9px}
  #root .subscription-modal .subscription-reset-form-card{padding:9px}
 }
+
+#root .subscription-modal .subscription-history-placeholder{padding:14px;border:1px dashed var(--border);border-radius:9px;background:var(--card)}
+#root .subscription-modal .subscription-history-placeholder b{font-size:12px}
+#root .subscription-modal .subscription-history-placeholder p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
