@@ -4,6 +4,7 @@ import { db, now, uid, type Asset, type MaintenanceRequest, type MaintenanceTask
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadMaintenanceRequests, saveMaintenanceRequest, completeMaintenanceRequest, saveMaintenanceTask, updateMaintenanceTaskStatus, importLegacyMaintenanceData } from './lib/maintenanceCloud'
 import { loadChecklistCloud } from './lib/checklistCloud'
+import MaintenanceScheduleManager from './MaintenanceScheduleManager'
 
 type Props = {
   organizationId: string
@@ -292,6 +293,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
         </tbody></table></div>
         {historyFor&&<section className="maintenance-history"><h3>Lịch sử thao tác · {requests.find(row=>row.id===historyFor)?requestTargetName(requests.find(row=>row.id===historyFor)!):'Phiếu yêu cầu'}</h3>{history.filter(item=>item.recordType==='request'&&item.recordId===historyFor).map(item=><div key={item.id}><b>{item.summary}</b><small>{item.actorLabel} · {new Date(item.occurredAt).toLocaleString('vi-VN')}</small></div>)}{history.filter(item=>item.recordType==='request'&&item.recordId===historyFor).length===0&&<p>Chưa có lịch sử.</p>}</section>}
       </>:<>
+        {supabaseClient&&organizationId!=='local-preview'&&<MaintenanceScheduleManager organizationId={organizationId} assets={assets} client={supabaseClient} canCreate={canCreate} canUpdate={canUpdate} onGenerated={()=>{void reload();window.dispatchEvent(new Event('baotri:maintenance-updated'))}}/>}
         <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Ngày đến hạn</th><th>Thiết bị</th><th>Công việc</th><th>Chu kỳ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
           {tasks.map(row=><tr key={row.id}><td>{dateLabel(row.dueDate)}</td><td>{assetName(row.assetId)}</td><td>{row.title}</td><td>{row.frequency}</td><td><span className={'status '+(row.status==='Hoàn thành'?'green':row.status==='Quá hạn'?'red':'orange')}>{row.status}</span></td><td className="actions">{canUpdate&&<><button className="text-btn" onClick={()=>setTaskEditor(row)}>Sửa</button><select aria-label="Cập nhật trạng thái lịch bảo dưỡng" value={row.status} onChange={event=>void updateTaskStatus(row,event.target.value as MaintenanceTask['status'])}><option>Chờ thực hiện</option><option>Đang thực hiện</option><option>Hoàn thành</option><option>Quá hạn</option></select></>}<button className="text-btn" onClick={()=>setHistoryFor(historyFor===row.id?null:row.id)}><History size={13}/> Lịch sử</button></td></tr>)}
           {tasks.length===0&&<tr><td colSpan={6}><div className="table-empty-state">Chưa có lịch bảo dưỡng định kỳ.</div></td></tr>}
