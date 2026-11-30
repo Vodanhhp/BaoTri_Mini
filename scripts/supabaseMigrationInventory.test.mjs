@@ -100,7 +100,8 @@ const appliedMigrationFiles = [
   "20261129151527_checklist_admin_technician_access.sql",
   "20261130035536_maintenance_multi_level_schedule_configs.sql",
   "20261130035744_maintenance_completed_task_immutability.sql",
-  "20261130035901_maintenance_schedule_config_asset_cleanup.sql"
+  "20261130035901_maintenance_schedule_config_asset_cleanup.sql",
+  "20261130071702_maintenance_schedule_assignee_members.sql"
 ]
 
 const notAppliedToProductionMigrationFiles = [
