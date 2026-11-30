@@ -2845,3 +2845,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Thu gọn bảng lịch sử, cho phép nội dung dài xuống dòng; trên điện thoại giữ cuộn ngang có kiểm soát.
 - Bổ sung vị trí Sao lưu & Khôi phục trong Thuê bao doanh nghiệp. Hiện chỉ là phần giới thiệu/định vị giao diện; chưa có thao tác backup hoặc restore thực tế, chưa bao gồm ảnh.
 - Không thay đổi nghiệp vụ thuê bao, quyền, dữ liệu, schema, migration hoặc Production.
+
+### Sắp xếp lại màn hình Thuê bao doanh nghiệp — 30/11/2026
+- Chốt bố cục theo ba khu vực: thông tin thuê bao ở đầu cửa sổ; các chức năng quản lý được gom thành thẻ đồng nhất; lịch sử được tách riêng ở cuối.
+- Đưa biểu mẫu yêu cầu Reset vào cùng lưới chức năng với đổi Plan, đổi tên doanh nghiệp và Sao lưu & Khôi phục; thu gọn biểu mẫu Reset để tránh chiếm toàn bộ chiều ngang.
+- Tách lịch sử đổi Plan và lịch sử yêu cầu Reset thành hai tab; chỉ hiển thị phần lịch sử đang chọn, tránh nhiều bảng dài xuất hiện cùng lúc.
+- Thẻ Sao lưu & Khôi phục vẫn chỉ là thẻ giới thiệu trạng thái đang hoàn thiện; không tạo lịch sử giả hoặc thay đổi nghiệp vụ backup/restore.
+- Chỉ thay đổi bố cục React/CSS; không thay đổi schema, migration, dữ liệu, quyền hoặc xử lý nghiệp vụ Reset/Plan.
