@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 
-// Read-only snapshot of BAOTRI Mini Production migration history on 2026-11-29.
+// Read-only snapshot of BAOTRI Mini Production migration history on 2026-11-30.
 // The seven un-applied files are not automatically safe to apply: later migrations
 // may already provide equivalent functions/permissions. Review each before rollout.
 const appliedMigrationFiles = [
@@ -97,7 +97,8 @@ const appliedMigrationFiles = [
   "20261128170716_reset_maintenance_requests_scope.sql",
   "20261128170718_maintenance_request_reset_generation.sql",
   "20261128170720_maintenance_history_reset_generation.sql",
-  "20261129151527_checklist_admin_technician_access.sql"
+  "20261129151527_checklist_admin_technician_access.sql",
+  "20261130103000_maintenance_multi_level_schedule_configs.sql"
 ]
 
 const notAppliedToProductionMigrationFiles = [
