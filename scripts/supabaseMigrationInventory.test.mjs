@@ -158,7 +158,7 @@ test('full maintenance Reset removes schedule configs, generated tasks, task his
 })
 
 test('equipment-only Reset blocks when either maintenance tasks or schedule configurations remain', async () => {
-  const migration = await readFile(new URL('../supabase/migrations/20261130110000_reset_full_maintenance_module.sql', import.meta.url), 'utf8')
+  const migration = await readFile(new URL('../supabase/migrations/20261130083722_reset_full_maintenance_module.sql', import.meta.url), 'utf8')
 
   assert.match(migration, /if v_req\.reset_assets and not v_req\.reset_maintenance_requests then/)
   assert.match(migration, /from public\.maintenance_tasks/)
