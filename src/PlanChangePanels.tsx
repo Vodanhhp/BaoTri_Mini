@@ -256,7 +256,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
         <input type="file" accept=".json,application/json" disabled={backupBusy||restoreCompleted} onChange={event=>{void selectRestoreFile(event.target.files?.[0]??null);event.currentTarget.value=''}}/>
        </label>
       </div>
-      {restoreFile&&<div className="subscription-backup-selected"><b>{restoreFile.name}</b><small>{formatBackupBytes(restoreFile.size)} · {restorePayload?'Đã kiểm tra định dạng và doanh nghiệp':'Chưa hợp lệ hoặc chưa đọc được'}</small></div>}
+      {restoreFile&&<div className="subscription-backup-selected"><b>{restorePayload?.organizationName||'Doanh nghiệp trong file chưa xác định'}</b><small>Ngày giờ sao lưu: {restorePayload?.createdAt?dateTime(restorePayload.createdAt):'Không có thông tin'} · File: {restoreFile.name}</small><small>{formatBackupBytes(restoreFile.size)} · {restorePayload?'Đã kiểm tra định dạng và doanh nghiệp':'Chưa hợp lệ hoặc chưa đọc được'}</small></div>}
       {restorePayload&&!restoreReady&&<button type="button" className="soft-btn small" onClick={()=>void prepareOrganizationRestore()} disabled={backupBusy||restoreCompleted}>{backupBusy?'Đang tạo bản dự phòng…':'Tạo bản dự phòng hiện tại trước khi khôi phục'}</button>}
       {restoreReady&&!restoreCompleted&&<div className="subscription-restore-confirm">
        <b>Đã tạo bản dự phòng hiện tại</b>
