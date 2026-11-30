@@ -60,3 +60,18 @@ test('inventory catalog keeps numbering and pagination aligned across layouts', 
   assert.match(inventory, /Phân trang danh mục vật tư/)
   assert.match(inventory, /colSpan=\{8\}/)
 })
+
+
+test('inventory desktop and mobile expose one compact action menu with permission-gated actions', async () => {
+  const inventory = await read('../src/InventoryPanel.tsx')
+  const mobile = inventory.slice(inventory.indexOf('className="inventory-mobile-actions"'), inventory.indexOf('className="inventory-mobile-actions"') + 1800)
+  assert.match(mobile, /inventory-mobile-action-menu/)
+  assert.match(mobile, /<summary>Thao tác/)
+  assert.match(mobile, /setPrintItem\(item\)/)
+  assert.match(mobile, /openMovement\(item,'Nhập'\)/)
+  assert.match(mobile, /openMovement\(item,'Xuất'\)/)
+  assert.match(mobile, /openMovement\(item,'Điều chỉnh'\)/)
+  assert.match(mobile, /canDelete&&isAdmin&&!item\.archivedAt/)
+  assert.match(mobile, /archiveInventoryItem|archiveItem\(item\)/)
+  assert.doesNotMatch(mobile, /className="soft-btn" onClick=\{\(\)=>openMovement/)
+})
