@@ -2695,9 +2695,9 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 
 
 ### Chuẩn hóa bảng cấu hình bảo trì trong chi tiết thiết bị (30/11/2026)
-- Riêng màn hình chi tiết thiết bị dùng bảng gọn 7 cột: STT, Chu kỳ, Cấp độ, Ngày bắt đầu, Ngày kết thúc, Trạng thái, Thao tác; bỏ tên/mã thiết bị và tên cấu hình lặp lại. Bảng tổng hợp ở phân hệ Bảo trì vẫn giữ cột thiết bị và tên cấu hình.
-- Ngày bắt đầu/kết thúc hiển thị theo chuẩn dd/MM/yyyy của ứng dụng. Khoảng chu kỳ hiển thị theo lịch hiện hành: tuần (thứ Hai–Chủ nhật), tháng (ngày 01 đến ngày cuối tháng), quý, nửa năm hoặc năm. Sang kỳ mới, khoảng ngày trên dòng cấu hình tự chuyển sang kỳ mới; dữ liệu cấu hình và lịch sử kỳ cũ không bị xóa.
-- Không bổ sung cột ngày kết thúc lưu DB; ngày kết thúc là ranh giới lịch của chu kỳ, được tính khi hiển thị. Không thay đổi schema hoặc dữ liệu Supabase.
+- Riêng màn hình chi tiết thiết bị dùng bảng gọn 6 cột: Chu kỳ, Cấp độ, Ngày bắt đầu, Ngày bảo trì đầu tiên, Trạng thái, Thao tác; không cần STT vì Cấp độ đã phân biệt các cấu hình 1–3. Bỏ tên/mã thiết bị và tên cấu hình lặp lại. Bảng tổng hợp ở phân hệ Bảo trì vẫn giữ cột thiết bị và tên cấu hình.
+- Ngày bắt đầu và ngày bảo trì đầu tiên hiển thị theo chuẩn dd/MM/yyyy của ứng dụng; đây là hai mốc đã cấu hình, không phải ranh giới chu kỳ tính toán. Sang kỳ mới, hệ thống tự sinh lịch kỳ tiếp theo; dữ liệu cấu hình và lịch sử kỳ cũ không bị xóa.
+- Không thay đổi schema hoặc dữ liệu Supabase.
 
 
 ### Phân công người phụ trách cấu hình bảo trì (30/11/2026)
