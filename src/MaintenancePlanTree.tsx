@@ -38,7 +38,7 @@ function buildTree(tasks:MaintenanceTask[],period:Period):PlanNode[]{
     return weeks.map(week=>({key:'week:'+week,label:weekLabel(week),kind:'folder',children:taskNodes(sorted.filter(row=>parts(row.dueDate).week===week))}))
   }
   if(period==='quarter'){
-    const months=[...new Set(sorted.map(row=>{const p=parts(row.dueDate);return p.year+':'+p.month}))].sort()
+    const months=[...new Set(sorted.map(row=>{const p=parts(row.dueDate);return p.year+':'+p.month}))].sort((a,b)=>{const [ay,am]=a.split(':').map(Number);const [by,bm]=b.split(':').map(Number);return ay-by||am-bm})
     return months.map(key=>{const [year,month]=key.split(':').map(Number);const rows=sorted.filter(row=>{const p=parts(row.dueDate);return p.year===year&&p.month===month});const weeks=[...new Set(rows.map(row=>parts(row.dueDate).week))].sort();return {key:'month:'+key,label:monthLabel(year,month),kind:'folder' as const,children:weeks.map(week=>({key:'week:'+week,label:weekLabel(week),kind:'folder' as const,children:taskNodes(rows.filter(row=>parts(row.dueDate).week===week))}))}})
   }
   const years=[...new Set(sorted.map(row=>parts(row.dueDate).year))].sort()
