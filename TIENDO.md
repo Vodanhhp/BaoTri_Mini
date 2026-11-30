@@ -2779,3 +2779,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Chỉ thay đổi frontend và tài liệu tiến độ; không thay đổi dữ liệu, schema, migration, Supabase hoặc quyền nghiệp vụ.
 - Đã cập nhật src/App.tsx, src/ReportsPanel.tsx, src/style.css.
 - Cần chạy kiểm thử/build và kiểm tra GitHub Pages trước khi xác nhận giao diện đã sẵn sàng.
+
+
+## 30/11/2026 — Điều chỉnh tab Báo cáo theo kiểu thẻ Windows
+- Theo phản hồi người dùng, bỏ khung nền/viền bao quanh toàn bộ dãy tab; các tab được tách rời, bo góc phía trên.
+- Tab đang chọn có nền liền với vùng nội dung bên dưới, cạnh đáy được hòa vào vùng nội dung để tạo cảm giác một trang đang mở.
+- Vùng nội dung không có thêm nền/viền bao quanh gây cảm giác lồng khung; trên mobile vẫn cuộn ngang và giữ nhãn một dòng.
+- Chỉ thay đổi CSS và wrapper giao diện ở `src/App.tsx`, không thay đổi nghiệp vụ hoặc dữ liệu.
