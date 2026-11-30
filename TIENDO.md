@@ -2692,3 +2692,9 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Sửa bộ lọc của màn hình cấu hình nhúng trong chi tiết thiết bị: truyền mã quản lý (detailAsset.code) thay vì ID giao diện (detailAsset.id), đồng nhất với mã mà MaintenanceScheduleManager dùng sau khi ánh xạ UUID Cloud sang mã quản lý. Nhờ đó cấu hình của đúng thiết bị được tải và hiển thị ngay trong hồ sơ chi tiết.
 - Bổ sung mục “Cấu hình bảo trì theo cấp độ” vào bản in chi tiết thiết bị; tái sử dụng danh sách cấu hình đã tải trong MaintenanceScheduleManager (nơi ánh xạ UUID Cloud sang mã quản lý), không đọc trực tiếp bảng assets từ App. Bản in gồm cấp độ, tên, chu kỳ, ngày bắt đầu, ngày bảo trì đầu tiên, trạng thái, checklist, thông số và người phụ trách.
 - Không thay đổi dữ liệu, schema, migration, RPC, quyền hoặc QR thiết bị.
+
+
+### Chuẩn hóa bảng cấu hình bảo trì trong chi tiết thiết bị (30/11/2026)
+- Riêng màn hình chi tiết thiết bị dùng bảng gọn 7 cột: STT, Chu kỳ, Cấp độ, Ngày bắt đầu, Ngày kết thúc, Trạng thái, Thao tác; bỏ tên/mã thiết bị và tên cấu hình lặp lại. Bảng tổng hợp ở phân hệ Bảo trì vẫn giữ cột thiết bị và tên cấu hình.
+- Ngày bắt đầu/kết thúc hiển thị theo chuẩn dd/MM/yyyy của ứng dụng. Khoảng chu kỳ hiển thị theo lịch hiện hành: tuần (thứ Hai–Chủ nhật), tháng (ngày 01 đến ngày cuối tháng), quý, nửa năm hoặc năm. Sang kỳ mới, khoảng ngày trên dòng cấu hình tự chuyển sang kỳ mới; dữ liệu cấu hình và lịch sử kỳ cũ không bị xóa.
+- Không bổ sung cột ngày kết thúc lưu DB; ngày kết thúc là ranh giới lịch của chu kỳ, được tính khi hiển thị. Không thay đổi schema hoặc dữ liệu Supabase.
