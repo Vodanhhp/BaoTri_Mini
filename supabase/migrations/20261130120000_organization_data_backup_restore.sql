@@ -505,7 +505,7 @@ begin
   loop
     perform private.append_asset_sync_event(
       p_organization_id,
-      case when v_asset->>'deleted_at' is null then 'upsert' else 'soft_delete' end,
+      'upsert',
       (v_asset->>'id')::uuid,
       v_asset->>'code',
       (v_asset->>'updated_at')::timestamptz,
