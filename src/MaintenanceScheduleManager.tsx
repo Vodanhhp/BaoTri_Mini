@@ -11,6 +11,20 @@ type Config = {
 }
 type Props = { organizationId: string; assets: Asset[]; client: SupabaseClient; canCreate: boolean; canUpdate: boolean; onGenerated: () => void; fixedAssetId?: string }
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+const formatError=(error:unknown):string=>{
+ if(error instanceof Error)return error.message
+ if(error&&typeof error==='object'){
+  const value=error as Record<string,unknown>
+  const message=typeof value.message==='string'?value.message:''
+  const details=typeof value.details==='string'?value.details:''
+  const hint=typeof value.hint==='string'?value.hint:''
+  const code=typeof value.code==='string'?value.code:''
+  const parts=[message,details,hint,code?('Mã lỗi: '+code):''].filter(Boolean)
+  if(parts.length)return parts.join(' — ')
+  try{return JSON.stringify(value)}catch{return 'Đã xảy ra lỗi không xác định.'}
+ }
+ return String(error||'Đã xảy ra lỗi không xác định.')
+}
 const mapRow=(r:Record<string,any>):Config=>({id:String(r.id),organizationId:String(r.organization_id),assetId:String(r.asset_id),level:Number(r.level),name:String(r.name),frequency:r.frequency,startDate:String(r.start_date),firstDueDate:String(r.first_due_date),checklist:String(r.checklist||''),readings:String(r.readings||''),assigneeLabel:String(r.assignee_label||''),isActive:Boolean(r.is_active),createdAt:String(r.created_at),updatedAt:String(r.updated_at)})
 const blank=(organizationId:string,assetId:string):Config=>({id:'',organizationId,assetId,level:1,name:'',frequency:'Hàng tuần',startDate:today(),firstDueDate:today(),checklist:'',readings:'',assigneeLabel:'',isActive:true,createdAt:'',updatedAt:''})
 const addMonths=(value:string,months:number)=>{const d=new Date(value+'T00:00:00Z');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10)}
@@ -21,14 +35,14 @@ export default function MaintenanceScheduleManager({organizationId,assets,client
  const [period,setPeriod]=useState('month');const [assetFilter,setAssetFilter]=useState('all')
  const activeAssets=assets.filter(a=>!a.archivedAt&&!a.deletedAt)
  const load=async()=>{const {data,error}=await client.from('maintenance_schedule_configs').select('*').eq('organization_id',organizationId).order('asset_id').order('level');if(error)throw error;setRows((data||[]).map(row=>mapRow(row as Record<string,any>)))}
- useEffect(()=>{let active=true;void load().catch(e=>{if(active)setError(e instanceof Error?e.message:String(e))});return()=>{active=false}},[organizationId,client])
+ useEffect(()=>{let active=true;void load().catch(e=>{if(active)setError(formatError(e))});return()=>{active=false}},[organizationId,client])
  const visible=useMemo(()=>rows.filter(r=>fixedAssetId?r.assetId===fixedAssetId:assetFilter==='all'||r.assetId===assetFilter),[rows,assetFilter,fixedAssetId])
  const assetName=(id:string)=>{const a=assets.find(x=>x.id===id);return a?a.code+' · '+a.name:'Thiết bị không còn trong danh sách'}
  const save=async(e:FormEvent)=>{e.preventDefault();if(!editor||busy)return;if(!editor.assetId||!editor.name.trim()||!editor.startDate||!editor.firstDueDate||editor.firstDueDate<editor.startDate){setError('Chọn thiết bị, nhập tên cấu hình và chọn ngày hợp lệ. Ngày bảo trì đầu tiên không được trước ngày bắt đầu.');return}
   setBusy(true);setError('');setNotice('')
-  try{const {data,error}=await client.rpc('maintenance_save_schedule_config',{p_organization_id:organizationId,p_config_id:editor.id||null,p_payload:{asset_id:editor.assetId,level:editor.level,name:editor.name.trim(),frequency:editor.frequency,start_date:editor.startDate,first_due_date:editor.firstDueDate,checklist:editor.checklist,readings:editor.readings,assignee_label:editor.assigneeLabel,is_active:editor.isActive}});if(error)throw error;if(!data)throw new Error('Cloud không trả cấu hình đã lưu.');setEditor(null);await load();setNotice('Đã lưu cấu hình. Các lịch đã sinh trước đó được giữ nguyên.')}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
+  try{const {data,error}=await client.rpc('maintenance_save_schedule_config',{p_organization_id:organizationId,p_config_id:editor.id||null,p_payload:{asset_id:editor.assetId,level:editor.level,name:editor.name.trim(),frequency:editor.frequency,start_date:editor.startDate,first_due_date:editor.firstDueDate,checklist:editor.checklist,readings:editor.readings,assignee_label:editor.assigneeLabel,is_active:editor.isActive}});if(error)throw error;if(!data)throw new Error('Cloud không trả cấu hình đã lưu.');setEditor(null);await load();setNotice('Đã lưu cấu hình. Các lịch đã sinh trước đó được giữ nguyên.')}catch(e){setError(formatError(e))}finally{setBusy(false)}
  }
- const generate=async()=>{if(busy)return;const {from,to}=rangeFor(period);setBusy(true);setError('');setNotice('');try{const {data,error}=await client.rpc('maintenance_generate_schedule_tasks',{p_organization_id:organizationId,p_from:from,p_to:to});if(error)throw error;setNotice('Đã tạo '+Number(data||0)+' công việc mới trong khoảng '+from+' đến '+to+'. Công việc trùng lịch hoặc lịch sử đã có không bị tạo lại.');onGenerated()}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}}
+ const generate=async()=>{if(busy)return;const {from,to}=rangeFor(period);setBusy(true);setError('');setNotice('');try{const {data,error}=await client.rpc('maintenance_generate_schedule_tasks',{p_organization_id:organizationId,p_from:from,p_to:to});if(error)throw error;setNotice('Đã tạo '+Number(data||0)+' công việc mới trong khoảng '+from+' đến '+to+'. Công việc trùng lịch hoặc lịch sử đã có không bị tạo lại.');onGenerated()}catch(e){setError(formatError(e))}finally{setBusy(false)}}
  
  return <section className="maintenance-schedule-manager">
   <div className="panel-head"><div><h3>Cấu hình bảo trì theo cấp độ</h3><p>Mỗi thiết bị có thể có nhiều cấu hình độc lập. Ngày bắt đầu và ngày bảo trì đầu tiên do đơn vị tự chọn.</p></div>{canCreate&&<button type="button" className="primary-btn" onClick={()=>{setError('');setEditor(blank(organizationId,fixedAssetId||activeAssets[0]?.id||''))}}><Plus size={15}/> Thêm cấu hình</button>}</div>
