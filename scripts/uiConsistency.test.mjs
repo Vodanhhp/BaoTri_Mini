@@ -79,11 +79,11 @@ test('inventory desktop and mobile expose one compact action menu with permissio
 
 test('checklist, repair and maintenance have separate business navigation and views', async () => {
   const [app, maintenance] = await Promise.all([read('../src/App.tsx'), read('../src/MaintenancePanel.tsx')])
-  assert.match(app, /<span>Checklist<\\/span>/)
-  assert.match(app, /<span>Sửa chữa<\\/span>/)
-  assert.match(app, /<span>Bảo trì<\\/span>/)
-  assert.match(app, /mode={activeModule==='maintenance'\?'repair':'maintenance'}/)
-  assert.match(maintenance, /mode: 'repair' \\| 'maintenance'/)
+  assert.match(app, /<span>Checklist/)
+  assert.match(app, /<span>Sửa chữa/)
+  assert.match(app, /<span>Bảo trì/)
+  assert.ok(app.includes("mode={activeModule==='maintenance'?'repair':'maintenance'}"))
+  assert.ok(maintenance.includes("mode: 'repair' | 'maintenance'"))
   assert.match(maintenance, /row.kind==='Sửa chữa'/)
   assert.match(maintenance, /Kế hoạch và lịch bảo trì/)
   assert.match(maintenance, /Phiếu sửa chữa/)
