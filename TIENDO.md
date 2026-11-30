@@ -2792,3 +2792,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bỏ khoảng hở giữa hàng tab và khung báo cáo; tab đang chọn có cạnh dưới hòa vào cạnh trên của khung nội dung, tạo cảm giác tab mở liền xuống trang bên dưới.
 - Ẩn thanh cuộn hiển thị phụ của hàng tab; chức năng cuộn ngang trên màn hình hẹp vẫn được giữ.
 - Chỉ điều chỉnh CSS giao diện, không thay đổi nội dung báo cáo, dữ liệu, quyền hoặc nghiệp vụ.
+
+
+### Bổ sung số liệu Checklist vào Báo cáo tổng hợp — 30/11/2026
+- Theo chốt của người dùng, Báo cáo tổng hợp chỉ hiển thị số liệu, không liệt kê bất kỳ phiếu hay công việc cụ thể nào; các nội dung chi tiết tiếp tục nằm ở tab báo cáo nghiệp vụ tương ứng.
+- Bổ sung thống kê Checklist theo cùng kỳ lọc Ngày/Tuần/Tháng/Quý/Năm: tổng lượt đã thực hiện, lượt Đạt, lượt Không đạt, lượt Bỏ qua và số lượt đến hạn nhưng không thực hiện (Không Checklist).
+- Lấy kết quả đã lưu từ Checklist Cloud theo tổ chức đang chọn; dữ liệu lịch Không Checklist được lọc theo ngày đến hạn trong kỳ. Local Preview dùng dữ liệu Checklist Local.
+- Chỉ bổ sung số liệu vào vùng tổng hợp; không thay đổi nghiệp vụ Checklist, dữ liệu, schema, migration, RPC hoặc quyền. Số liệu Checklist chỉ hiển thị với tài khoản có quyền xem Checklist.
