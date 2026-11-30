@@ -206,12 +206,15 @@ begin
     if position(v_old in v_new)=0 then raise exception 'Reset patch: maintenance request snapshot JSON not found in %',v_signature; end if;
     v_new := replace(v_new,v_old,v_replacement);
 
-    v_old := '''maintenance_request_events_deleted'',r.maintenance_request_events_deleted,';
-    v_replacement := '''maintenance_request_events_deleted'',r.maintenance_request_events_deleted,
+    v_old := '''execution_error'',r.execution_error
+  ) order by r.requested_at desc';
+    v_replacement := '''execution_error'',r.execution_error
+  ) || jsonb_build_object(
     ''maintenance_schedule_configs_deleted'',r.maintenance_schedule_configs_deleted,
     ''maintenance_tasks_deleted'',r.maintenance_tasks_deleted,
-    ''maintenance_task_events_deleted'',r.maintenance_task_events_deleted,';
-    if position(v_old in v_new)=0 then raise exception 'Reset patch: maintenance deletion JSON not found in %',v_signature; end if;
+    ''maintenance_task_events_deleted'',r.maintenance_task_events_deleted
+  ) order by r.requested_at desc';
+    if position(v_old in v_new)=0 then raise exception 'Reset patch: maintenance deletion JSON tail not found in %',v_signature; end if;
     v_new := replace(v_new,v_old,v_replacement);
     execute v_new;
   end loop;
