@@ -41,6 +41,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
   const [taskEditor, setTaskEditor] = useState<MaintenanceTask|null>(null)
   const [historyFor, setHistoryFor] = useState<string|null>(null)
   const [filter, setFilter] = useState<'all'|'open'|'done'>('all')
+  const [taskPeriod,setTaskPeriod]=useState<'week'|'month'|'quarter'|'year'|'all'>('month')
   const [error, setError] = useState('')
   const [notice,setNotice]=useState('')
   const [busy, setBusy] = useState(false)
@@ -139,6 +140,15 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
   const openTasks = tasks.filter(row=>row.status!=='Hoàn thành')
   const tasksDueToday = openTasks.filter(row=>row.dueDate===today())
   const tasksOverdue = openTasks.filter(row=>row.status==='Quá hạn'||row.dueDate<today())
+  const planRange=useMemo(()=>{
+    const d=new Date(today()+'T00:00:00Z');let from=new Date(d),to=new Date(d)
+    if(taskPeriod==='week'){const offset=(d.getUTCDay()+6)%7;from.setUTCDate(d.getUTCDate()-offset);to=new Date(from);to.setUTCDate(from.getUTCDate()+6)}
+    else if(taskPeriod==='month'){from.setUTCDate(1);to=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0))}
+    else if(taskPeriod==='quarter'){const month=Math.floor(d.getUTCMonth()/3)*3;from=new Date(Date.UTC(d.getUTCFullYear(),month,1));to=new Date(Date.UTC(d.getUTCFullYear(),month+3,0))}
+    else if(taskPeriod==='year'){from=new Date(Date.UTC(d.getUTCFullYear(),0,1));to=new Date(Date.UTC(d.getUTCFullYear(),11,31))}
+    return {from:from.toISOString().slice(0,10),to:to.toISOString().slice(0,10)}
+  },[taskPeriod])
+  const visibleTasks=taskPeriod==='all'?tasks:tasks.filter(row=>row.dueDate>=planRange.from&&row.dueDate<=planRange.to)
 
   const addHistory = async (recordType:'request'|'task', recordId:string, eventType:MaintenanceHistory['eventType'], summary:string, before?:unknown, after?:unknown) => {
     await db.maintenanceHistory.add({
@@ -294,9 +304,10 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
         {historyFor&&<section className="maintenance-history"><h3>Lịch sử thao tác · {requests.find(row=>row.id===historyFor)?requestTargetName(requests.find(row=>row.id===historyFor)!):'Phiếu yêu cầu'}</h3>{history.filter(item=>item.recordType==='request'&&item.recordId===historyFor).map(item=><div key={item.id}><b>{item.summary}</b><small>{item.actorLabel} · {new Date(item.occurredAt).toLocaleString('vi-VN')}</small></div>)}{history.filter(item=>item.recordType==='request'&&item.recordId===historyFor).length===0&&<p>Chưa có lịch sử.</p>}</section>}
       </>:<>
         {supabaseClient&&organizationId!=='local-preview'&&<MaintenanceScheduleManager organizationId={organizationId} assets={assets} client={supabaseClient} canCreate={canCreate} canUpdate={canUpdate} onGenerated={()=>{void reload();window.dispatchEvent(new Event('baotri:maintenance-updated'))}}/>}
-        <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Ngày đến hạn</th><th>Thiết bị</th><th>Công việc</th><th>Chu kỳ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-          {tasks.map(row=><tr key={row.id}><td>{dateLabel(row.dueDate)}</td><td>{assetName(row.assetId)}</td><td>{row.title}</td><td>{row.frequency}</td><td><span className={'status '+(row.status==='Hoàn thành'?'green':row.status==='Quá hạn'?'red':'orange')}>{row.status}</span></td><td className="actions">{canUpdate&&<><button className="text-btn" onClick={()=>setTaskEditor(row)}>Sửa</button><select aria-label="Cập nhật trạng thái lịch bảo dưỡng" value={row.status} onChange={event=>void updateTaskStatus(row,event.target.value as MaintenanceTask['status'])}><option>Chờ thực hiện</option><option>Đang thực hiện</option><option>Hoàn thành</option><option>Quá hạn</option></select></>}<button className="text-btn" onClick={()=>setHistoryFor(historyFor===row.id?null:row.id)}><History size={13}/> Lịch sử</button></td></tr>)}
-          {tasks.length===0&&<tr><td colSpan={6}><div className="table-empty-state">Chưa có lịch bảo dưỡng định kỳ.</div></td></tr>}
+        <div className="maintenance-toolbar"><label>Kỳ xem kế hoạch <select value={taskPeriod} onChange={event=>setTaskPeriod(event.target.value as typeof taskPeriod)}><option value="week">Tuần hiện tại</option><option value="month">Tháng hiện tại</option><option value="quarter">Quý hiện tại</option><option value="year">Năm hiện tại</option><option value="all">Toàn bộ lịch</option></select></label><span>{taskPeriod==='all'?'Tất cả công việc':'Từ '+dateLabel(planRange.from)+' đến '+dateLabel(planRange.to)}</span></div>
+        <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Ngày đến hạn</th><th>Thiết bị</th><th>Cấp độ</th><th>Công việc</th><th>Chu kỳ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+          {visibleTasks.map(row=><tr key={row.id}><td>{dateLabel(row.dueDate)}</td><td>{assetName(row.assetId)}</td><td>{row.scheduleLevel?'Cấp '+row.scheduleLevel:'—'}</td><td>{row.title}</td><td>{row.frequency}</td><td><span className={'status '+(row.status==='Hoàn thành'?'green':row.status==='Quá hạn'?'red':'orange')}>{row.status}</span></td><td className="actions">{canUpdate&&<>{!row.scheduleConfigId&&<button className="text-btn" onClick={()=>setTaskEditor(row)}>Sửa</button>}<select aria-label="Cập nhật trạng thái lịch bảo dưỡng" value={row.status} onChange={event=>void updateTaskStatus(row,event.target.value as MaintenanceTask['status'])}><option>Chờ thực hiện</option><option>Đang thực hiện</option><option>Hoàn thành</option><option>Quá hạn</option></select></>}<button className="text-btn" onClick={()=>setHistoryFor(historyFor===row.id?null:row.id)}><History size={13}/> Lịch sử</button></td></tr>)}
+          {visibleTasks.length===0&&<tr><td colSpan={7}><div className="table-empty-state">Không có công việc trong kỳ đã chọn.</div></td></tr>}
         </tbody></table></div>
         {historyFor&&<section className="maintenance-history"><h3>Lịch sử lịch bảo dưỡng · {assetName(tasks.find(row=>row.id===historyFor)?.assetId||'')}</h3>{history.filter(item=>item.recordType==='task'&&item.recordId===historyFor).map(item=><div key={item.id}><b>{item.summary}</b><small>{item.actorLabel} · {new Date(item.occurredAt).toLocaleString('vi-VN')}</small></div>)}{history.filter(item=>item.recordType==='task'&&item.recordId===historyFor).length===0&&<p>Chưa có lịch sử.</p>}</section>}
       </>}
