@@ -282,7 +282,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       {canManage&&<button type="button" className="primary-btn" onClick={()=>void importLegacyData()} disabled={importingLegacy}>{importingLegacy?'Đang chuyển dữ liệu…':'Chuyển dữ liệu cũ lên Cloud'}</button>}
     </section>}
     {notice&&<div className="maintenance-success-notice">{notice}</div>}
-    {mode==='combined'&&<div className="maintenance-tabs"><button className={tab==='requests'?'active':''} onClick={()=>setTab('requests')}><ClipboardList size={15}/> Phiếu YC ({requests.length})</button><button className={tab==='schedule'?'active':''} onClick={()=>setTab('schedule')}><CalendarDays size={15}/> Lịch định kỳ ({tasks.length})</button></div>}
+
       {tab==='requests'?<>
         <div className="maintenance-toolbar"><label>Trạng thái <select value={filter} onChange={event=>setFilter(event.target.value as typeof filter)}><option value="all">Tất cả</option><option value="open">Chưa hoàn thành</option><option value="done">Hoàn thành</option></select></label></div>
         <div className="table-wrap table-standard-wrap"><table className="table-standard maintenance-table"><thead><tr><th>Ngày YC</th><th>Hạn hoàn thành</th><th>Đối tượng</th><th>Loại</th><th>Nội dung yêu cầu</th><th>Trạng thái</th><th>Kết quả</th><th>Người yêu cầu</th><th>Người hoàn thành</th><th>Thao tác</th></tr></thead><tbody>
