@@ -3777,12 +3777,34 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
 }
 
 
-/* Trang Báo cáo: năm tab rõ ràng, cuộn ngang trên mobile thay vì bóp méo nhãn. */
-#root .app-shell .reports-hub-tabs{display:flex;align-items:stretch;gap:6px;width:100%;max-width:100%;margin:0 0 14px;padding:4px;border:1px solid var(--border);border-radius:11px;background:var(--panel);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
-#root .app-shell .reports-hub-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1 0 auto;min-width:max-content;min-height:42px;padding:9px 13px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer}
-#root .app-shell .reports-hub-tabs button.active{background:var(--success-bg);color:var(--success-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 18%,transparent)}
-#root .app-shell .reports-hub-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+/* Tab Báo cáo kiểu thẻ Windows: từng tab tách rời, tab đang mở liền với vùng nội dung. */
+#root .app-shell .reports-hub-tabs{
+ display:flex;align-items:flex-end;gap:5px;width:100%;max-width:100%;margin:0;padding:0 8px;
+ border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;
+ overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;
+}
+#root .app-shell .reports-hub-tabs button{
+ position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ flex:0 0 auto;min-width:max-content;min-height:40px;margin:0 0 -1px;padding:9px 14px;
+ border:1px solid transparent;border-bottom:1px solid var(--border);border-radius:8px 8px 0 0;
+ background:transparent;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;
+}
+#root .app-shell .reports-hub-tabs button.active{
+ z-index:1;border-color:var(--border);border-bottom-color:var(--panel);
+ background:var(--panel);color:var(--text);font-weight:700;
+}
+#root .app-shell .reports-hub-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+#root .app-shell .reports-hub-content{
+ min-width:0;padding:14px 0 0;border:0;border-top:0;border-radius:0;background:transparent;
+}
 #root .app-shell .reports-overview-summary{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:14px}
 #root .app-shell .reports-overview-summary span{flex:1 1 170px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel);font-size:11px;color:var(--muted)}
 #root .app-shell .reports-overview-summary b{display:block;margin-bottom:3px;color:var(--text);font-size:20px;font-variant-numeric:tabular-nums}
-@media(max-width:680px){#root .app-shell .reports-hub-tabs{gap:4px;padding:3px;margin-bottom:10px}#root .app-shell .reports-hub-tabs button{flex:0 0 auto;min-height:40px;padding:8px 11px;font-size:11px}#root .app-shell .reports-overview-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#root .app-shell .reports-overview-summary span{padding:10px;font-size:10px}#root .app-shell .reports-overview-summary b{font-size:18px}}
+@media(max-width:680px){
+ #root .app-shell .reports-hub-tabs{gap:3px;padding:0 3px}
+ #root .app-shell .reports-hub-tabs button{min-height:39px;padding:8px 11px;font-size:11px}
+ #root .app-shell .reports-hub-content{padding-top:10px}
+ #root .app-shell .reports-overview-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #root .app-shell .reports-overview-summary span{padding:10px;font-size:10px}
+ #root .app-shell .reports-overview-summary b{font-size:18px}
+}
