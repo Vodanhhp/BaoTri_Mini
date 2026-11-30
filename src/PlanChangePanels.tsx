@@ -99,7 +99,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
   finally{setBusy(false)}
  }
  return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}>
-  <section className="modal member-modal plan-request-modal" style={{maxHeight:'92vh',overflowY:'auto'}}>
+  <section className="modal member-modal plan-request-modal subscription-modal" style={{maxHeight:'92vh',overflowY:'auto'}}>
    <div className="modal-head"><div><div className="eyebrow">THUÊ BAO DOANH NGHIỆP</div><h2>Thuê bao doanh nghiệp</h2><p>Quản lý Plan, tên doanh nghiệp và các yêu cầu thay đổi.</p></div><button className="icon-btn" onClick={onClose} disabled={busy}>×</button></div>
    {error&&<div className="auth-error">{error}</div>}
    {message&&<div className="cloud-message">{message}</div>}
@@ -112,7 +112,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
       <p>{limit===null?'Không giới hạn thiết bị':typeof limit==='number'?'Hạn mức '+number(limit)+' thiết bị':'Chưa xác định hạn mức'} · {number(deviceCount)} thiết bị/lượt giữ mã đang được tính vào hạn mức</p>
      </div>
     })():<div className="auth-note">Tổ chức chưa có Plan hoặc Catalog Snapshot. Vui lòng liên hệ Super Admin.</div>}
-    <div className="organization-change-grid">
+    <div className="organization-change-grid subscription-action-grid">
      {currentPlan&&<div className="organization-change-card organization-plan-change-card">
       <div className="organization-change-card-head"><div><span className="organization-change-kicker">GÓI DỊCH VỤ</span><h3>Thay đổi Plan</h3></div></div>
       {pending?<div className="auth-note organization-pending-name">
@@ -139,10 +139,16 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
       </form>}
      </div>}
      <OrganizationNameChangePanel client={client} organizationId={organizationId}/>
+     <section className="organization-change-card subscription-backup-card">
+      <div className="organization-change-card-head"><div><span className="organization-change-kicker">DỮ LIỆU DOANH NGHIỆP</span><h3>Sao lưu &amp; Khôi phục</h3></div><span className="status gray">Đang hoàn thiện</span></div>
+      <p className="subscription-card-description">Doanh nghiệp sẽ chủ động tải bản sao lưu toàn bộ dữ liệu về máy tính và khôi phục toàn bộ từ file đã lưu.</p>
+      <ul className="subscription-backup-scope"><li>Thiết bị và toàn bộ lịch sử</li><li>Checklist, vật tư, bảo trì và sửa chữa</li><li>Cấu hình nghiệp vụ và lịch sử liên quan</li></ul>
+      <small className="subscription-backup-note">Chưa bao gồm ảnh. Chức năng chỉ được mở sau khi hoàn thiện kiểm tra an toàn sao lưu và khôi phục.</small>
+     </section>
     </div>
-    <OrganizationAssetResetRequestPanel client={client} organizationId={organizationId}/>
+    <section className="subscription-section-card"><OrganizationAssetResetRequestPanel client={client} organizationId={organizationId}/></section>
     <div className="divider plan-section-divider"/>
-    <h3 className="plan-history-heading">Lịch sử yêu cầu</h3>
+    <h3 className="plan-history-heading">Lịch sử yêu cầu đổi Plan</h3>
     {requests.length===0?<div className="table-empty-state">Doanh nghiệp chưa gửi yêu cầu đổi Plan.</div>:<div className="table-wrap table-standard-wrap plan-history-table-wrap"><table className="table-standard plan-history-table"><thead><tr><th>Nội dung thay đổi</th><th>Ngày gửi</th><th>Ghi chú / phản hồi</th><th>Trạng thái</th></tr></thead><tbody>{requests.map(request=><tr key={request.id}>
       <td><b>{planLabel(request.current_plan_code,plans)} → {planLabel(request.requested_plan_code,plans)}</b></td>
       <td className="table-date-cell">{dateTime(request.requested_at)}</td>

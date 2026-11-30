@@ -34,3 +34,15 @@ test('subscription layout changes preserve request workflow handlers and warning
   const namePanel = await read('../src/OrganizationNameChangePanels.tsx')
   assert.match(namePanel, /action:'submit',organizationId,requestedName:cleanName/)
 })
+
+
+test('organization subscription includes a clear backup area and compact responsive layout', async () => {
+  const source = await read('../src/PlanChangePanels.tsx')
+  const css = await read('../src/style.css')
+  assert.match(source, /subscription-backup-card/)
+  assert.match(source, /Sao lưu &amp; Khôi phục/)
+  assert.match(source, /Chưa bao gồm ảnh/)
+  assert.match(source, /subscription-action-grid/)
+  assert.match(css, /\.subscription-action-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/)
+  assert.match(css, /@media\(max-width:680px\)[\s\S]*\.subscription-action-grid\{grid-template-columns:1fr/)
+})

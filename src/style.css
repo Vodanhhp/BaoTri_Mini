@@ -3827,3 +3827,37 @@ html[data-theme='dark'] #root .app-shell .table-standard-wrap > table.table-stan
 @media(max-width:680px){
   #root .app-shell .reports-hub-content{padding-top:0}
 }
+
+/* Gọn bố cục màn hình Thuê bao doanh nghiệp */
+.subscription-modal{width:min(920px,100%);padding:20px}
+.subscription-modal>.modal-head{margin-bottom:14px}
+.subscription-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.subscription-action-grid>.organization-change-card{min-width:0;margin:0!important}
+.subscription-action-grid .organization-change-card-head{margin-bottom:10px}
+.subscription-backup-card{display:flex;flex-direction:column;gap:9px}
+.subscription-backup-card .organization-change-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.subscription-card-description,.subscription-backup-note{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.subscription-backup-scope{margin:0;padding-left:18px;font-size:11px;line-height:1.8;color:var(--text)}
+.subscription-backup-note{padding-top:8px;border-top:1px solid var(--border)}
+.subscription-section-card{margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:11px;background:var(--panel)}
+.subscription-section-card .organization-reset-request-section{margin:0}
+.subscription-section-card .panel-head{margin-bottom:10px}
+.subscription-history-card .plan-history-heading{margin:0 0 10px}
+.subscription-modal .table-standard{font-size:10px}
+.subscription-modal .table-standard th,.subscription-modal .table-standard td{padding:9px 10px;white-space:normal;vertical-align:top}
+.subscription-modal .plan-history-table th:nth-child(1){width:29%}
+.subscription-modal .plan-history-table th:nth-child(2){width:18%}
+.subscription-modal .plan-history-table th:nth-child(3){width:37%}
+.subscription-modal .plan-history-table th:nth-child(4){width:16%}
+.subscription-modal .organization-reset-request-section .form-grid{gap:9px}
+.subscription-modal .organization-reset-request-section .reset-history-heading{font-size:12px;margin:14px 0 8px}
+.subscription-modal .organization-reset-request-section .reset-history-table th,.subscription-modal .organization-reset-request-section .reset-history-table td{padding:8px;white-space:normal;vertical-align:top}
+.subscription-modal .modal-actions{margin-top:12px}
+@media(max-width:680px){
+ .subscription-modal{padding:13px;max-height:94vh!important}
+ .subscription-action-grid{grid-template-columns:1fr;gap:9px}
+ .subscription-section-card{padding:10px}
+ .subscription-modal .table-wrap{overflow-x:auto}
+ .subscription-modal .plan-history-table{min-width:570px}
+ .subscription-modal .reset-history-table{min-width:760px}
+}

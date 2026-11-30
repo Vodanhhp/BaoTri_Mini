@@ -2837,3 +2837,11 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Chưa chạy phiên kiểm thử tương tác thực tế trên trình duyệt, chưa đăng nhập tài khoản doanh nghiệp/Super Admin, chưa tạo hoặc xóa dữ liệu nghiệp vụ, chưa kiểm tra in giấy.
 - Không có migration, thay đổi database, quyền, secrets, hosting hay cấu hình domain nào được thực hiện thêm trong bước lưu checkpoint này.
 - Điểm dừng an toàn: mã nguồn `main` đã build và deploy thành công; các bước còn lại là kiểm tra giao diện/nghiệp vụ thực tế, không cần tự ý merge hoặc thay đổi Production để lưu checkpoint.
+
+
+## Thuê bao doanh nghiệp — sắp xếp lại bố cục (30/11/2026)
+- Gom các thao tác đổi Plan, đổi tên doanh nghiệp và khu vực Sao lưu & Khôi phục thành lưới hai cột; tự chuyển một cột trên màn hình nhỏ.
+- Đặt yêu cầu Reset thành khu vực riêng, có khung và khoảng cách thống nhất.
+- Thu gọn bảng lịch sử, cho phép nội dung dài xuống dòng; trên điện thoại giữ cuộn ngang có kiểm soát.
+- Bổ sung vị trí Sao lưu & Khôi phục trong Thuê bao doanh nghiệp. Hiện chỉ là phần giới thiệu/định vị giao diện; chưa có thao tác backup hoặc restore thực tế, chưa bao gồm ảnh.
+- Không thay đổi nghiệp vụ thuê bao, quyền, dữ liệu, schema, migration hoặc Production.
