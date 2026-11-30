@@ -6,6 +6,8 @@ import type { Asset, MaintenanceTask } from './db'
 type Period = 'week' | 'month' | 'quarter' | 'year' | 'all'
 type Props = {
   organizationName: string
+  userLabel: string
+  userRoleLabel: string
   assets: Asset[]
   tasks: MaintenanceTask[]
   period: Period
@@ -159,6 +161,8 @@ function buildTree(tasks: MaintenanceTask[], period: Period): PlanNode[] {
 
 export default function MaintenancePlanTree({
   organizationName,
+  userLabel,
+  userRoleLabel,
   assets,
   tasks,
   period,
@@ -276,10 +280,10 @@ export default function MaintenancePlanTree({
       </div>
 
       <section className="maintenance-plan-print-sheet" aria-hidden="true">
-        <header>
+        <header className="maintenance-plan-print-header">
           <div>
-            <b>{organizationName || 'ĐƠN VỊ SỬ DỤNG'}</b>
-            <small>PHÂN HỆ QUẢN LÝ BẢO TRÌ</small>
+            <b className="baotri-print-org-name">{organizationName || 'ĐƠN VỊ SỬ DỤNG'}</b>
+            <small className="baotri-print-brand">BAOTRI MINI · PHÂN HỆ QUẢN LÝ BẢO TRÌ</small>
           </div>
           <span>Ngày in: {dateVN(new Date().toISOString().slice(0, 10))}</span>
         </header>
@@ -316,6 +320,7 @@ export default function MaintenancePlanTree({
             <span>(Ký, ghi rõ họ tên)</span>
           </div>
         </footer>
+        <p className="maintenance-plan-print-requester">Người yêu cầu in: <b>{userRoleLabel} — {userLabel}</b></p>
       </section>
     </section>
   )
