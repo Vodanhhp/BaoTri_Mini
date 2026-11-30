@@ -134,3 +134,10 @@ Dùng các mức 4 / 8 / 12 / 16 / 24px. Các vùng cùng cấp phải dùng cù
 - Không dùng inline style để đặt kích thước điều khiển. Trường hợp đặc biệt phải có lý do và class có phạm vi rõ ràng.
 - Không thay đổi nghiệp vụ, quyền, dữ liệu, đồng bộ hoặc định dạng in trong quá trình chuẩn hóa giao diện.
 - Mọi thay đổi giao diện phải kiểm tra ở ít nhất ba vùng: desktop rộng, tablet và mobile hẹp; build/test không thay thế kiểm tra trực quan.
+
+## Phạm vi áp dụng trong BAOTRI Mini
+- Áp dụng cho các màn hình nghiệp vụ doanh nghiệp: danh mục thiết bị/vật tư, giao dịch kho, phiếu yêu cầu, lịch bảo dưỡng, báo cáo, kết quả Checklist và danh sách thành viên tổ chức.
+- Không áp dụng cho khu vực Superadmin; giao diện và quy trình Superadmin giữ chuẩn riêng.
+- Danh mục có bộ lọc và danh sách dài có thể dùng STT liên tục theo kết quả lọc và phân trang mặc định 10 dòng, tùy chọn 10/25/50.
+- Lịch sử, nhật ký, báo cáo theo kỳ và bảng kết quả cần đọc toàn bộ dữ liệu hiện tại không tự động phân trang hoặc thêm STT nếu làm sai ngữ cảnh. Không thêm nút sửa/xóa vào bảng chỉ đọc.
+- Bảng in/biểu mẫu không nhận style bảng màn hình.
