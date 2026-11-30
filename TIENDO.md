@@ -2672,3 +2672,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Migration tiếp theo `20261130035744_maintenance_completed_task_immutability.sql`: khóa mọi thay đổi đối với công việc đã hoàn thành; đồng thời tính mỗi lần lặp từ ngày bảo trì đầu tiên (không cộng dồn ngày tháng qua từng lần, tránh trôi ngày ở chu kỳ tháng có 28/29/30/31 ngày).
 
 - Migration `20261130035901_maintenance_schedule_config_asset_cleanup.sql`: cấu hình gắn với vòng đời thiết bị; khi thiết bị bị xóa vật lý trong quy trình Reset/giải thể tổ chức, cấu hình tương ứng được dọn theo FK cascade. Các công việc bảo trì còn tồn tại vẫn chặn Reset thiết bị theo quy tắc hiện hành.
+
+
+### Sửa lỗi hiển thị khi thêm cấu hình bảo trì (30/11/2026)
+- Người dùng báo thao tác Thêm cấu hình hiển thị [object Object] khi lưu thất bại.
+- Nguyên nhân xác định ở frontend: các nhánh catch dùng String(error) với lỗi PostgREST/Supabase dạng object, làm mất message, details, hint, code và che nguyên nhân thực tế.
+- Sửa MaintenanceScheduleManager bằng formatter chuẩn hóa lỗi có cấu trúc; thông báo sẽ hiển thị nội dung lỗi và mã lỗi (nếu có), áp dụng cả tải danh sách, lưu cấu hình và sinh kế hoạch.
+- Bổ sung test hồi quy để ngăn lỗi [object Object] tái xuất hiện. Đây là sửa hiển thị/chẩn đoán; không thay đổi dữ liệu, schema, quyền, RPC hoặc cấu hình hosting.
