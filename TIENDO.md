@@ -2686,3 +2686,9 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - `MaintenanceScheduleManager` nay tải cặp `assets.id + assets.code` theo đúng organization để ánh xạ UUID trong cấu hình hiện có về mã quản lý khi hiển thị/lọc/sửa. Trước khi gọi RPC, frontend tra UUID theo `organization_id + code`, đồng thời loại trừ thiết bị lưu kho/xóa; RPC nhận UUID Cloud chuẩn.
 - Không đổi mã QR, không đổi ID thiết bị, không sửa dữ liệu, schema, migration, RLS, RPC hay quyền trên Supabase. Phạm vi chỉ là frontend và kiểm thử hồi quy.
 - Bổ sung test bảo đảm ánh xạ hai chiều giữa UUID Cloud và mã quản lý.
+
+
+### Hiển thị cấu hình bảo trì trong chi tiết và bản in thiết bị (30/11/2026)
+- Sửa bộ lọc của màn hình cấu hình nhúng trong chi tiết thiết bị: truyền mã quản lý (detailAsset.code) thay vì ID giao diện (detailAsset.id), đồng nhất với mã mà MaintenanceScheduleManager dùng sau khi ánh xạ UUID Cloud sang mã quản lý. Nhờ đó cấu hình của đúng thiết bị được tải và hiển thị ngay trong hồ sơ chi tiết.
+- Bổ sung mục “Cấu hình bảo trì theo cấp độ” vào bản in chi tiết thiết bị; dữ liệu được truy vấn trực tiếp từ Cloud theo organization + mã quản lý, ánh xạ sang UUID Cloud rồi tải toàn bộ cấu hình, gồm cấp độ, tên, chu kỳ, ngày bắt đầu, ngày bảo trì đầu tiên, trạng thái, checklist, thông số và người phụ trách.
+- Không thay đổi dữ liệu, schema, migration, RPC, quyền hoặc QR thiết bị.
