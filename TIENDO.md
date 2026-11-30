@@ -2870,5 +2870,7 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Lịch sử backup/restore được lưu ngoài gói backup nên không bị xóa khi restore.
 - Rà soát schema hiện tại chưa thấy bảng cài đặt bật/tắt tổng thể từng phân hệ; file hiện lưu các cấu hình nghiệp vụ thực tế đang có (đặc biệt Checklist category settings), không tự tạo trạng thái bật/tắt giả.
 - Giới hạn xử lý hiện đặt 50 MB cho request/file JSON. Cần đánh giá lại khi dữ liệu tổ chức lớn hơn; chưa kiểm thử khối lượng lớn.
-- Đã thêm test tĩnh `scripts/organizationBackupRestore.test.mjs`; chưa chạy GitHub Actions/build trên nhánh, chưa kiểm thử migration trên DB độc lập, chưa deploy Edge Function, chưa chạy backup/restore dữ liệu thật.
+- Đã thêm test tĩnh `scripts/organizationBackupRestore.test.mjs`. GitHub Actions `Build and test` run `46456823075` và `Validate BAOTRI Mini` run `46456823071` đều Success tại commit `62b734727d67c5a3bdf9fc7d98d1b74b5ecf9a7a`.
+- Chưa kiểm thử migration trên DB độc lập: Supabase project hiện không có development branch; tạo branch cần xác nhận chi phí theo giờ nên chưa tạo. Edge Function chưa deploy, migration chưa apply Production, chưa chạy backup/restore dữ liệu thật.
+- Vercel preview check bị giới hạn 100 deployments/ngày (`build-rate-limit`); không ảnh hưởng kết quả GitHub Actions, chưa có deployment mới.
 - Không có thay đổi nào được áp dụng lên Supabase Production hoặc website Production trong giai đoạn này.
