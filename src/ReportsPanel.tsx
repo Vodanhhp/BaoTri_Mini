@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BarChart3, Download, FileSpreadsheet, ShieldAlert } from 'lucide-react'
-import { db, type Asset, type InventoryItem, type InventoryMovement, type MaintenanceRequest, type MaintenanceTask, type MaintenanceHistory } from './db'
+import { db, type Asset, type InventoryItem, type InventoryMovement, type MaintenanceRequest, type MaintenanceTask, type MaintenanceHistory, type ChecklistRun, type ChecklistTask } from './db'
+import { loadChecklistCloud, loadChecklistTasksForReport } from './lib/checklistCloud'
 import { downloadExcelReport } from './lib/excelExport'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadMaintenanceRequests } from './lib/maintenanceCloud'
@@ -14,6 +15,7 @@ type Props = {
   canViewAssets: boolean
   canViewMaintenance: boolean
   canViewInventory: boolean
+  canViewChecklist: boolean
   canExport: boolean
   supabaseClient?: SupabaseClient | null
 }
@@ -58,7 +60,7 @@ const dateTimeLabel = (value?: string) => value ? new Date(value).toLocaleString
 const localDateKey = (value: string) => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(value)); const part = (type: string) => parts.find(item => item.type === type)?.value || ''; return part('year') + '-' + part('month') + '-' + part('day') }
 const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + ' đ'
 
-export default function ReportsPanel({ reportTab = 'general', organizationId, organizationName, assets, canViewAssets, canViewMaintenance, canViewInventory, canExport, supabaseClient }: Props) {
+export default function ReportsPanel({ reportTab = 'general', organizationId, organizationName, assets, canViewAssets, canViewMaintenance, canViewInventory, canViewChecklist, canExport, supabaseClient }: Props) {
   const [period, setPeriod] = useState<Period>('Tháng')
   const [anchorDate, setAnchorDate] = useState(() => { const date = new Date(); return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-') })
   const [search, setSearch] = useState('')
@@ -67,6 +69,9 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
   const [requests, setRequests] = useState<MaintenanceRequest[]>([])
   const [tasks, setTasks] = useState<MaintenanceTask[]>([])
   const [maintenanceHistory, setMaintenanceHistory] = useState<MaintenanceHistory[]>([])
+  const [checklistRuns, setChecklistRuns] = useState<ChecklistRun[]>([])
+  const [checklistTasks, setChecklistTasks] = useState<ChecklistTask[]>([])
+  const [checklistLoadError, setChecklistLoadError] = useState('')
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
@@ -111,7 +116,49 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
   }, [organizationId,supabaseClient,canViewMaintenance])
 
   const range = useMemo(() => periodRange(period, anchorDate), [period, anchorDate])
+  const checklistEndExclusive = useMemo(() => { const end = new Date(range.endDate + 'T00:00:00.000Z'); end.setUTCDate(end.getUTCDate() + 1); return end.toISOString().slice(0, 10) }, [range.endDate])
   const query = search.trim().toLocaleLowerCase('vi')
+  useEffect(() => {
+    let active = true
+    if (reportTab !== 'general' || !canViewChecklist || !organizationId) {
+      setChecklistRuns([])
+      setChecklistTasks([])
+      setChecklistLoadError('')
+      return () => { active = false }
+    }
+    setChecklistLoadError('')
+    setChecklistRuns([])
+    setChecklistTasks([])
+    const load = organizationId !== 'local-preview' && supabaseClient
+      ? Promise.all([
+          loadChecklistCloud(supabaseClient, organizationId, false, false),
+          loadChecklistTasksForReport(supabaseClient, organizationId, range.startDate, checklistEndExclusive)
+        ]).then(([bundle, periodTasks]) => ({ runs: bundle.runs, tasks: periodTasks }))
+      : Promise.all([
+          db.checklistRuns.where('organizationId').equals(organizationId).toArray(),
+          db.checklistTasks.where('organizationId').equals(organizationId).toArray()
+        ]).then(([runs, tasks]) => ({ runs, tasks: tasks.filter(task => !task.cancelledAt && task.dueDate >= range.startDate && task.dueDate <= range.endDate) }))
+    void load.then(bundle => {
+      if (!active) return
+      setChecklistRuns(bundle.runs)
+      setChecklistTasks(bundle.tasks)
+    }).catch(error => {
+      if (!active) return
+      setChecklistLoadError('Không tải được số liệu Checklist: ' + (error instanceof Error ? error.message : String(error)))
+      setChecklistRuns([])
+      setChecklistTasks([])
+    })
+    return () => { active = false }
+  }, [reportTab, canViewChecklist, organizationId, supabaseClient, range.startDate, range.endDate, checklistEndExclusive])
+
+  const checklistRunsInPeriod = useMemo(() => checklistRuns.filter(row => {
+    const completedDate = localDateKey(row.completedAt)
+    return completedDate >= range.startDate && completedDate <= range.endDate
+  }), [checklistRuns, range])
+  const checklistMissedInPeriod = useMemo(() => checklistTasks.filter(row =>
+    row.status === 'Không Checklist' && row.dueDate >= range.startDate && row.dueDate <= range.endDate
+  ), [checklistTasks, range])
+
   const completedRequests = useMemo(() => requests
     .filter(row => row.status === 'Hoàn thành')
     .filter(row => {
@@ -324,10 +371,11 @@ export default function ReportsPanel({ reportTab = 'general', organizationId, or
        {canViewAssets && <span><b>{assets.length}</b> thiết bị trong danh mục</span>}
        {canViewInventory && <><span><b>{inventory.length}</b> loại vật tư đang quản lý</span><span><b>{materialTotals.inboundTransactions + materialTotals.outboundTransactions}</b> lượt giao dịch kho trong kỳ</span></>}
        {canViewMaintenance && <><span><b>{requestsCreatedInPeriod.length}</b> phiếu bảo trì/sửa chữa phát sinh</span><span><b>{requestsCompletedInPeriod.length}</b> phiếu hoàn thành</span><span><b>{overdueMaintenanceRequests.length + overdueScheduledTasks.length}</b> công việc quá hạn hiện tại</span></>}
+       {canViewChecklist && <><span><b>{checklistRunsInPeriod.length}</b> lượt Checklist đã thực hiện</span><span><b>{checklistRunsInPeriod.filter(row => row.outcome === 'Đạt').length}</b> lượt Checklist đạt</span><span><b>{checklistRunsInPeriod.filter(row => row.outcome === 'Không đạt').length}</b> lượt Checklist không đạt</span><span><b>{checklistRunsInPeriod.filter(row => row.outcome === 'Bỏ qua').length}</b> lượt Checklist bỏ qua</span><span><b>{checklistMissedInPeriod.length}</b> lượt không thực hiện (Không Checklist)</span></>}
        {canViewAssets && canViewMaintenance && <span><b>{new Set(deviceActivities.map(row => row.assetId)).size}</b> thiết bị có hoạt động trong kỳ</span>}
      </section>}
 
-    {loadError && <section className="panel report-note"><ShieldAlert/><div><b>Không tải được dữ liệu báo cáo</b><p>{loadError}</p></div></section>}
+    {(loadError || checklistLoadError) && <section className="panel report-note"><ShieldAlert/><div><b>Không tải được dữ liệu báo cáo</b><p>{[loadError, checklistLoadError].filter(Boolean).join(' · ')}</p></div></section>}
 
     {reportTab === 'materials' && canViewInventory && <section className="panel report-data-panel">
       <div className="panel-head"><div><h2>Báo cáo nhập – xuất vật tư</h2><p>{rangeLabel(period, range)} · tổng hợp theo giao dịch kho đã ghi nhận tại Local của tổ chức đang chọn</p></div>{canExport && <button type="button" className="soft-btn" onClick={() => void exportMaterials()}><Download size={16}/> Xuất Excel</button>}</div>
