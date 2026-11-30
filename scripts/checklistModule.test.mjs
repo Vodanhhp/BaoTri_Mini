@@ -12,10 +12,10 @@ const [app, panel, db, css, schedule, scanner] = await Promise.all([
 ])
 
 test('Checklist is a first-class module reachable from navigation and overview', () => {
-  assert.match(app, /'dashboard'\|'assets'\|'inventory'\|'maintenance'\|'checklist'\|'reports'/)
+  assert.match(app, /'dashboard'\|'assets'\|'inventory'\|'maintenance'\|'checklist'\|'dashboard'\\|'assets'\\|'inventory'\\|'maintenance'\\|'maintenancePlan'\\|'checklist'\\|'reports'/)
   assert.match(app, /activeModule==='checklist'/)
   assert.match(app, /<ChecklistPanel/)
-  assert.match(app, /Kiểm tra định kỳ/)
+  assert.match(app, /<span>Checklist/)
   assert.match(panel, /Mở Checklist/)
 })
 
@@ -289,8 +289,8 @@ test('Checklist Builder offers extensive target-specific suggestions and custom 
 
 
 test('Checklist print action is available in both Reports and History',()=>{
-  const history=panel.split("{tab==='history'&&")[1]?.split("{tab==='reports'&&")[0]||''
-  const reports=panel.split("{tab==='reports'&&")[1]||''
+  const history=panel.split("{tab==='history'&&")[1]?.split("{tab==='dashboard'\\|'assets'\\|'inventory'\\|'maintenance'\\|'maintenancePlan'\\|'checklist'\\|'reports'&&")[0]||''
+  const reports=panel.split("{tab==='dashboard'\\|'assets'\\|'inventory'\\|'maintenance'\\|'maintenancePlan'\\|'checklist'\\|'reports'&&")[1]||''
   assert.match(history,/In phiếu A4/)
   assert.match(history,/setPrintingRun\(row\)/)
   assert.match(reports,/Phiếu Checklist/)
