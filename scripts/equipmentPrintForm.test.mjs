@@ -27,7 +27,7 @@ test('equipment detail print includes maintenance, repair requests and completed
   assert.match(app, /db\.maintenanceRequests\.where\('\[organizationId\+assetId\]'\)/)
   assert.match(app, /db\.maintenanceTasks\.where\('\[organizationId\+assetId\]'\)/)
   assert.match(app, /row\.status==='Hoàn thành'/)
-  assert.match(app, /III\. LỊCH SỬ BẢO TRÌ, BẢO DƯỠNG – SỬA CHỮA/)
+  assert.match(app, /IV\. LỊCH SỬ BẢO TRÌ, BẢO DƯỠNG – SỬA CHỮA/)
   assert.match(app, /row\.completionReadings/)
   assert.match(app, /row\.conditionAfterRepair/)
   assert.match(app, /Chưa có lịch sử bảo trì, bảo dưỡng hoặc sửa chữa/)
