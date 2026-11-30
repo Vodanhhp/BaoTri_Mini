@@ -178,6 +178,7 @@ export type MaintenanceTask = {
   id: string; organizationId: string; assetId: string; title: string; dueDate: string; frequency: string
   status: 'Chờ thực hiện' | 'Đang thực hiện' | 'Hoàn thành' | 'Quá hạn'
   checklist: string; readings: string; notes: string; completedAt?: string; createdAt: string; updatedAt: string
+  scheduleConfigId?: string; scheduleLevel?: number; occurrenceDate?: string
 }
 export type MaintenanceHistory = {
   id: string; organizationId: string; recordType: 'request' | 'task'; recordId: string
