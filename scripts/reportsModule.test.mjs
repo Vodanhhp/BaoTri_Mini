@@ -9,8 +9,8 @@ const [app, panel, css] = await Promise.all([
 ])
 
 test('Báo cáo is a first-class module and is available to users with read access', () => {
-  assert.match(app, /'dashboard'\|'assets'\|'inventory'\|'maintenance'\|'checklist'\|'dashboard'\\|'assets'\\|'inventory'\\|'maintenance'\\|'maintenancePlan'\\|'checklist'\\|'reports'/)
-  assert.match(app, /activeModule==='dashboard'\\|'assets'\\|'inventory'\\|'maintenance'\\|'maintenancePlan'\\|'checklist'\\|'reports'/)
+  assert.ok(app.includes("useState<'dashboard'|'assets'|'inventory'|'maintenance'|'maintenancePlan'|'checklist'|'reports'>"))
+  assert.match(app, /activeModule==='reports'/)
   assert.match(app, /localPreview\|\|canView\|\|canInventoryView/)
   assert.match(app, /<ReportsPanel/)
 })
