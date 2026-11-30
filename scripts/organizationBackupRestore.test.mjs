@@ -81,6 +81,8 @@ test('backup RPCs are callable only by service role after Edge Function authenti
 test('tenant UI requires a downloaded pre-restore backup and a second explicit confirmation', async () => {
   const ui = await read('../src/PlanChangePanels.tsx')
   assert.match(ui, /Tải bản sao lưu/)
+  assert.match(ui, /Ngày giờ sao lưu/)
+  assert.match(ui, /organizationName/)
   assert.match(ui, /Tạo bản dự phòng hiện tại trước khi khôi phục/)
   assert.match(ui, /Tôi đã lưu file dự phòng/)
   assert.match(ui, /Xác nhận khôi phục toàn bộ dữ liệu/)
