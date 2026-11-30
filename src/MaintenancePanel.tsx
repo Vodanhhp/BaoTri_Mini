@@ -324,7 +324,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       <div className="footnote"><History size={14}/> Mọi lần tạo, sửa và đổi trạng thái được ghi vào lịch sử riêng của phân hệ. Viewer chỉ được xem.</div>
     </div>
     {printRequest&&<section className="maintenance-print-sheet" aria-label="Phiếu sửa chữa">
-      <header className="maintenance-print-header"><div><strong>{organizationName||'ĐƠN VỊ / DOANH NGHIỆP'}</strong><span>BAOTRI MINI · PHIẾU SỬA CHỮA</span></div><small>Ngày in: {new Date().toLocaleString('vi-VN')}</small></header>
+      <header className="maintenance-print-header"><div><strong className="baotri-print-org-name">{organizationName||'ĐƠN VỊ / DOANH NGHIỆP'}</strong><span className="baotri-print-brand">BAOTRI MINI · PHIẾU SỬA CHỮA</span></div><small>Ngày in: {new Date().toLocaleString('vi-VN')}</small></header>
       <h1>PHIẾU YÊU CẦU SỬA CHỮA</h1>
       <p className="maintenance-print-number">Mã phiếu: <b>{printRequest.id.slice(0,8).toUpperCase()}</b> · Ngày yêu cầu: <b>{dateLabel(printRequest.requestDate)}</b></p>
       <h2>1. Thông tin thiết bị và yêu cầu</h2>
@@ -334,7 +334,7 @@ export default function MaintenancePanel({ organizationId, organizationName, ass
       <h2>4. Vật tư / phụ tùng đề xuất hoặc đã sử dụng</h2><div className="maintenance-print-text">{printRequest.parts||'Không ghi nhận.'}</div>
       <h2>5. Kết quả sau xử lý</h2><div className="maintenance-print-text"><b>Thông số sau sửa chữa / bảo dưỡng:</b><br/>{printRequest.completionReadings||'Chưa ghi nhận.'}<br/><b>Tình trạng thiết bị sau sửa chữa / bảo dưỡng:</b><br/>{printRequest.conditionAfterRepair||'Chưa ghi nhận.'}</div><table><tbody><tr><th>Người thực hiện</th><td>{printRequest.performedBy||'—'}</td><th>Kết quả</th><td>{printRequest.result||'Chưa xác nhận'}</td></tr><tr><th>Thời điểm hoàn thành</th><td colSpan={3}>{printRequest.completedAt?new Date(printRequest.completedAt).toLocaleString('vi-VN'):'—'}</td></tr></tbody></table>
       <div className="maintenance-print-signatures"><div><b>NGƯỜI YÊU CẦU</b><span>(Ký, ghi rõ họ tên)</span></div><div><b>NGƯỜI TIẾP NHẬN</b><span>(Ký, ghi rõ họ tên)</span></div><div><b>NGƯỜI THỰC HIỆN</b><span>(Ký, ghi rõ họ tên)</span></div><div><b>XÁC NHẬN / NGHIỆM THU</b><span>(Ký, ghi rõ họ tên)</span></div></div>
-      <footer>Phiếu được trích xuất từ dữ liệu Sửa chữa BAOTRI MINI.</footer>
+      <footer><span>Phiếu được trích xuất từ dữ liệu Sửa chữa BAOTRI MINI.</span><strong>Người yêu cầu in: {userRoleLabel} — {userLabel}</strong></footer>
     </section>}
     {completionEditor&&<div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setCompletionEditor(null)}}><section className="modal maintenance-modal"><div className="modal-head"><div><h2>Ghi nhận kết quả sau sửa chữa / bảo dưỡng</h2><p>{requestTargetName(completionEditor.row)} · {completionEditor.row.description}</p></div><button type="button" className="icon-btn" disabled={busy} onClick={()=>setCompletionEditor(null)}><X size={17}/></button></div><form className="form-grid" onSubmit={saveCompletion}>
       <label className="field full-field">Người thực hiện *<input required value={completionEditor.performedBy} onChange={event=>setCompletionEditor({...completionEditor,performedBy:event.target.value})}/></label>
