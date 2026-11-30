@@ -2763,3 +2763,10 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Giữ nguyên các phân hệ và activeModule; Checklist, Sửa chữa, Bảo trì vẫn độc lập. Giữ nguyên điều kiện quyền hiển thị từng mục; Cài đặt và Quản trị nền tảng tiếp tục ở khu vực riêng.
 - Tối ưu menu con cho sidebar desktop thu gọn và ngăn kéo menu trên điện thoại. Không thay đổi dữ liệu, schema, migration, Supabase hoặc nghiệp vụ.
 - Bổ sung kiểm thử hồi quy cho cấu trúc nhóm, trạng thái mở/đóng và điều kiện quyền.
+
+
+## 30/11/2026 — Tập trung các loại báo cáo tại menu Báo cáo
+- Menu chính Báo cáo được mở rộng quyền hiển thị cho tài khoản chỉ có quyền xem Checklist.
+- Bên trong Báo cáo có hai nhóm: Báo cáo tổng hợp (thiết bị/vật tư/bảo trì–sửa chữa theo quyền hiện có) và Báo cáo Checklist.
+- Chuyển màn hình báo cáo Checklist ra khỏi menu con của Checklist; Checklist vẫn giữ Tổng quan, Quản lý mẫu, Lịch sử và Thông báo. Dùng lại component, bộ lọc, dữ liệu, xuất Excel và quyền hiện có, không sao chép nghiệp vụ báo cáo.
+- Không thay đổi dữ liệu, schema, migration, Supabase hoặc lịch sử.
