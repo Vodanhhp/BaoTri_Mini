@@ -50,6 +50,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [message,setMessage]=useState('')
+ const [historyTab,setHistoryTab]=useState<'plan'|'reset'>('plan')
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
@@ -146,15 +147,23 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
       <small className="subscription-backup-note">Chưa bao gồm ảnh. Chức năng chỉ được mở sau khi hoàn thiện kiểm tra an toàn sao lưu và khôi phục.</small>
      </section>
     </div>
-    <section className="subscription-section-card"><OrganizationAssetResetRequestPanel client={client} organizationId={organizationId}/></section>
-    <div className="divider plan-section-divider"/>
-    <h3 className="plan-history-heading">Lịch sử yêu cầu đổi Plan</h3>
-    {requests.length===0?<div className="table-empty-state">Doanh nghiệp chưa gửi yêu cầu đổi Plan.</div>:<div className="table-wrap table-standard-wrap plan-history-table-wrap"><table className="table-standard plan-history-table"><thead><tr><th>Nội dung thay đổi</th><th>Ngày gửi</th><th>Ghi chú / phản hồi</th><th>Trạng thái</th></tr></thead><tbody>{requests.map(request=><tr key={request.id}>
-      <td><b>{planLabel(request.current_plan_code,plans)} → {planLabel(request.requested_plan_code,plans)}</b></td>
-      <td className="table-date-cell">{dateTime(request.requested_at)}</td>
-      <td className="table-note-cell">{request.request_note&&<small>Lý do: {request.request_note}</small>}{request.review_note&&<small>Phản hồi: {request.review_note}</small>}{!request.request_note&&!request.review_note?'—':null}</td>
-      <td><span className={'status '+(request.status==='approved'?'green':request.status==='rejected'?'red':'orange')}>{request.status==='approved'?'Đã duyệt':request.status==='rejected'?'Từ chối':'Chờ duyệt'}</span></td>
-     </tr>)}</tbody></table></div>}
+    <OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="form"/>
+    <section className="subscription-history-card">
+     <div className="subscription-history-head"><div><h3>Lịch sử hoạt động</h3><p>Theo dõi các yêu cầu đã gửi và kết quả xử lý.</p></div></div>
+     <div className="subscription-history-tabs" role="tablist" aria-label="Lịch sử thuê bao">
+      <button type="button" role="tab" aria-selected={historyTab==='plan'} className={historyTab==='plan'?'active':''} onClick={()=>setHistoryTab('plan')}>Đổi Plan</button>
+      <button type="button" role="tab" aria-selected={historyTab==='reset'} className={historyTab==='reset'?'active':''} onClick={()=>setHistoryTab('reset')}>Yêu cầu Reset</button>
+     </div>
+     {historyTab==='plan'?<div role="tabpanel" className="subscription-history-panel">
+      <h4 className="plan-history-heading">Lịch sử yêu cầu đổi Plan</h4>
+      {requests.length===0?<div className="table-empty-state">Doanh nghiệp chưa gửi yêu cầu đổi Plan.</div>:<div className="table-wrap table-standard-wrap plan-history-table-wrap"><table className="table-standard plan-history-table"><thead><tr><th>Nội dung thay đổi</th><th>Ngày gửi</th><th>Ghi chú / phản hồi</th><th>Trạng thái</th></tr></thead><tbody>{requests.map(request=><tr key={request.id}>
+       <td><b>{planLabel(request.current_plan_code,plans)} → {planLabel(request.requested_plan_code,plans)}</b></td>
+       <td className="table-date-cell">{dateTime(request.requested_at)}</td>
+       <td className="table-note-cell">{request.request_note&&<small>Lý do: {request.request_note}</small>}{request.review_note&&<small>Phản hồi: {request.review_note}</small>}{!request.request_note&&!request.review_note?'—':null}</td>
+       <td><span className={'status '+(request.status==='approved'?'green':request.status==='rejected'?'red':'orange')}>{request.status==='approved'?'Đã duyệt':request.status==='rejected'?'Từ chối':'Chờ duyệt'}</span></td>
+      </tr>)}</tbody></table></div>}
+     </div>:<div role="tabpanel" className="subscription-history-panel"><OrganizationAssetResetRequestPanel client={client} organizationId={organizationId} mode="history"/></div>}
+    </section>
    </>}
    <div className="modal-actions"><button className="soft-btn" onClick={()=>void load()} disabled={loading||busy}>Làm mới</button><button className="soft-btn" onClick={onClose}>Đóng</button></div>
   </section>
@@ -246,7 +255,7 @@ type AssetResetRequest={
 const resetStatusLabel=(status:AssetResetRequest['status'])=>status==='pending'?'Chờ duyệt':status==='approved'?'Đã phê duyệt':status==='executed'?'Đã thực hiện':status==='rejected'?'Từ chối':'Thực hiện thất bại'
 const resetStatusClass=(status:AssetResetRequest['status'])=>status==='executed'?'green':status==='rejected'||status==='failed'?'red':status==='pending'?'orange':'blue'
 
-export function OrganizationAssetResetRequestPanel({client,organizationId}:{client:SupabaseClient;organizationId:string}){
+export function OrganizationAssetResetRequestPanel({client,organizationId,mode='all'}:{client:SupabaseClient;organizationId:string;mode?:'all'|'form'|'history'}){
  const [requests,setRequests]=useState<AssetResetRequest[]>([])
  const [note,setNote]=useState('')
  const [loading,setLoading]=useState(true)
@@ -283,24 +292,24 @@ export function OrganizationAssetResetRequestPanel({client,organizationId}:{clie
   }catch(e){setError(e instanceof Error?e.message:String(e))}
   finally{setBusy(false)}
  }
- return <section className="organization-reset-request-section">
-  <div className="panel-head reset-request-head"><div><h3>Yêu cầu Reset dữ liệu doanh nghiệp</h3><p>Gửi yêu cầu để Superadmin xem xét. Không có dữ liệu nào bị xóa khi gửi yêu cầu.</p></div><button type="button" className="soft-btn" onClick={()=>void load()} disabled={loading||busy}>{loading?'Đang tải…':'Làm mới'}</button></div>
+ return <section className={"organization-reset-request-section "+(mode==="form"?"subscription-reset-form-card":mode==="history"?"subscription-reset-history":"")}>
+  {mode!=="history"&&<div className="panel-head reset-request-head"><div><h3>Yêu cầu Reset dữ liệu doanh nghiệp</h3><p>Gửi yêu cầu để Superadmin xem xét. Không có dữ liệu nào bị xóa khi gửi yêu cầu.</p></div><button type="button" className="soft-btn" onClick={()=>void load()} disabled={loading||busy}>{loading?'Đang tải…':'Làm mới'}</button></div>}
   {error&&<div className="auth-error">{error}</div>}
   {message&&<div className="cloud-message">{message}</div>}
-  {openRequest&&<div className="auth-note"><b>Đang có yêu cầu Reset chờ xử lý.</b> Bạn chưa thể gửi yêu cầu mới cho đến khi Superadmin duyệt hoặc từ chối.</div>}
-  {!openRequest&&<form className="form-grid" onSubmit={submit}>
+  {mode!=="history"&&openRequest&&<div className="auth-note"><b>Đang có yêu cầu Reset chờ xử lý.</b> Bạn chưa thể gửi yêu cầu mới cho đến khi Superadmin duyệt hoặc từ chối.</div>}
+  {mode!=="history"&&!openRequest&&<form className="form-grid" onSubmit={submit}>
    <div className="field full-field"><b>Chọn phạm vi Reset *</b><label><input type="checkbox" checked={resetAssets} onChange={e=>setResetAssets(e.target.checked)}/> Reset thiết bị</label><label><input type="checkbox" checked={resetInventory} onChange={e=>setResetInventory(e.target.checked)}/> Reset vật tư (danh mục, tồn kho, giao dịch và hàng đợi đồng bộ)</label><label><input type="checkbox" checked={resetChecklist} onChange={e=>setResetChecklist(e.target.checked)}/> Reset Checklist (nhóm, mẫu, lịch và lịch sử kiểm tra)</label><label><input type="checkbox" checked={resetMaintenanceRequests} onChange={e=>setResetMaintenanceRequests(e.target.checked)}/> Reset toàn bộ Bảo trì (cấu hình chu kỳ, lịch đã sinh, công việc, lịch sử, phiếu bảo trì/sửa chữa và lịch sử thao tác)</label></div>
    <label className="field full-field">Lý do Reset (không bắt buộc)<textarea rows={3} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)} placeholder="Nêu lý do và mục tiêu Reset…"/></label>
    <div className="auth-note full-field">Superadmin chỉ thực hiện đúng những mục được tích chọn và duyệt. Các phân hệ không được chọn sẽ được giữ nguyên.</div>
    <label className="full-field" style={{display:'flex',alignItems:'flex-start',gap:8,fontSize:12,lineHeight:1.45}}><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>Tôi hiểu Reset là thao tác không thể hoàn tác và xác nhận gửi yêu cầu để Superadmin xem xét.</span></label>
    <div className="modal-actions full-field"><button type="submit" className="danger-btn" disabled={busy||!confirmed||(!resetAssets&&!resetInventory&&!resetChecklist&&!resetMaintenanceRequests)}>{busy?'Đang gửi…':'Gửi yêu cầu Reset'}</button></div>
   </form>}
-  <h3 className="reset-history-heading">Lịch sử yêu cầu Reset</h3>
+  {mode!=="form"&&<><h3 className="reset-history-heading">Lịch sử yêu cầu Reset</h3>
   {loading?<div className="auth-note">Đang tải lịch sử yêu cầu…</div>:requests.length===0?<div className="table-empty-state">Chưa có yêu cầu Reset.</div>:<div className="table-wrap table-standard-wrap reset-history-table-wrap"><table className="table-standard reset-history-table"><thead><tr><th>Ngày gửi</th><th>Phạm vi Reset</th><th>Dữ liệu tại thời điểm gửi</th><th>Local</th><th>Lý do / phản hồi</th><th>Trạng thái</th></tr></thead><tbody>{requests.map(request=><tr key={request.id}>
    <td>{dateTime(request.requested_at)}</td><td>{[request.reset_assets&&'Thiết bị',request.reset_inventory&&'Vật tư',request.reset_checklist&&'Checklist',request.reset_maintenance_requests&&'Toàn bộ Bảo trì'].filter(Boolean).join(' + ')||'—'}</td><td>{request.reset_assets?number(request.cloud_assets_at_request)+' thiết bị · ':''}{request.reset_inventory?number(request.cloud_inventory_items_at_request)+' vật tư · '+number(request.cloud_inventory_movements_at_request)+' giao dịch · ':''}{request.reset_checklist?number(request.cloud_checklist_definitions_at_request??request.cloud_checklist_templates_at_request??0)+' mẫu · '+number(request.cloud_checklist_definition_versions_at_request??0)+' phiên bản · '+number(request.cloud_checklist_runs_at_request??request.cloud_checklist_results_at_request??0)+' lượt kiểm tra · '+number(request.cloud_checklist_tasks_at_request??0)+' công việc · '+number(request.cloud_checklist_task_events_at_request??0)+' sự kiện':''}{request.reset_maintenance_requests?number(request.cloud_maintenance_schedule_configs_at_request??0)+' cấu hình · '+number(request.cloud_maintenance_tasks_at_request??0)+' công việc · '+number(request.cloud_maintenance_task_events_at_request??0)+' sự kiện công việc · '+number(request.cloud_maintenance_requests_at_request??0)+' phiếu · '+number(request.cloud_maintenance_request_events_at_request??0)+' lịch sử phiếu':''}</td><td>{number(request.registered_devices_at_request)}</td>
    <td className="table-note-cell">{request.requester_note&&<small>Lý do: {request.requester_note}</small>}{request.review_note&&<small>Phản hồi: {request.review_note}</small>}{request.execution_error&&<small style={{color:'var(--danger,#b91c1c)'}}>Lỗi: {request.execution_error}</small>}{!request.requester_note&&!request.review_note&&!request.execution_error?'—':null}</td>
    <td><span className={'status '+resetStatusClass(request.status)}>{resetStatusLabel(request.status)}</span>{request.reset_generation!==undefined&&<small className="table-subtext">Generation {request.reset_generation}</small>}</td>
-  </tr>)}</tbody></table></div>}
+  </tr>)}</tbody></table></div>}</>}
  </section>
 }
 
