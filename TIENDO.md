@@ -2753,4 +2753,4 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Lưu số lượng cấu hình, công việc và sự kiện tại thời điểm gửi yêu cầu, đồng thời ghi số lượng thực tế đã xóa trong lịch sử duyệt Reset.
 - Giao diện đổi nhãn thành “Reset toàn bộ Bảo trì”, nêu rõ cấu hình, lịch đã sinh, công việc, lịch sử, phiếu bảo trì/sửa chữa.
 - Đã tạo migration `20261130110000_reset_full_maintenance_module.sql`; đã kiểm tra tĩnh các điểm chèn vào RPC hiện tại. **Chưa apply migration lên Supabase production** và chưa thực hiện Reset dữ liệu doanh nghiệp.
-
+- Kiểm tra sau cập nhật mã nguồn: GitHub Actions Build and test run `46382035348` và GitHub Pages deploy run `46382035097` đều Success. Migration vẫn chưa được áp dụng vào Supabase Production; chưa thực hiện xóa dữ liệu.
