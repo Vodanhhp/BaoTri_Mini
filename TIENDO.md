@@ -2720,3 +2720,9 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bổ sung bản in A4 ngang, có tên đơn vị, kỳ kế hoạch, tổng số công việc/thiết bị, bảng công việc theo cây thời gian và khu vực ký người lập/người phê duyệt.
 - Bản in lấy dữ liệu công việc hiện có, không tạo bản ghi mới; không thay đổi schema, migration, dữ liệu hay cấu hình Supabase.
 - Đây là bản giao diện thử nghiệm để người dùng xem và góp ý. Cây hiện tại phân nhóm theo ngày đến hạn của từng công việc; chưa bổ sung nghiệp vụ lập công việc trực tiếp tại nút Năm/Quý/Tháng/Tuần độc lập.
+
+
+### Khắc phục triển khai Cây kế hoạch Bảo trì (30/11/2026)
+- Điều tra việc người dùng không thấy giao diện mới: file `MaintenancePlanTree.tsx` đã được tạo nhưng nội dung bị ghi thiếu phần JSX kết thúc component; một số ký tự xuống dòng bị ghi thành chuỗi literal `\\n`, khiến TypeScript build thất bại. Vì build thất bại nên GitHub Pages không thể triển khai giao diện mới, dẫn đến mục Bảo trì vẫn hiển thị như cũ.
+- Viết lại hoàn chỉnh component Cây kế hoạch, gồm phân cấp tuần/tháng/quý/năm, tổng số công việc theo nhánh, bảng in A4 ngang, tiêu đề đơn vị/kỳ kế hoạch, thống kê và khu vực ký xác nhận.
+- Không thay đổi luồng dữ liệu, schema, migration, RPC, quyền hoặc cấu hình hosting. Chỉ sửa frontend và cập nhật tài liệu tiến độ.
