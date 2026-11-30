@@ -2627,3 +2627,5 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Bổ sung màu hàng xen kẽ rất nhạt theo màu xanh chủ đạo, hover nhẹ và hỗ trợ theme sáng/tối. Bảng in và khu vực Superadmin không bị tác động.
 - Lịch sử giao dịch kho giữ nguyên append-only, chỉ đọc; không thêm nút sửa/xóa.
 - Cập nhật docs/UI_TABLE_STANDARD.md và scripts/uiConsistency.test.mjs. Cần chạy CI và kiểm tra trực quan desktop/tablet/mobile trước nghiệm thu.
+
+- Danh mục vật tư: thêm STT theo kết quả lọc và phân trang mặc định 10 dòng, tùy chọn 10/25/50; đồng bộ giữa bảng desktop và thẻ mobile. Xuất Excel vẫn lấy toàn bộ kết quả lọc, không giới hạn ở trang hiện tại.
