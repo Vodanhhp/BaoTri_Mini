@@ -42,3 +42,11 @@ test('the written UI standard documents the same control and table rules', async
   assert.match(doc, /Padding ô \| 8px 10px/)
   assert.match(doc, /4 \/ 8 \/ 12 \/ 16 \/ 24px/)
 })
+
+
+test('business modules use the shared table standard outside Superadmin', async () => {
+  const [maintenance, reports, css] = await Promise.all([read('../src/MaintenancePanel.tsx'), read('../src/ReportsPanel.tsx'), read('../src/style.css')])
+  assert.match(maintenance, /table-standard-wrap/)
+  assert.match(reports, /table-standard period-report-table/)
+  assert.match(css, /table-standard-wrap > table\.table-standard tbody tr:nth-child\(even\)/)
+})
