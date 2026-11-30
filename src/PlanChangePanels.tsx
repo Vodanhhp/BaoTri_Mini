@@ -113,6 +113,7 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
       <p>{limit===null?'Không giới hạn thiết bị':typeof limit==='number'?'Hạn mức '+number(limit)+' thiết bị':'Chưa xác định hạn mức'} · {number(deviceCount)} thiết bị/lượt giữ mã đang được tính vào hạn mức</p>
      </div>
     })():<div className="auth-note">Tổ chức chưa có Plan hoặc Catalog Snapshot. Vui lòng liên hệ Super Admin.</div>}
+    <OrganizationNameChangePanel client={client} organizationId={organizationId}/>
     <div className="organization-change-grid subscription-action-grid">
      {currentPlan&&<div className="organization-change-card organization-plan-change-card">
       <div className="organization-change-card-head"><div><span className="organization-change-kicker">GÓI DỊCH VỤ</span><h3>Thay đổi Plan</h3></div></div>
@@ -139,7 +140,6 @@ export function OrganizationPlanPanel({client,organizationId,onClose,onCatalogLo
        <button type="submit" className="primary-btn" disabled={busy||!selected}>{busy?'Đang gửi…':'Gửi yêu cầu đổi Plan'}</button>
       </form>}
      </div>}
-     <OrganizationNameChangePanel client={client} organizationId={organizationId}/>
      <section className="organization-change-card subscription-backup-card">
       <div className="organization-change-card-head"><div><span className="organization-change-kicker">DỮ LIỆU DOANH NGHIỆP</span><h3>Sao lưu &amp; Khôi phục</h3></div><span className="status gray">Đang hoàn thiện</span></div>
       <p className="subscription-card-description">Doanh nghiệp sẽ chủ động tải bản sao lưu toàn bộ dữ liệu về máy tính và khôi phục toàn bộ từ file đã lưu.</p>
