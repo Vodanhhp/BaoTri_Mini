@@ -2670,3 +2670,5 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Ghi chú triển khai: màn hình cấu hình hiện nằm trong phân hệ Bảo trì, chọn thiết bị trực tiếp trong cấu hình; chưa nhúng biểu mẫu cấu hình vào modal chi tiết hồ sơ thiết bị. Phần này cần được hoàn thiện sau khi xác minh giao diện và quy trình dữ liệu.
 
 - Migration tiếp theo `20261130035744_maintenance_completed_task_immutability.sql`: khóa mọi thay đổi đối với công việc đã hoàn thành; đồng thời tính mỗi lần lặp từ ngày bảo trì đầu tiên (không cộng dồn ngày tháng qua từng lần, tránh trôi ngày ở chu kỳ tháng có 28/29/30/31 ngày).
+
+- Migration `20261130035901_maintenance_schedule_config_asset_cleanup.sql`: cấu hình gắn với vòng đời thiết bị; khi thiết bị bị xóa vật lý trong quy trình Reset/giải thể tổ chức, cấu hình tương ứng được dọn theo FK cascade. Các công việc bảo trì còn tồn tại vẫn chặn Reset thiết bị theo quy tắc hiện hành.
