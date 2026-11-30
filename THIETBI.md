@@ -37,6 +37,9 @@ Breakpoint nền: desktop > 1000px; tablet 681–1000px; mobile ≤ 680px. Một
 
 - Giữ thanh tìm kiếm/lọc và công cụ thao tác thành các nhóm rõ ràng; không để nút phụ lấn át thao tác chính.
 - Bảng desktop phải có tiêu đề cột dễ quét, khoảng đệm đủ đọc, trạng thái dùng badge ngắn gọn.
+- Bảng danh mục có cột STT và phân trang; mặc định 10 thiết bị/trang, cho phép chọn 10/25/50, STT liên tục theo kết quả lọc/sắp xếp.
+- Dòng dữ liệu dùng hai sắc độ nền luân phiên rất nhẹ theo token `--primary`/`--panel`; không dùng màu nền để biểu thị trạng thái.
+- Thao tác sửa dùng nút icon bút chì đơn sắc theo `--primary`, có `aria-label` và tooltip; không thay đổi quyền hoặc logic sửa hồ sơ.
 - Với bảng có nhiều cột, đặt min-width phù hợp trên wrapper cuộn ngang; không làm tràn toàn bộ trang.
 - Menu thao tác theo từng thiết bị phải neo gần dòng tương ứng, không bị cắt bởi wrapper và không phủ sai vùng khác. Scope z-index/overflow vào đúng bảng.
 - Trên mobile, ưu tiên card hoặc bố cục rút gọn; vùng bấm đủ lớn, không để nhiều nút nhỏ chen nhau.
