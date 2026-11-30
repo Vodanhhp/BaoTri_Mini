@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CalendarDays, Check, ClipboardList, Download, History, Plus, Printer, Wrench, X } from 'lucide-react'
-import { db, now, uid, type Asset, type MaintenanceRequest, type MaintenanceTask, type MaintenanceHistory } from './db'
+import { db, now, uid, type Asset, type MaintenanceRequest, type MaintenanceTask, type MaintenanceHistory, type ChecklistRun } from './db'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadMaintenanceRequests, saveMaintenanceRequest, completeMaintenanceRequest, saveMaintenanceTask, updateMaintenanceTaskStatus, importLegacyMaintenanceData } from './lib/maintenanceCloud'
+import { loadChecklistCloud } from './lib/checklistCloud'
 
 type Props = {
   organizationId: string
@@ -392,19 +393,48 @@ export function MaintenanceDashboardSummary({organizationId,assets,onOpen,supaba
 
 export function MaintenanceAssetHistory({organizationId,assetId,supabaseClient}:{organizationId:string;assetId:string;supabaseClient?:SupabaseClient|null}) {
   const [rows,setRows]=useState<MaintenanceRequest[]>([])
+  const [tasks,setTasks]=useState<MaintenanceTask[]>([])
+  const [checklistRuns,setChecklistRuns]=useState<ChecklistRun[]>([])
   useEffect(()=>{
-    let active=true;
-    (supabaseClient&&organizationId!=='local-preview'
-      ? loadMaintenanceRequests(supabaseClient,organizationId).then(bundle=>bundle.requests.filter(row=>row.assetId===assetId))
-      : db.maintenanceRequests.where('[organizationId+assetId]').equals([organizationId,assetId]).toArray())
-      .then(items=>{if(active)setRows(items.sort((a,b)=>b.requestDate.localeCompare(a.requestDate)))})
-      .catch(()=>{if(active)setRows([])})
+    let active=true
+    const load=async()=>{
+      try{
+        if(supabaseClient&&organizationId!=='local-preview'){
+          const [maintenanceBundle,checklistBundle]=await Promise.all([
+            loadMaintenanceRequests(supabaseClient,organizationId).catch(()=>null),
+            loadChecklistCloud(supabaseClient,organizationId,false).catch(()=>null)
+          ])
+          if(!active)return
+          setRows((maintenanceBundle?.requests||[]).filter(row=>row.assetId===assetId).sort((a,b)=>b.requestDate.localeCompare(a.requestDate)))
+          setTasks((maintenanceBundle?.tasks||[]).filter(row=>row.assetId===assetId).sort((a,b)=>(b.completedAt||b.dueDate).localeCompare(a.completedAt||a.dueDate)))
+          setChecklistRuns((checklistBundle?.runs||[]).filter(row=>row.targetAssetId===assetId).sort((a,b)=>b.completedAt.localeCompare(a.completedAt)))
+        }else{
+          const [requestRows,taskRows,runRows]=await Promise.all([
+            db.maintenanceRequests.where('[organizationId+assetId]').equals([organizationId,assetId]).toArray(),
+            db.maintenanceTasks.where('[organizationId+assetId]').equals([organizationId,assetId]).toArray(),
+            db.checklistRuns.where('organizationId').equals(organizationId).toArray()
+          ])
+          if(!active)return
+          setRows(requestRows.sort((a,b)=>b.requestDate.localeCompare(a.requestDate)))
+          setTasks(taskRows.sort((a,b)=>(b.completedAt||b.dueDate).localeCompare(a.completedAt||a.dueDate)))
+          setChecklistRuns(runRows.filter(row=>row.targetAssetId===assetId).sort((a,b)=>b.completedAt.localeCompare(a.completedAt)))
+        }
+      }catch{
+        if(active){setRows([]);setTasks([]);setChecklistRuns([])}
+      }
+    }
+    void load()
     return()=>{active=false}
   },[organizationId,assetId,supabaseClient])
+  const entries=[
+    ...rows.map(row=>({id:'request-'+row.id,date:row.completedAt||row.requestDate,kind:row.kind,title:row.description,status:row.status,detail:'Người yêu cầu: '+(row.requestedBy||'—')+' · Người thực hiện: '+(row.performedBy||'—')+' · Kết quả: '+(row.result||'Chưa xác nhận')})),
+    ...tasks.map(row=>({id:'task-'+row.id,date:row.completedAt||row.dueDate,kind:'Bảo trì định kỳ',title:row.title,status:row.status,detail:'Chu kỳ: '+row.frequency+' · '+[row.checklist,row.readings,row.notes].filter(Boolean).join(' · ')})),
+    ...checklistRuns.map(row=>({id:'checklist-'+row.id,date:row.completedAt,kind:'Checklist',title:row.checklistTitle,status:row.outcome,detail:'Người kiểm tra: '+row.inspector+' · '+row.categoryLabel+' · '+row.frequency}))
+  ].sort((a,b)=>b.date.localeCompare(a.date))
   return <section className="maintenance-asset-history">
-    <h3>Lịch sử Bảo dưỡng – Sửa chữa ({rows.length})</h3>
-    {rows.length===0?<p>Chưa có Phiếu YC Bảo dưỡng – Sửa chữa cho thiết bị này.</p>:<div className="maintenance-asset-history-list">
-      {rows.map(row=><article key={row.id}><div><b>{dateLabel(row.requestDate)} · {row.kind}</b><span className={'status '+(row.status==='Hoàn thành'?'green':'red')}>{row.status}</span></div><p>{row.description}</p><small>Người yêu cầu: {row.requestedBy||'—'} · Người hoàn thành: {row.performedBy||'—'} · Kết quả: {row.result||'Chưa xác nhận'}</small></article>)}
+    <h3>Lịch sử thiết bị ({entries.length})</h3>
+    {entries.length===0?<p>Chưa có lịch sử Checklist, bảo trì hoặc sửa chữa cho thiết bị này.</p>:<div className="maintenance-asset-history-list">
+      {entries.map(row=><article key={row.id}><div><b>{dateLabel(row.date)} · {row.kind}</b><span className={'status '+(row.status==='Hoàn thành'||row.status==='Đạt'?'green':row.status==='Không đạt'||row.status==='Quá hạn'?'red':'orange')}>{row.status}</span></div><p>{row.title}</p><small>{row.detail||'Chưa có ghi chú bổ sung.'}</small></article>)}
     </div>}
   </section>
 }
