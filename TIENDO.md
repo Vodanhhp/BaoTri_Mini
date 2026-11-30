@@ -2629,3 +2629,11 @@ Ví dụ: tổ chức đang có 420 thiết bị ở Plan B (500), chuyển xu�
 - Cập nhật docs/UI_TABLE_STANDARD.md và scripts/uiConsistency.test.mjs. Cần chạy CI và kiểm tra trực quan desktop/tablet/mobile trước nghiệm thu.
 
 - Danh mục vật tư: thêm STT theo kết quả lọc và phân trang mặc định 10 dòng, tùy chọn 10/25/50; đồng bộ giữa bảng desktop và thẻ mobile. Xuất Excel vẫn lấy toàn bộ kết quả lọc, không giới hạn ở trang hiện tại.
+
+
+## Đưa chuẩn hóa bảng nghiệp vụ lên Production — 30/11/2026
+- Theo xác nhận trực tiếp của người dùng, PR #99 đã được chuyển sang Ready và merge vào `main` bằng squash merge. Merge commit: `ec5c3dec2021ad6edcd7a8bb5abefbc594e9f900`.
+- Phạm vi đã lên Production: chuẩn hóa bảng nghiệp vụ doanh nghiệp; danh mục vật tư có STT/phân trang; bảng phiếu yêu cầu, lịch bảo dưỡng và báo cáo dùng chuẩn giao diện chung. Superadmin không nằm trong phạm vi; không thay đổi nghiệp vụ, quyền, dữ liệu hoặc cấu hình Supabase.
+- GitHub Actions trên merge commit: Build and test run `46338915078` — success; Deploy to GitHub Pages run `46338915210` — success.
+- Vercel project `baotri-mini-new`, Production deployment `dpl_DLcLac2bt9LNFmM8qb7rqdsNvoHw` — READY; commit đúng merge SHA; domain `https://baotri.vieclamhp247.com` đã được gắn vào deployment.
+- Việc merge/deploy đã hoàn tất. Còn nghiệm thu giao diện thực tế ở desktop/tablet/mobile; nếu phát hiện điểm chưa hợp lý, sửa tiếp theo yêu cầu.
