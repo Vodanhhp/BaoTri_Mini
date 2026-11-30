@@ -354,6 +354,8 @@ begin
   delete from public.maintenance_tasks where organization_id=p_organization_id;
   delete from public.maintenance_schedule_configs where organization_id=p_organization_id;
   delete from public.maintenance_requests where organization_id=p_organization_id;
+  -- Clear the old inventory feed before deleting the rows referenced by its snapshots.
+  delete from private.inventory_sync_events where organization_id=p_organization_id;
   delete from public.inventory_movements where organization_id=p_organization_id;
   delete from public.inventory_items where organization_id=p_organization_id;
   delete from public.asset_activity_history where organization_id=p_organization_id;
@@ -365,8 +367,6 @@ begin
   delete from public.organization_equipment_catalog_history where organization_id=p_organization_id;
   delete from private.asset_id_sequence_reservations where organization_id=p_organization_id;
   delete from private.inventory_mutation_receipts where organization_id=p_organization_id;
-  -- Old inventory feed events describe the pre-restore snapshot and must not be replayed.
-  delete from private.inventory_sync_events where organization_id=p_organization_id;
 
   foreach v_table in array v_insert_order loop
     v_key := split_part(v_table,'.',2);
